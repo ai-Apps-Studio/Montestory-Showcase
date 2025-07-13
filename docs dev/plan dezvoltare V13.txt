@@ -1,0 +1,89 @@
+Plan de Dezvoltare V13: Antrenarea "Super-Creatorului" AI, Sparky
+Obiectiv General: Să evoluăm asistentul AI "Sparky" de la un simplu executant de comenzi la un partener creativ și un consultant pedagogic inteligent. Vom folosi tehnici avansate de antrenare a modelelor (Fine-Tuning) pe Vertex AI pentru a-l învăța pe Sparky să "gândească" precum un creator de conținut educațional de elită, capabil să ofere inspirație strategică, să construiască parcursuri de învățare și să automatizeze crearea de linii întregi de produse.
+
+Strategia Centrală: Vom folosi datele și conținutul de cea mai înaltă calitate pe care le-am creat (atelierele de succes, descrierile de marketing, articolele de blog) pentru a antrena o versiune specializată a modelului Gemini. Acest nou model "antrenat" va alimenta o nouă generație de funcționalități premium, consolidând statutul platformei Create ca lider absolut în inovație.
+
+Faza 1: Pregătirea Datelor pentru Antrenament (Crearea "Manualelor" lui Sparky)
+Scop: Să colectăm și să structurăm un set de date de înaltă calitate, care va servi drept material de studiu pentru modelul AI.
+
+Acțiune 1: Curarea Setului de Date
+
+Concept: Calitatea datelor de antrenament determină direct performanța modelului final.
+
+Implementare: Veți selecta manual cele mai bune exemple de conținut pe care le-ați creat:
+
+Cele mai de succes 5-10 "Workshop Kits": Blueprint-urile complete (titluri, introduceri, obiective, instrucțiuni).
+
+Cele mai performante 5-10 descrieri de produs (atât pentru TPT, cât și pentru Etsy).
+
+Cele mai bune 5-10 articole de blog de pe montessori-workshops.org.
+
+Principii Pedagogice: Un document text în care enumerați principiile Montessori și de dezvoltare timpurie pe care doriți ca AI-ul să le respecte.
+
+Acțiune 2: Structurarea Datelor pentru Antrenament
+
+Concept: Vom transforma aceste date într-un format de tip "întrebare-răspuns" sau "prompt-completare", pe care modelul AI îl poate învăța.
+
+Exemplu:
+
+Prompt: "Generează un plan de atelier pe tema 'pirați' pentru un copil de 4 ani."
+
+Completare (Răspuns Ideal): {întregul blueprint JSON pentru un atelier de pirați de înaltă calitate}.
+
+Implementare: Veți crea un fișier JSON mare care conține sute de astfel de perechi prompt-completare. Acest proces poate fi parțial automatizat.
+
+Acțiune 3: Încărcarea în Google Cloud Storage
+
+Acțiune: Fișierul JSON final cu datele de antrenament va fi încărcat într-un bucket securizat în Google Cloud Storage, de unde Vertex AI îl poate accesa.
+
+Faza 2: Antrenarea Modelului Specializat pe Vertex AI (Procesul de "Învățare")
+Scop: Să creăm o versiune personalizată a modelului Gemini, specializată în generarea de conținut educațional conform standardelor dumneavoastră.
+
+Concept: Vom folosi funcționalitatea de Fine-Tuning din Vertex AI, pe care ați identificat-o în Model Garden. Nu construim un model de la zero, ci luăm un model de bază puternic (ex: Gemini 1.5) și îl "specializăm" pe domeniul dumneavoastră.
+
+Implementare (în Consola Google Cloud):
+
+Navigați la Vertex AI -> Generative AI -> Tuning.
+
+Porniți un nou "job" de antrenament.
+
+Selectați modelul de bază (ex: gemini-1.5-flash-001).
+
+Indicați calea către fișierul JSON cu datele de antrenament din Google Cloud Storage.
+
+Configurați parametrii de antrenament (număr de pași, etc.) și porniți procesul.
+
+Rezultat: La finalul procesului (care poate dura câteva ore), veți obține un endpoint API nou, privat. Acesta este "creierul" antrenat al lui Sparky.
+
+Faza 3: Implementarea Funcționalităților de "Super-Creator"
+Scop: Să folosim noul model antrenat pentru a oferi funcționalități AI de neegalat pe platforma Create.
+
+Pasul 3.1: "Briefing Strategic de la Sparky"
+Concept: O nouă secțiune în Dashboard-ul Create unde Sparky acționează ca un consultant proactiv, exact ca un "Marketing Agency Agent".
+
+UI: Un widget care spune: "✨ Sugestia Strategică a lui Sparky pentru Azi ✨".
+
+Logicǎ: În fiecare zi, o funcție de backend va rula un prompt către noul model antrenat:
+
+"Analizează tendințele actuale de pe TPT și Etsy pentru luna în curs (ex: 'back-to-school'). Pe baza acestora, propune 3 idei noi de 'Workshop Kits' care au cel mai mare potențial de vânzare, aliniate cu principiile noastre pedagogice."
+
+Rezultat: Utilizatorii primesc zilnic inspirație de top, generată de un AI care "gândește" ca un expert în piață.
+
+Pasul 3.2: Generarea de Linii de Produse Automate
+Concept: O unealtă puternică pentru dumneavoastră, în AI Play & Learn Studio, pentru a scala rapid oferta.
+
+UI: În WorkshopEditor, după finalizarea unui proiect de succes (ex: Kitul "Lumea Safari"), va apărea un nou buton: [🚀 Extinde această Linie de Produse (AI) ].
+
+Logicǎ: La click, o funcție va apela modelul antrenat cu un prompt complex:
+
+*"Acesta este un 'Workshop Kit' de succes despre Safari. Generează draft-uri pentru 3 produse noi, complementare, pentru a crea o linie completă de produse:
+
+Un produs 'tripwire' pentru TPT (1-3 pagini).
+
+O carte de povești StorySpark cu personajele din kit.
+
+Un planificator de petrecere UltimatePartyPlanner pe aceeași temă."*
+
+Rezultat: AI-ul va crea automat 3 proiecte noi, în stadiu de "draft", în panoul dumneavoastră, fiecare cu un blueprint deja generat, gata de a fi rafinat și publicat.
+
+Prin finalizarea acestei faze, ați atins viziunea ultimă. Ați construit nu doar o platformă, ci un partener inteligent care vă ajută să creați, să vindeți și să inovați într-un ritm pe care niciun competitor nu îl poate egala.

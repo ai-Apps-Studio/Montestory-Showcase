@@ -1,0 +1,38 @@
+Plan de Dezvoltare V19.200: "Sparky Hub" & Hiper-Personalizare AI
+Obiectiv General: Să extindem Sparky Studio cu două funcționalități premium de mare impact: un hub comunitar ("Showcase") unde creatorii pot partaja și monetiza șabloane, și un sistem de hiper-personalizare unde Sparky învață stilul unic al fiecărui utilizator.
+Strategia Centrală: Aceste funcționalități vor fi integrate în planul de abonament "Creator PRO", consolidând valoarea acestuia și creând un "șanț de apărare" competitiv prin personalizare și conținut generat de comunitate.
+Faza 1: Construirea Hub-ului Comunitar ("Sparky Showcase")
+Scop: Să creăm o secțiune vibrantă în Sparky Studio unde utilizatorii pot descoperi, utiliza și, în viitor, vinde șabloane de proiecte și soluții creative.
+Pasul 1.1: Arhitectura Bazei de Date pentru "Templates"
+Concept: Un "Template" este, în esență, un Project finalizat, pe care un creator alege să-l facă public.
+Implementare:
+În Firestore, vom crea o nouă colecție principală: templates.
+Fiecare document din templates va conține o copie a datelor proiectului original, plus metadate suplimentare: creatorId, creatorName, numberOfUses, averageRating, și un price (dacă nu este gratuit).
+Pasul 1.2: Implementarea Fluxului de Publicare a unui Template
+UI: În WorkshopEditor, pentru utilizatorii "Creator PRO", va exista un nou buton: [ Publică ca Șablon în Hub ].
+Logicǎ: La click, se deschide un formular unde creatorul poate adăuga o descriere pentru șablon și poate seta un preț. La salvare, o funcție de backend va copia datele proiectului în noua colecție templates cu statusul pending_review.
+Panoul de Administrare: Dumneavoastră veți avea un nou panou pentru a aproba aceste șabloane înainte ca ele să devină publice.
+Pasul 1.3: Construirea Interfeței Publice a Hub-ului
+UI: O nouă pagină în Sparky Studio numită "Showcase" sau "Hub".
+Funcționalitate: O galerie de carduri, similară cu Firebase Extensions Hub, cu opțiuni de căutare și sortare. Fiecare card va afișa șablonul, autorul, rating-ul și prețul. Utilizatorii pot "achiziționa" (gratuit sau contra cost) un șablon, care va fi apoi copiat ca un nou proiect în propriul lor workspace.
+Faza 2: Implementarea Hiper-Personalizării ("Stilul Meu")
+Scop: Să-l antrenăm pe Sparky să învețe preferințele stilistice ale fiecărui utilizator pentru a oferi rezultate personalizate.
+Pasul 2.1: Colectarea și Salvarea Preferințelor de Stil
+Concept: După ce un utilizator a creat și a rafinat mai multe proiecte, sistemul va avea suficiente date pentru a identifica un tipar.
+Implementare:
+UI: După finalizarea a 5-10 proiecte, Sparky va afișa proactiv un mesaj în chat:"Am observat că folosiți des stilul vizual 'Boho Watercolor' și preferați un ton prietenos în descrieri. Doriți să salvez acestea ca fiind 'Stilul Dumneavoastră Personalizat'?"
+Backend: La confirmare, o funcție de backend va analiza ultimele proiecte ale utilizatorului și va crea un nou document într-o colecție user_styles, care va conține: preferredVisualStyleId, tone_of_voice (ex: 'playful', 'formal'), common_keywords, etc.
+Pasul 2.2: Folosirea Stilului Personalizat în Generare
+Concept: Utilizatorul poate acum să dea comenzi mult mai simple și să obțină rezultate aliniate cu brandul său.
+Implementare:
+UI: În interfața de chat cu Sparky, va apărea un nou checkbox: [ ✔️ Folosește Stilul Meu Personalizat ].
+Logicǎ: Când acest checkbox este activ, toate apelurile către funcțiile de generare (precum generateFullProjectDraft) vor include și ID-ul stilului personalizat al utilizatorului.
+Prompt AI (Actualizat): Prompturile vor avea acum un nou context:
+"Generate a project draft for 'safari animals'. Crucially, generate it according to the user's saved personal style preferences:
+User Style Profile:
+visual_style_prompt: 'A whimsical watercolor style...'
+tone_of_voice: 'Friendly and encouraging'
+common_keywords: ['Montessori', 'hands-on', 'play-based']
+
+Ensure the generated title, description, and blueprint align perfectly with this profile."
+Prin implementarea acestor funcționalități, Sparky Studio nu mai este doar o unealtă, ci devine un partener inteligent și o platformă comunitară, creând un avantaj competitiv extrem de puternic și o barieră de intrare imensă pentru orice competitor.

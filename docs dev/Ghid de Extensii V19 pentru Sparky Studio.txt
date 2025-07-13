@@ -1,0 +1,45 @@
+Ghid de Extensii V19 pentru Sparky Studio
+Obiectiv General: Să folosim la maximum ecosistemul Firebase Extensions Hub pentru a implementa funcționalități de backend complexe (plăți, căutare, generare PDF, AI) într-un mod rapid, securizat și scalabil, fără a fi nevoie să scriem de la zero cod complex.
+Strategia Centrală: Vom adopta o mentalitate "Extension-First". Pentru orice nevoie de backend, vom verifica mai întâi dacă există o extensie oficială sau creată de un partener de încredere. Vom scrie funcții custom doar pentru logica de business unică a platformei noastre.
+Extensiile Esențiale de Instalat în Firebase Studio
+Mai jos este lista de extensii pe care le vom instala și configura în workspace-ul Sparky Studio din Firebase Studio, împreună cu rolul fiecăreia în planul nostru.
+1. Extensii pentru Plăți și Managementul Utilizatorilor
+Extensie: Run Payments with Stripe
+Realizat de: Stripe (partener oficial)
+De ce o folosim? Aceasta este cea mai importantă extensie pentru modelul nostru de business. Ea va gestiona automat:
+Crearea clienților în Stripe atunci când un utilizator se înregistrează în Firebase Authentication.
+Sincronizarea planurilor de abonament ("Creator", "Creator PRO") între Stripe și Firestore.
+Securizarea accesului la conținut premium bazat pe statusul abonamentului.
+Impact: Elimină complet necesitatea de a scrie și a întreține funcțiile de backend complexe pentru createCheckoutSession și stripeWebhook. Ne concentrăm doar pe crearea paginii de prețuri în frontend.
+Extensie: Authenticate with Passkeys (Corbado) sau similar
+Realizat de: Corbado / Parteneri
+De ce o folosim? (Opțional, pentru viitor): Oferă o metodă de autentificare ultra-modernă și sigură, fără parole, ceea ce crește încrederea și simplifică accesul pentru utilizatori.
+2. Extensii pentru Inteligență Artificială (AI)
+Extensie: Build Chatbot with the Gemini API
+Realizat de: Google Cloud
+De ce o folosim? Aceasta este fundația pentru asistentul de suport "Sparky" și pentru interfața conversațională de bază. Ne oferă gata făcută logica pentru:
+Gestionarea istoricului conversației.
+Apeluri simple și securizate către modelele Gemini.
+O vom folosi în special pentru funcționalitățile de suport și FAQ.
+Extensie: Semantic Search with Vertex AI
+Realizat de: Google Cloud
+De ce o folosim? Aceasta este extensia care va alimenta "memoria" lui Sparky. O vom folosi pentru a implementa funcționalitatea RAG (Retrieval-Augmented Generation):
+Vom indexa toată documentația noastră (/docs) cu această extensie.
+Când un utilizator pune o întrebare, agentul de suport va folosi extensia pentru a găsi cele mai relevante articole și va oferi un răspuns bazat pe ele.
+3. Extensii Utilitare
+Extensie: Generate PDFs via HTTP (PDFPlum)
+Realizat de: PDFPlum
+De ce o folosim? Aceasta este o descoperire excelentă! În loc să folosim jsPDF pe frontend pentru fiecare generare, putem folosi această extensie pe backend.
+Flux de lucru:
+Creăm șabloane de documente folosind HTML și Handlebars (un limbaj de templating simplu).
+Când un utilizator vrea să genereze un PDF, o funcție de backend trimite datele (ex: textul și imaginile) către această extensie.
+Extensia populează șablonul, generează PDF-ul și îl salvează direct în Cloud Storage, returnând un link de descărcare.
+Impact: O generare de PDF-uri mult mai robustă, standardizată și care nu încarcă browser-ul utilizatorului.
+Extensie: Resize Images
+Realizat de: Firebase
+De ce o folosim? Esențială pentru optimizare. Când un utilizator încarcă o imagine de copertă mare pentru un template, această extensie va crea automat versiuni mai mici (thumbnails) pentru a fi afișate în galerie, asigurând că platforma se încarcă rapid.
+Extensie: Connect Firestore Document (Yaman)
+Realizat de: Yaman
+De ce o folosim? Poate fi extrem de utilă pentru a menține datele sincronizate. De exemplu, când un creator își schimbă numele de profil, această extensie poate actualiza automat câmpul "creatorName" în toate template-urile pe care le-a publicat.
+Concluzie
+Prin adoptarea unei strategii "Extension-First", accelerăm dezvoltarea cu săptămâni sau chiar luni. Ne permite să ne concentrăm pe ceea ce este cu adevărat unic la platforma noastră: calitatea uneltelor de creație, designul interfeței "Gemini Canvas" și inteligența asistentului "Sparky", lăsând sarcinile de infrastructură complexe în seama acestor module pre-construite, testate și securizate de Google și de partenerii săi.

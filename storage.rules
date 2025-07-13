@@ -1,0 +1,13 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Rules for Template Cover Images
+    // Allows anyone to read (view) the images, which is necessary for the public Showcase.
+    // Only allows an authenticated user to write (upload/delete) images inside a folder that matches their own user ID.
+    match /template-covers/{userId}/{allPaths=**} {
+      allow read;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

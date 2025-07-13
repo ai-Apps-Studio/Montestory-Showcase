@@ -1,0 +1,6 @@
+{
+    "name": "AI Play & Learn Studio",
+    "description": "An internal content generation platform for creating diverse educational materials like memory games and classification cards. The studio allows users to select different generation modules, input themes, and customize outputs for various channels (e.g., Etsy, free apps). It leverages AI for content and image generation.",
+    "requestFramePermissions": [],
+    "prompt": ""
+  }
