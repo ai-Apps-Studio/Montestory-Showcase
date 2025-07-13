@@ -446,74 +446,53 @@ const WorkshopKitModule: WorkshopModule<WorkshopKitConfig, WorkshopKitBlueprint>
     userPlan?: UserProfile['plan'],
     checkAiUsageCallback?: () => Promise<boolean>
   ): Promise<FileItem[]> => {
-    const files: FileItem[] = []; 
-    const mainDoc = new jsPDF(); 
-    let yPos = 20; 
-    const pageHeight = mainDoc.internal.pageSize.getHeight(); 
-    const pageWidth = mainDoc.internal.pageSize.getWidth(); 
-    const margin = 20;
-    
-    const addPageIfNeeded = (docInstance: jsPDF, currentY: number, spaceNeeded: number = 20): number => { 
-      if (currentY + spaceNeeded > docInstance.internal.pageSize.getHeight() - margin - 10) { // 10 for footer
-        addPdfBrandingFooter(docInstance, brandName, undefined, undefined, userPlan); 
-        docInstance.addPage(); 
-        return margin; 
-      } 
-      return currentY; 
+    const files: FileItem[] = [];
+    const bucketName = firebaseApp.options.storageBucket;
+
+    // --- Generate Project Guide PDF using PDFPlum Extension ---
+    const pdfJobData = {
+        // This is the data that will be available in your Handlebars template
+        ...blueprint,
+        brandName: brandName || 'AI Play & Learn Studio',
+        // This is the special configuration for the PDFPlum extension
+        _pdfplum_config: {
+            templatePath: `gs://${bucketName}/pdf-templates/workshop_kit_template.html`,
+            outputFileName: `Project_Guide_${Date.now()}.pdf`,
+            chromiumPdfOptions: {
+                printBackground: true,
+                format: 'A4'
+            }
+        }
     };
 
-    mainDoc.setFontSize(22); 
-    mainDoc.setFont('helvetica', 'bold'); 
-    const titleLines = mainDoc.splitTextToSize(blueprint.guideTitle || projectTitle, pageWidth - margin * 2); 
-    yPos = addPageIfNeeded(mainDoc, yPos, titleLines.length * 10 + 10);
-    mainDoc.text(titleLines, Number(pageWidth / 2), Number(yPos), { align: 'center'}); 
-    yPos += titleLines.length * 10 + 10; 
-    
-    mainDoc.setFontSize(12); 
-    mainDoc.setFont('helvetica', 'normal'); 
-    const introLines = mainDoc.splitTextToSize(blueprint.guideIntroduction || "Introduction placeholder.", pageWidth - margin * 2); 
-    yPos = addPageIfNeeded(mainDoc, yPos, introLines.length * 7 + 10);
-    mainDoc.text(introLines, Number(margin), Number(yPos)); 
-    yPos += introLines.length * 7 + 10; 
-    
-    mainDoc.setFontSize(16); 
-    mainDoc.setFont('helvetica', 'bold'); 
-    yPos = addPageIfNeeded(mainDoc, yPos, 8);
-    mainDoc.text("Learning Objectives:", Number(margin), Number(yPos)); 
-    yPos += 8; 
-    
-    mainDoc.setFontSize(11); 
-    mainDoc.setFont('helvetica', 'normal'); 
-    (blueprint.learningObjectives || []).forEach(obj => { 
-      const objLines = mainDoc.splitTextToSize(`• ${obj}`, pageWidth - (margin * 2 + 5)); 
-      yPos = addPageIfNeeded(mainDoc, yPos, objLines.length * 6 + 2);
-      mainDoc.text(objLines, Number(margin + 5), Number(yPos)); 
-      yPos += objLines.length * 6 + 2; 
-    }); 
-    yPos += 5; 
-    
-    if (blueprint.componentInstructions && blueprint.componentInstructions.length > 0) { 
-      mainDoc.setFontSize(16); 
-      mainDoc.setFont('helvetica', 'bold'); 
-      yPos = addPageIfNeeded(mainDoc, yPos, 8);
-      mainDoc.text("Let's Get Started! (Component Guide):", Number(margin), Number(yPos)); 
-      yPos += 8; 
-      for (const instr of blueprint.componentInstructions) { 
-        mainDoc.setFontSize(14); 
-        mainDoc.setFont('helvetica', 'bold'); 
-        yPos = addPageIfNeeded(mainDoc, yPos, 7);
-        mainDoc.text(instr.componentName, Number(margin), Number(yPos)); 
-        yPos += 7; 
-        mainDoc.setFontSize(11); 
-        mainDoc.setFont('helvetica', 'normal'); 
-        const instructionLines = mainDoc.splitTextToSize(instr.instructions, pageWidth - (margin * 2 + 5)); 
-        yPos = addPageIfNeeded(mainDoc, yPos, instructionLines.length * 6 + 10);
-        mainDoc.text(instructionLines, Number(margin + 5), Number(yPos)); 
-        yPos += instructionLines.length * 6 + 10; 
-      } 
+    const pdfJobRef = await addDoc(collection(db, 'pdf_jobs'), pdfJobData);
+
+    // Wait for the extension to generate the PDF and update the document with the download URL
+    const generatedPdfUrl = await new Promise<string>((resolve, reject) => {
+        const unsubscribe = onSnapshot(pdfJobRef, (snap) => {
+            const data = snap.data();
+            if (data?.downloadUrl) {
+                unsubscribe();
+                resolve(data.downloadUrl);
+            } else if (data?.error) {
+                unsubscribe();
+                reject(new Error(data.error));
+            }
+        });
+
+        // Timeout after 60 seconds to prevent hanging indefinitely
+        setTimeout(() => {
+            unsubscribe();
+            reject(new Error("PDF generation timed out. Please check the extension logs."));
+        }, 60000);
+    });
+
+    if (generatedPdfUrl) {
+        // Fetch the generated PDF blob from the public URL
+        const response = await fetch(generatedPdfUrl);
+        const pdfBlob = await response.blob();
+        files.push({ filename: 'Project_Guide.pdf', data: pdfBlob });
     }
-    addPdfBrandingFooter(mainDoc, brandName, undefined, undefined, userPlan); 
-    files.push({ filename: 'Project_Guide.pdf', data: mainDoc.output('blob') });
     
     for (const [index, component] of (projectComponents || []).entries()) { 
       const compDoc = new jsPDF(); 
@@ -2402,43 +2381,6 @@ const AIPlayLearnStudioApp: React.FC = () => {
     }
   };
   
-  const RenderUpgradeToPremiumView: React.FC = () => {
-    const reasonForUpgrade = useContext(UpgradeReasonContext);
-    let reasonMessage = "Unlock all features, unlimited projects, and priority AI generation with our Premium plan.";
-    if (reasonForUpgrade === 'ai_limit') {
-        reasonMessage = `You've reached your monthly AI generation limit for the Free plan (${MAX_FREE_AI_GENERATIONS_PER_MONTH} generations). Upgrade to Premium for unlimited AI power!`;
-    } else if (reasonForUpgrade === 'project_limit') {
-        reasonMessage = `You've reached the maximum number of projects (${MAX_FREE_PROJECTS}) for the Free plan. Upgrade to Premium to create unlimited projects!`;
-            setErrorMessage("No project selected.");
-            return;
-        }
-        const updatedData = {
-            marketplaceStatus: status,
-            marketplaceData: currentProject.marketplaceData || { publicDescription: '', price: 0, coverImageUrl: '' }
-        };
-        handleUpdateProject(updatedData);
-    };
-
-
-  const renderActiveView = () => {
-    if (authLoading || isLoadingWorkspaces) return <div className="flex items-center justify-center h-screen"><Loader2 size={48} className="animate-spin text-purple-600" /> <p className="ml-3 text-lg text-purple-700">{authLoading ? 'Authenticating...' : 'Loading Workspaces...'}</p></div>;
-    if (!currentUser && activeView !== 'login' && activeView !== 'signup' && activeView !== 'clientEditPage') {
-        setActiveView('login');
-        return <Login setActiveView={setActiveView} setAppInfoMessage={setInfoMessage} />;
-    }
-    
-    if (activeView === 'clientEditPage' && activeClientAccessKey) {
-        return <Suspense fallback={<Loader2 className="animate-spin" />}><ClientEditPageLazy accessKey={activeClientAccessKey} /></Suspense>;
-    }
-    
-    const urlParams = new URLSearchParams(window.location.search);
-    const clientKeyFromUrl = urlParams.get('key');
-    if (clientKeyFromUrl && activeView !== 'clientEditPage') {
-        setActiveClientAccessKey(clientKeyFromUrl);
-        setActiveView('clientEditPage');
-    }
-
-    switch (activeView) {
       case 'login': return <Login setActiveView={setActiveView} setAppInfoMessage={setInfoMessage} />;
       case 'signup': return <SignUp setActiveView={setActiveView} setAppInfoMessage={setInfoMessage} />;
       case 'dashboard': return <DashboardView projects={projects} isLoading={isLoading} setCurrentProject={setCurrentProject} setActiveView={setActiveView} handleDeleteProject={handleDeleteProject} />;

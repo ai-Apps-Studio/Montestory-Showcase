@@ -1,43 +1,15 @@
 {
-  "name": "functions",
-  "description": "Cloud Functions for Firebase",
-  "scripts": {
-    "lint": "eslint .",
-    "lint": "eslint --ext .js,.ts .",
-    "build": "tsc",
-    "build:watch": "tsc --watch",
-    "serve": "firebase emulators:start --only functions",
-    "shell": "firebase functions:shell",
-    "start": "npm run shell",
-    "deploy": "firebase deploy --only functions",
-    "logs": "firebase functions:log"
+      "name": "sparky-studio-project",
+      "private": true,
+      "version": "1.0.0",
+      "description": "Main package for the Sparky Studio Firebase project.",
+      "scripts": {
+        "start": "firebase emulators:start",
+    "deploy": "firebase deploy",
+    "dev": "node scripts/dev.js"
   },
-  "engines": {
-    "node": "18"
-    "node": "20"
-  },
-  "main": "index.js",
-  "main": "lib/index.js",
-  "dependencies": {
-    "firebase-functions": "^4.0.0",
-    "axios": "^1.0.0",
-    "cors": "^2.8.0"
-    "axios": "^1.7.2",
-    "cors": "^2.8.5",
-    "firebase-admin": "^12.1.0",
-    "firebase-functions": "^5.0.1"
-  },
+  "dependencies": {},
   "devDependencies": {
-    "eslint": "^8.9.0",
-    "eslint-config-google": "^0.14.0",
-    "firebase-functions-test": "^3.0.0"
-    "@typescript-eslint/eslint-plugin": "^5.12.0",
-    "@typescript-eslint/parser": "^5.12.0",
-    "eslint": "^8.9.0",
-    "eslint-config-google": "^0.14.0",
-    "eslint-plugin-import": "^2.25.4",
-    "firebase-functions-test": "^3.2.0",
-    "typescript": "^5.4.5"
-  },
-  "private": true
+    "firebase-tools": "^13.0.0"
+  }
 }
