@@ -117,16 +117,18 @@ export const runExportNow = onRequest(
         };
         return JSON.stringify(trainingLine);
       }).join("\n");
-
-      const bucket = storage.bucket(); // Gets the default GCS bucket
-      const timestamp = new Date().toISOString().replace(/:/g, "-");
-      const fileName = `training_exports/training_data_${timestamp}.jsonl`;
+ // --- MODIFICARE: Specificăm bucket-ul și folderul dorit ---
+ const BUCKET_NAME = "vertex-bucket-sparky-firebase";
+ const bucket = storage.bucket(BUCKET_NAME);
+ const timestamp = new Date().toISOString().replace(/:/g, "-");
+  // Salvăm într-un subfolder dedicat, în interiorul locației de backup.
+        const fileName = `sparky-studio-firestore-backups/training-exports/training_data_${timestamp}.jsonl`
       const file = bucket.file(fileName);
 
       await file.save(jsonlContent, {
         contentType: "application/jsonl",
       });
-      logger.info(`Successfully exported ${snapshot.size} records to ${fileName} in GCS.`);
+      logger.info(`Successfully exported ${snapshot.size} records to gs://${BUCKET_NAME}/${fileName}`);
 
       // Now, mark the documents as exported
       const batch = db.batch();
