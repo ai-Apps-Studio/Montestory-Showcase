@@ -2,27 +2,34 @@ import { useState, useEffect } from 'react';
 import './App.css'
 
 function App() {
-  const [message, setMessage] = useState('Loading message from server...');
+  const [message, setMessage] = useState('Connecting to the backend...');
 
   useEffect(() => {
-  // Use the standard fetch API to call the proxied endpoint.
-    // Vite will automatically forward this request to the Functions emulator based on vite.config.ts.
-    fetch('/api/helloSparky')
-      .then(res => {
-        if (!res.ok) {
-          // Throw an error to be caught by the .catch block
-          throw new Error(`HTTP error! status: ${res.status}`);
+    const fetchWithRetry = async (retries = 5, delay = 1000) => {
+      for (let i = 0; i < retries; i++) {
+        try {
+          const response = await fetch('/api/helloSparky');
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          // If we get a successful response, parse it and update state
+          const data = await response.json();
+          setMessage(data.message);
+          return; // Exit the function successfully
+        } catch (error) {
+          console.log(`Attempt ${i + 1} failed. Retrying in ${delay / 1000}s...`);
+          // Wait for the specified delay before the next attempt
+          await new Promise(res => setTimeout(res, delay));
+          // Increase delay for the next retry (exponential backoff)
+          delay *= 2;
         }
-        return res.json(); // The backend now returns JSON
-      })
-      .then(data => {
-        // Use the message from the JSON object
-        setMessage(data.message);
-      })
-      .catch((error) => {
-        console.error("Error calling helloSparky function:", error);
-        setMessage('Error fetching message from server.');
-      });
+      }
+      // If all retries fail, set the final error message
+      console.error("Error calling helloSparky function after multiple retries.");
+      setMessage('Error fetching message from server. Please try refreshing.');
+    };
+
+    fetchWithRetry();
   }, []); // The empty array ensures this effect runs only once
 
   return (
