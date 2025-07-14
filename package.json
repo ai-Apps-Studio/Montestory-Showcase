@@ -6,8 +6,10 @@
   "scripts": {
     "deploy": "firebase deploy",
     "build": "vite build",
+    "build:functions": "cd functions && npm install && npm run build",
     "dev:emulators": "firebase emulators:start",
     "dev:vite": "vite --host",
+    "predev": "npm run build:functions",
     "dev": "concurrently \"npm:dev:emulators\" \"npm:dev:vite\"",
     "audit": "lighthouse http://localhost:5173 --output-path ./lighthouse-report.html --only-categories=performance,accessibility,best-practices,seo --view --chrome-flags=\"--headless=new --no-sandbox --disable-dev-shm-usage\"",
     "preview": "npm run build && vite preview",

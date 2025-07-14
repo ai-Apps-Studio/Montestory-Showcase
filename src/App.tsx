@@ -47,22 +47,24 @@ function App() {
       setStatus(initialMessage);
       try {
         const response = await fetch(endpoint, { method: 'POST', cache: 'no-cache' });
+
         if (!response.ok) {
           // If the response is not OK, we try to get a meaningful error message.
           // It might be a JSON error from our function, or it might be plain text/HTML
           // if the function wasn't found and the hosting rewrite rule kicked in.
-          let errorText;
+          const errorBody = await response.text();
+          let errorMessage = `Server error (status ${response.status})`;
           try {
-            const errorJson = await response.json();
-            errorText = errorJson.error?.message || errorJson.message || JSON.stringify(errorJson);
+            // Try to parse the body as JSON to get a more specific error message.
+            const errorJson = JSON.parse(errorBody);
+            errorMessage = errorJson.error?.message || errorJson.message || errorMessage;
           } catch (e) {
-            // The response was not JSON, so we read it as plain text.
-            errorText = await response.text();
+            // It's not JSON, so append the raw text (truncated).
+            errorMessage += `: ${errorBody.substring(0, 150)}...`;
           }
-          // Truncate long HTML error pages for better display.
-          const truncatedError = errorText.length > 150 ? errorText.substring(0, 150) + '...' : errorText;
-          throw new Error(`Server error (status ${response.status}): ${truncatedError}`);
+          throw new Error(errorMessage);
         }
+
         const result = await response.json();
         setStatus(`Success: ${result.message || 'Operation completed.'}`);
       } catch (error) {
