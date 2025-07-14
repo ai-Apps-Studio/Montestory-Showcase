@@ -3,6 +3,8 @@ import './App.css'
 
 function App() {
   const [message, setMessage] = useState('Connecting to the backend...');
+  const [seedStatus, setSeedStatus] = useState('');
+  const [exportStatus, setExportStatus] = useState(''); // State for export status
 
   useEffect(() => {
     const fetchWithRetry = async (retries = 5, delay = 1000) => {
@@ -32,11 +34,55 @@ function App() {
     fetchWithRetry();
   }, []); // The empty array ensures this effect runs only once
 
+  const handleManualSeed = async () => {
+    setSeedStatus('Seeding database...');
+    try {
+      const response = await fetch('/api/generate_initial_training_data', { method: 'POST' });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || 'Seeding failed due to a server error.');
+      }
+      setSeedStatus(`Success: ${result.message}`);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+      console.error('Manual seed failed:', errorMessage);
+      setSeedStatus(`Error: ${errorMessage}`);
+    }
+  };
+
+  const handleManualExport = async () => {
+    setExportStatus('Exporting...');
+    try {
+      // Use a POST request for actions that change state on the server.
+      const response = await fetch('/api/runExportNow', { method: 'POST' });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || 'Export failed due to a server error.');
+      }
+      setExportStatus(`Success: ${result.message}`);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+      console.error('Manual export failed:', errorMessage);
+      setExportStatus(`Error: ${errorMessage}`);
+    }
+  };
+
   return (
     <div className="App">
       <header className="App-header">
         <h1>Welcome to Sparky Studio!</h1>
         <p><strong>Message from Backend:</strong> {message}</p>
+        <div style={{ marginTop: '30px', border: '1px solid #ccc', padding: '15px', borderRadius: '8px', backgroundColor: '#282c34' }}>
+          <h2>Developer Tools</h2>
+          <button onClick={handleManualSeed} style={{ padding: '10px 20px', cursor: 'pointer', marginRight: '10px' }}>
+            Seed Golden Examples
+          </button>
+          <button onClick={handleManualExport} style={{ padding: '10px 20px', cursor: 'pointer' }}>
+            Run Training Data Export Now
+          </button>
+          {seedStatus && <p style={{ fontSize: '14px', marginTop: '10px' }}>{seedStatus}</p>}
+          {exportStatus && <p style={{ fontSize: '14px', marginTop: '10px' }}>Status: {exportStatus}</p>}
+        </div>
       </header>
     </div>
   )

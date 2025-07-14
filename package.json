@@ -11,7 +11,9 @@
     "dev": "concurrently \"npm:dev:emulators\" \"npm:dev:vite\"",
     "audit": "lighthouse http://localhost:5173 --output-path ./lighthouse-report.html --only-categories=performance,accessibility,best-practices,seo --view --chrome-flags=\"--headless=new --no-sandbox --disable-dev-shm-usage\"",
     "preview": "npm run build && vite preview",
-    "test": "jest"
+    "test": "jest",
+    "deploy:functions": "firebase deploy --only functions",
+    "deploy:maintenance": "firebase deploy --only functions:dailyMaintenance,functions:runExportNow"
   },
   "dependencies": {
     "firebase": "^10.8.0",
