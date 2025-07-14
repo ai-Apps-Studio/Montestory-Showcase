@@ -134,12 +134,18 @@ exports.runExportNow = (0, https_1.onRequest)({ timeoutSeconds: 540 }, async (re
             };
             return JSON.stringify(trainingLine);
         }).join("\n");
-        // --- MODIFICARE: Specificăm bucket-ul și folderul dorit ---
-        const BUCKET_NAME = "vertex-bucket-sparky-firebase";
+        // --- ÎMBUNĂTĂȚIRE PENTRU PRODUCȚIE: Folosim variabile de mediu ---
+        // Citim numele bucket-ului din configurația sigură a Firebase.
+        const BUCKET_NAME = process.env.EXPORT_BUCKET;
+        const FOLDER_PATH = process.env.EXPORT_FOLDER_PATH || "sparky-studio-firestore-backups/training-exports";
+        // Verificare de siguranță pentru mediul de producție
+        if (!BUCKET_NAME) {
+            logger.error("EXPORT_BUCKET environment variable not set. Cannot export.");
+            throw new functions.https.HttpsError("internal", "Server configuration is incomplete.");
+        }
         const bucket = storage.bucket(BUCKET_NAME);
         const timestamp = new Date().toISOString().replace(/:/g, "-");
-        // Salvăm într-un subfolder dedicat, în interiorul locației de backup.
-        const fileName = `sparky-studio-firestore-backups/training-exports/training_data_${timestamp}.jsonl`;
+        const fileName = `${FOLDER_PATH}/training_data_${timestamp}.jsonl`;
         const file = bucket.file(fileName);
         await file.save(jsonlContent, {
             contentType: "application/jsonl",

@@ -9,6 +9,20 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "rewrites": [
+      {
+        "source": "/api/hello",
+        "function": "helloSparky"
+      },
+      {
+        "source": "/api/runExportNow",
+        "function": "runExportNow"
+      },
+      {
+        "source": "/api/generate_initial_training_data",
+        "function": "generate_initial_training_data"
+      }
+    ],
     "frameworksBackend": {
       "region": "us-central1"
     }
