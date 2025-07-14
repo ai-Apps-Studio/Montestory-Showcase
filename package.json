@@ -6,7 +6,7 @@
   "scripts": {
     "deploy": "firebase deploy",
     "build": "vite build",
-    "build:functions": "cd functions && npm install && npm run build",
+    "deploy:full": "npm run build && firebase deploy",
     "dev:emulators": "firebase emulators:start",
     "dev:vite": "vite --host",
     "predev": "npm run build:functions",
