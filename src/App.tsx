@@ -10,7 +10,9 @@ function App() {
     const fetchWithRetry = async (retries = 5, delay = 1000) => {
       for (let i = 0; i < retries; i++) {
         try {
-          const response = await fetch('/api/helloSparky');
+           // Add `cache: 'no-cache'` to prevent the browser from returning a 304 Not Modified
+          // response, which has no body and causes `response.json()` to fail.
+          const response = await fetch('/api/helloSparky', { cache: 'no-cache' });
           if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
           }
@@ -28,7 +30,7 @@ function App() {
       }
       // If all retries fail, set the final error message
       console.error("Error calling helloSparky function after multiple retries.");
-      setMessage('Error fetching message from server. Please try refreshing.');
+      setMessage('Could not connect to the backend. Please ensure you have run `nix-shell` in the terminal before starting the server.');
     };
 
     fetchWithRetry();
@@ -44,12 +46,25 @@ function App() {
     return async () => {
       setStatus(initialMessage);
       try {
-        const response = await fetch(endpoint, { method: 'POST' });
-        const result = await response.json();
+        const response = await fetch(endpoint, { method: 'POST', cache: 'no-cache' });
         if (!response.ok) {
-          throw new Error(result.message || `${operationName} failed due to a server error.`);
+          // If the response is not OK, we try to get a meaningful error message.
+          // It might be a JSON error from our function, or it might be plain text/HTML
+          // if the function wasn't found and the hosting rewrite rule kicked in.
+          let errorText;
+          try {
+            const errorJson = await response.json();
+            errorText = errorJson.error?.message || errorJson.message || JSON.stringify(errorJson);
+          } catch (e) {
+            // The response was not JSON, so we read it as plain text.
+            errorText = await response.text();
+          }
+          // Truncate long HTML error pages for better display.
+          const truncatedError = errorText.length > 150 ? errorText.substring(0, 150) + '...' : errorText;
+          throw new Error(`Server error (status ${response.status}): ${truncatedError}`);
         }
-        setStatus(`Success: ${result.message}`);
+        const result = await response.json();
+        setStatus(`Success: ${result.message || 'Operation completed.'}`);
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
         console.error(`${operationName} failed:`, errorMessage);
@@ -77,17 +92,21 @@ function App() {
     <div className="App">
       <header className="App-header">
         <h1>Welcome to Sparky Studio!</h1>
-        <p><strong>Message from Backend:</strong> {message}</p>
-        <div style={{ marginTop: '30px', border: '1px solid #ccc', padding: '15px', borderRadius: '8px', backgroundColor: '#282c34' }}>
+        <p><strong>Message from Backend:</strong> {message}</p>        
+        <div className="DevTools">
           <h2>Developer Tools</h2>
-          <button onClick={handleManualSeed} style={{ padding: '10px 20px', cursor: 'pointer', marginRight: '10px' }}>
-            Seed Golden Examples
-          </button>
-          <button onClick={handleManualExport} style={{ padding: '10px 20px', cursor: 'pointer' }}>
-            Run Training Data Export Now
-          </button>
-          {seedStatus && <p style={{ fontSize: '14px', marginTop: '10px' }}>{seedStatus}</p>}
-          {exportStatus && <p style={{ fontSize: '14px', marginTop: '10px' }}>Status: {exportStatus}</p>}
+          <div className="DevTools-actions">
+            <button onClick={handleManualSeed}>
+              Seed Golden Examples
+            </button>
+            <button onClick={handleManualExport}>
+              Run Training Data Export Now
+            </button>
+          </div>
+          <div className="DevTools-status">
+            {seedStatus && <p><b>Seed Status:</b> {seedStatus}</p>}
+            {exportStatus && <p><b>Export Status:</b> {exportStatus}</p>}
+          </div>
         </div>
       </header>
     </div>
