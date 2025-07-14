@@ -13,5 +13,8 @@ pkgs.mkShell {
 
     # Add the Stripe CLI
     pkgs.stripe-cli
+
+    # A collection of process-related tools, including killall
+    pkgs.psmisc
   ];
 }

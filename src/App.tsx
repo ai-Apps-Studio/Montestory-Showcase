@@ -34,38 +34,44 @@ function App() {
     fetchWithRetry();
   }, []); // The empty array ensures this effect runs only once
 
-  const handleManualSeed = async () => {
-    setSeedStatus('Seeding database...');
-    try {
-      const response = await fetch('/api/generate_initial_training_data', { method: 'POST' });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.message || 'Seeding failed due to a server error.');
+  // A generic handler for making API calls to our functions
+  const createApiCallHandler = (
+    endpoint: string,
+    setStatus: React.Dispatch<React.SetStateAction<string>>,
+    initialMessage: string,
+    operationName: string
+  ) => {
+    return async () => {
+      setStatus(initialMessage);
+      try {
+        const response = await fetch(endpoint, { method: 'POST' });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.message || `${operationName} failed due to a server error.`);
+        }
+        setStatus(`Success: ${result.message}`);
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+        console.error(`${operationName} failed:`, errorMessage);
+        setStatus(`Error: ${errorMessage}`);
       }
-      setSeedStatus(`Success: ${result.message}`);
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
-      console.error('Manual seed failed:', errorMessage);
-      setSeedStatus(`Error: ${errorMessage}`);
-    }
+    };
   };
 
-  const handleManualExport = async () => {
-    setExportStatus('Exporting...');
-    try {
-      // Use a POST request for actions that change state on the server.
-      const response = await fetch('/api/runExportNow', { method: 'POST' });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.message || 'Export failed due to a server error.');
-      }
-      setExportStatus(`Success: ${result.message}`);
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
-      console.error('Manual export failed:', errorMessage);
-      setExportStatus(`Error: ${errorMessage}`);
-    }
-  };
+
+  const handleManualSeed = createApiCallHandler(
+    '/api/generate_initial_training_data',
+    setSeedStatus,
+    'Seeding database...',
+    'Database Seed'
+  );
+
+  const handleManualExport = createApiCallHandler(
+    '/api/runExportNow',
+    setExportStatus,
+    'Exporting...',
+    'Training Data Export'
+  );
 
   return (
     <div className="App">
