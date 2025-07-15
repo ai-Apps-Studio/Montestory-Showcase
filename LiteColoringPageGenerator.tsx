@@ -2,16 +2,18 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import React, { useState } from 'react';
+import React, { useState, RefObject } from 'react';
 import { UserProfile } from './index';
 import { jsPDF } from 'jspdf';
 import { addPdfBrandingFooter } from './utils';
 import { Loader2, Sparkles, Download } from 'lucide-react';
+import { GoogleGenAI } from '@google/genai';
 
 interface LiteColoringPageGeneratorProps {
   userProfile: UserProfile | null;
   infoMessage: string | null;
   brandName: string;
+  aiRef: RefObject<GoogleGenAI | null>;
   setErrorMessage: (message: string | null) => void;
   setInfoMessage: (message: string | null) => void;
   checkAndIncrementAiUsage: () => Promise<boolean>;
@@ -23,7 +25,8 @@ export const LiteColoringPageGenerator: React.FC<LiteColoringPageGeneratorProps>
   brandName,
   setErrorMessage,
   setInfoMessage,
-  checkAndIncrementAiUsage
+  checkAndIncrementAiUsage,
+  aiRef
 }) => {
   const [theme, setTheme] = useState('');
   const [generatedImageUrl, setGeneratedImageUrl] = useState<string | null>(null);
@@ -35,7 +38,10 @@ export const LiteColoringPageGenerator: React.FC<LiteColoringPageGeneratorProps>
       return;
     }
     if (!await checkAndIncrementAiUsage()) return;
-
+    if (!aiRef.current) {
+      setErrorMessage("AI Client is not initialized. Please check your API key in settings.");
+      return;
+    }
     setIsLoading(true);
     setGeneratedImageUrl(null);
     setErrorMessage(null);

@@ -2,13 +2,14 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import React, { useState } from 'react';
+import React, { useState, RefObject } from 'react';
 import { UserProfile, parseJsonFromAiResponse } from './index'; 
 import { Loader2, Sparkles, ToyBrick } from 'lucide-react';
 
 interface LiteMemoryGameGeneratorProps {
   userProfile: UserProfile | null;
   infoMessage: string | null;
+  aiRef: RefObject<GoogleGenAI | null>;
   setErrorMessage: (message: string | null) => void;
   setInfoMessage: (message: string | null) => void;
   checkAndIncrementAiUsage: () => Promise<boolean>;
@@ -17,6 +18,7 @@ interface LiteMemoryGameGeneratorProps {
 export const LiteMemoryGameGenerator: React.FC<LiteMemoryGameGeneratorProps> = ({
   userProfile,
   infoMessage,
+  aiRef,
   setErrorMessage,
   setInfoMessage,
   checkAndIncrementAiUsage
@@ -30,7 +32,11 @@ export const LiteMemoryGameGenerator: React.FC<LiteMemoryGameGeneratorProps> = (
       setErrorMessage("Please enter a theme for your memory game pairs.");
       return;
     }
-     if (!await checkAndIncrementAiUsage()) return;
+    if (!await checkAndIncrementAiUsage()) return;
+    if (!aiRef.current) {
+      setErrorMessage("AI Client is not initialized. Please check your API key in settings.");
+      return;
+    }
 
     setIsLoading(true);
     setGeneratedPairs(null);
@@ -46,20 +52,13 @@ export const LiteMemoryGameGenerator: React.FC<LiteMemoryGameGeneratorProps> = (
         Example for theme "Fruits": ["apple", "banana", "orange", "grape", "strawberry", "pear", "mango"]
       `;
       
-      const response = await fetch('/api/generateContent', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ prompt }),
+      const response = await aiRef.current.models.generateContent({
+        model: 'gemini-2.5-flash-preview-04-17',
+        contents: prompt,
+        config: { responseMimeType: "application/json" }
       });
 
-      if (!response.ok) {
-        throw new Error('Network response was not ok');
-      }
-
-      const data = await response.json();
-      const parsedData = parseJsonFromAiResponse(data.text);
+      const parsedData = parseJsonFromAiResponse(response.text);
       
       if (Array.isArray(parsedData) && parsedData.every(item => typeof item === 'string')) {
         setGeneratedPairs(parsedData.slice(0, 8)); // Max 8 pairs
