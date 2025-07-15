@@ -1,152 +1,124 @@
-import {onCall, HttpsError} from "firebase-functions/v2/https";
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import  {onCall} from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 
+// Initialize Firebase Admin SDK
 admin.initializeApp();
-const db = admin.firestore();
-const storage = admin.storage();
 
 /**
- * A simple callable function that returns a hello world message.
- * This is used to verify that the frontend can communicate with the backend.
- * @see {@link https://firebase.google.com/docs/functions/callable}
+ * This is a placeholder for your actual implementation.
+ * Replace the logic inside each function with your business logic.
+ * For example, connect to a real AI service, query Firestore, etc.
  */
-export const helloSparky = onCall((request) => {
-  // The v2 syntax uses `request.auth` instead of `context.auth`
-  // Authentication is not required for this simple function.
-  logger.info("The helloSparky function was triggered!", {structuredData: true});
+
+// --- Individual Function Definitions ---
+
+const getAIProductIdea = onCall((request) => {
+  logger.info("getAIProductIdea called with data:", request.data);
+  // TODO: Implement actual AI logic here.
+  return {idea: "A fantastic printable product idea from the cloud!"};
+});
+
+const generateAIMarketingContent = onCall((request) => {
+  const idea = request.data.idea;
+  logger.info(`generateAIMarketingContent called for idea: ${idea}`);
+  // TODO: Implement actual AI marketing content generation.
   return {
-    message: `Hello from the backend! The time is ${new Date().toISOString()}`,
+    content: {
+      etsyTitle: `Amazing Title for ${idea}`,
+      etsyDescription: `A wonderful description for ${idea}.`,
+      etsyTags: ["printable", "digital", "gift"],
+    },
   };
 });
 
-/**
- * A placeholder function for a daily maintenance task.
- * In a real-world scenario, this could be used to clean up old data,
- * aggregate stats, or perform other routine tasks.
- * @see {@link https://firebase.google.com/docs/functions/schedule-functions}
- */
-// Note: This function is not currently used in the frontend.
-// export const dailyMaintenance = onSchedule("every 24 hours", async (event) => {
-//   logger.log("Running daily maintenance job!");
-//   // Add maintenance logic here.
-//   return null;
-// });
-
-
-/**
- * This function is triggered by a client-side call and is used to
- * populate the Firestore database with initial training data.
- */
-export const generate_initial_training_data = onCall(
-  async (request) => {
-    // The v2 syntax uses `request.auth` to check for authentication.
-    if (!request.auth) {
-      throw new HttpsError(
-        "unauthenticated",
-        "The function must be called by an authenticated user.",
-      );
-    }
-
-    logger.info("generate_initial_training_data was called!");
-
-    const goldenExamples = [
-      {
-        input_text: "Create a coloring page of a friendly dragon.",
-        output_text: "A whimsical, cartoon-style dragon with large, kind eyes, holding a flower. The dragon should have simple, bold outlines and large, easy-to-color sections. No background.",
-      },
-      {
-        input_text: "Generate a treasure map for a pirate-themed birthday party.",
-        output_text: "An old, parchment-style treasure map with a dotted line path leading from a pirate ship to an 'X' that marks the spot. Include classic illustrations like a compass rose, a sea monster, and a skull-and-crossbones island. The style should be hand-drawn and adventurous.",
-      },
-    ];
-
-    const batch = db.batch();
-    let successCount = 0;
-    let errorCount = 0;
-
-    for (const example of goldenExamples) {
-      try {
-        const docRef = db.collection("training_data_golden_examples").doc();
-        batch.set(docRef, example);
-        successCount++;
-      } catch (e) {
-        logger.error("Error writing document: ", e);
-        errorCount++;
-      }
-    }
-
-    await batch.commit();
-    const resultMessage = `Database seeding finished. Processed: ${goldenExamples.length}, Success: ${successCount}, Errored: ${errorCount}.`;
-    logger.info(resultMessage);
-    return {status: "success", message: resultMessage};
-  },
-);
-
-/**
- * This function exports training data from Firestore to a JSONL file in
- * Google Cloud Storage.
- */
-export const runExportNow = onCall(async (request) => {
-  logger.info("runExportNow was called!");
-
-  if (!request.auth) {
-    // Throwing an HttpsError so that the client gets the error details.
-    throw new HttpsError(
-      "unauthenticated",
-      "The function must be called by an authenticated user.",
-    );
-  }
-
-  try {
-    const snapshot = await db.collection("training_data_golden_examples").get();
-    if (snapshot.empty) {
-      logger.info("No documents found to export.");
-      return {status: "no-data", message: "No documents found."};
-    }
-
-    // Vertex AI expects a specific JSONL format for fine-tuning.
-    // The most common format for text generation is {"input_text": "...", "output_text": "..."}
-    // We will explicitly map our Firestore data to this format to ensure correctness.
-    const jsonlData = snapshot.docs
-      .map((doc) => {
-        const data = doc.data();
-        // Ensure the fields exist before creating the string
-        if (data.input_text && data.output_text) {
-          return JSON.stringify({
-            input_text: data.input_text,
-            output_text: data.output_text,
-          });
-        }
-        // Return null for invalid documents to filter them out later
-        return null;
-      }).filter((line) => line !== null).join("\n");
-
-    const BUCKET_NAME = process.env.EXPORT_BUCKET;
-    // Safety check for production environment
-
-    if (!BUCKET_NAME) {
-      logger.error("EXPORT_BUCKET environment variable not set. Cannot export.");
-      throw new HttpsError("internal", "Server configuration is incomplete.");
-    }
-
-    const bucket = storage.bucket(BUCKET_NAME);
-    const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-    const fileName = `training-exports/export-${timestamp}.jsonl`;
-    const file = bucket.file(fileName);
-
-    await file.save(jsonlData, {
-      contentType: "application/jsonl",
-    });
-
-    const successMsg = `Successfully exported ${snapshot.size} records to ${fileName} in bucket ${BUCKET_NAME}.`;
-    logger.info(successMsg);
-    return {status: "success", message: successMsg, recordCount: snapshot.size};
-  } catch (error) {
-    logger.error("Error exporting data:", error);
-    if (error instanceof HttpsError) {
-      throw error;
-    }
-    throw new HttpsError("internal", "An unexpected error occurred during export.");
-  }
+const createAndOrchestrateProduct = onCall((request) => {
+  const productData = request.data.productData;
+  logger.info("createAndOrchestrateProduct called for:", productData.etsyTitle);
+  // TODO: Implement logic to save to Firestore and start background tasks.
+  const newTemplateId = `prod_${Date.now()}`;
+  return {success: true, newTemplateId, newTemplateName: productData.etsyTitle};
 });
+
+const getTemplates = onCall(async (request) => {
+  logger.info("getTemplates called");
+  // TODO: Implement logic to fetch templates from Firestore.
+  const mockTemplates = [
+    {templateId: "1", name: "Sample Template 1"},
+    {templateId: "2", name: "Sample Template 2"},
+  ];
+  return mockTemplates;
+});
+
+const createTemplate = onCall((request) => {
+    logger.info("createTemplate called", request.data);
+    // TODO: Implement Firestore logic
+    return { ...request.data.templateData, templateId: `tpl_${Date.now()}`};
+});
+
+const updateTemplate = onCall((request) => {
+    logger.info("updateTemplate called", request.data);
+    // TODO: Implement Firestore logic
+    return { ...request.data.updates, templateId: request.data.templateId };
+});
+
+const archiveTemplate = onCall((request) => {
+    logger.info("archiveTemplate called", request.data);
+    // TODO: Implement Firestore logic
+    return { success: true };
+});
+
+const suggestEtsyTags = onCall((request) => {
+    logger.info("suggestEtsyTags called", request.data);
+    // TODO: Implement AI logic
+    return ["suggested", "tags", "from", "ai"];
+});
+
+const refineEtsyContentAI = onCall((request) => {
+    logger.info("refineEtsyContentAI called", request.data);
+    // TODO: Implement AI logic
+    return { etsyTitle: "Refined AI Title", etsyDescription: "Refined AI Description", etsyTags: ["refined", "tags"] };
+});
+
+const getAIMockupPrompts = onCall((request) => {
+    logger.info("getAIMockupPrompts called", request.data);
+    // TODO: Implement AI logic
+    return ["Prompt 1", "Prompt 2"];
+});
+
+const suggestEtsyPrice = onCall((request) => {
+    logger.info("suggestEtsyPrice called", request.data);
+    // TODO: Implement AI/scrapping logic
+    return { amount: 12.99, currency: "USD", analysisDate: new Date() };
+});
+
+const syncWithEtsyApi = onCall((request) => {
+    logger.info("syncWithEtsyApi called", request.data);
+    // TODO: Implement Etsy API logic
+    return { success: true };
+});
+
+
+// --- Group all functions under a single 'api' export ---
+// This matches the "rewrites" rule in firebase.json
+export const api = {
+  getAIProductIdea,
+  generateAIMarketingContent,
+  createAndOrchestrateProduct,
+  getTemplates,
+  createTemplate,
+  updateTemplate,
+  archiveTemplate,
+  suggestEtsyTags,
+  refineEtsyContentAI,
+  getAIMockupPrompts,
+  suggestEtsyPrice,
+  syncWithEtsyApi,
+  // TODO: Add the remaining functions from apiService.ts here
+  // getCreationByAccessKey, saveUserCreation, createGiftEntry
+};
