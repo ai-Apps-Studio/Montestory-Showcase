@@ -1,5 +1,7 @@
 {
-  "firebase_hosting": {},
+  "firebase_hosting": {
+    "deploymentHostingUrl": "https://ai-play-learn-app.web.app"
+  },
   "cloud_run_deploy": {},
   "gemini_api": {}
 }

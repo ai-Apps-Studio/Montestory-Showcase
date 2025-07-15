@@ -2381,45 +2381,6 @@ const AIPlayLearnStudioApp: React.FC = () => {
     }
   };
   
-      case 'login': return <Login setActiveView={setActiveView} setAppInfoMessage={setInfoMessage} />;
-      case 'signup': return <SignUp setActiveView={setActiveView} setAppInfoMessage={setInfoMessage} />;
-      case 'dashboard': return <DashboardView projects={projects} isLoading={isLoading} setCurrentProject={setCurrentProject} setActiveView={setActiveView} handleDeleteProject={handleDeleteProject} />;
-      case 'createProject': return <CreateProjectView userProfile={userProfile} isLoading={isLoading} setActiveView={setActiveView} setUpgradeReason={setUpgradeReason} setErrorMessage={setErrorMessage} handleCreateProject={handleCreateProject} />;
-      case 'editProject': return currentProject ? <WorkshopEditorView {...{ currentProject, setCurrentProject, setActiveView, setShowAddComponentModal, userProfile, visualStyles, projects, isGiftModeActive, personalizationData, handleUpdateProject, handleGenerateBlueprint, handleGenerateFinalAssets, handleAddSuggestedComponents, handleRemoveComponent, handleMarketplaceDataChange, handlePublishToMarketplace, handleGenerateVideoScript, handleConceptualVeoGeneration, isLoading, aiRef }} /> : (<DashboardView projects={projects} isLoading={isLoading} setCurrentProject={setCurrentProject} setActiveView={setActiveView} handleDeleteProject={handleDeleteProject} />);
-      case 'globalSettings': return <GlobalSettingsView appSettings={appSettings} handleSaveGlobalSettings={handleSaveGlobalSettings} />;
-      case 'categories': return <TaxonomiesManagerView title="Categories" items={categories} collectionName="workshopCategories" {...{activeWorkspace, setIsLoading, setErrorMessage, setInfoMessage}} />;
-      case 'tags': return <TaxonomiesManagerView title="Tags" items={tags} collectionName="workshopTags" {...{activeWorkspace, setIsLoading, setErrorMessage, setInfoMessage}} />;
-      case 'visualStyles': return <TaxonomiesManagerView title="Visual Styles" items={visualStyles} collectionName="visualStyles" {...{activeWorkspace, setIsLoading, setErrorMessage, setInfoMessage}} />;
-      case 'upgradeToPremium': return <UpgradeReasonContext.Provider value={upgradeReason}><RenderUpgradeToPremiumView /></UpgradeReasonContext.Provider>;
-      case 'adminPanel': return <Suspense fallback={<Loader2 className="animate-spin" />}><AdminPanelLazy /></Suspense>;
-      case 'productPipeline': return <Suspense fallback={<Loader2 className="animate-spin" />}><ProductPipelineEngineLazy onProductCreationInitiated={(id,name)=>{ setActiveView('adminPanel'); setInfoMessage(`New product '${name}' (ID: ${id}) pipeline started.`) }} aiRef={aiRef} /></Suspense>;
-      case 'workspaces': return <WorkspacesView {...{userWorkspaces, activeWorkspace, isLoadingWorkspaces, setActiveWorkspace, setShowCreateWorkspaceModal}} />;
-      case 'liteColoringPage': return <Suspense fallback={<Loader2 className="animate-spin" />}>
-                                          <LiteColoringPageGeneratorLazy 
-                                            aiRef={aiRef} 
-                                            userProfile={userProfile} 
-                                            infoMessage={infoMessage}
-                                            setErrorMessage={setErrorMessage} 
-                                            setInfoMessage={setInfoMessage}
-                                            checkAndIncrementAiUsage={checkAndIncrementAiUsage}
-                                            brandName={appSettings.brandName}
-                                          />
-                                        </Suspense>;
-      case 'liteMemoryGame': return <Suspense fallback={<Loader2 className="animate-spin" />}>
-                                        <LiteMemoryGameGeneratorLazy 
-                                          aiRef={aiRef} 
-                                          userProfile={userProfile} 
-                                          infoMessage={infoMessage}
-                                          setErrorMessage={setErrorMessage} 
-                                          setInfoMessage={setInfoMessage}
-                                          checkAndIncrementAiUsage={checkAndIncrementAiUsage}
-                                        />
-                                      </Suspense>;
-      case 'pricing': return <PricingPageView setActiveView={setActiveView} />;
-      default: setActiveView('dashboard'); return <DashboardView projects={projects} isLoading={isLoading} setCurrentProject={setCurrentProject} setActiveView={setActiveView} handleDeleteProject={handleDeleteProject} />;
-    }
-  };
-  
   const RenderUpgradeToPremiumView: React.FC = () => {
     const reasonForUpgrade = useContext(UpgradeReasonContext);
     let reasonMessage = "Unlock all features, unlimited projects, and priority AI generation with our Premium plan.";

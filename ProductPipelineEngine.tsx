@@ -10,10 +10,10 @@ import { GoogleGenAI } from "@google/genai";
 
 interface ProductGenerationWizardProps {
   onProductCreationInitiated: (newTemplateId: string, newTemplateName: string) => void;
-  aiRef?: RefObject<GoogleGenAI | null>; // Added to match prop passed in index.tsx
+  aiRef: RefObject<GoogleGenAI | null>;
 }
 
-export const ProductPipelineEngine: React.FC<ProductGenerationWizardProps> = ({ onProductCreationInitiated }) => {
+export const ProductPipelineEngine: React.FC<ProductGenerationWizardProps> = ({ onProductCreationInitiated, aiRef }) => {
   const [currentStep, setCurrentStep] = useState(1);
   
   // Wizard Data State
