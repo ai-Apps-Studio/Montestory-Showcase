@@ -16,6 +16,7 @@ const AdminPanel: React.FC = () => {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [pendingChanges, setPendingChanges] = useState<Record<string, 'free' | 'premium' | 'creator'>>({});
   const [info, setInfo] = useState<string | null>(null);
 
   useEffect(() => {
@@ -37,18 +38,35 @@ const AdminPanel: React.FC = () => {
     fetchUsers();
   }, []);
 
-  const handlePlanChange = async (userId: string, newPlan: 'free' | 'premium' | 'creator') => {
+  const handlePlanChange = (userId: string, newPlan: 'free' | 'premium' | 'creator') => {
     if (!userId) return;
-    setInfo(`Updating plan for user ${userId}...`);
+    setPendingChanges(prev => ({
+      ...prev,
+      [userId]: newPlan
+    }));
+  };
+
+  const handleAcceptChanges = async () => {
+    if (Object.keys(pendingChanges).length === 0) return;
+    
+    setIsLoading(true);
     setError(null);
+    setInfo("Applying changes...");
+
     try {
-      const userDocRef = doc(db, "users", userId);
-      await updateDoc(userDocRef, { plan: newPlan });
-      setUsers(prevUsers => prevUsers.map(u => u.id === userId ? { ...u, plan: newPlan } : u));
-      setInfo(`Successfully updated plan for user ${userId} to ${newPlan}.`);
+      const promises = Object.entries(pendingChanges).map(([userId, newPlan]) => {
+        const userDocRef = doc(db, "users", userId);
+        return updateDoc(userDocRef, { plan: newPlan });
+      });
+      await Promise.all(promises);
+      
+      setUsers(prevUsers => prevUsers.map(u => pendingChanges[u.id] ? { ...u, plan: pendingChanges[u.id] } : u));
+      setPendingChanges({});
+      setInfo("All pending changes have been applied successfully.");
     } catch (err: any) {
-      setError(`Failed to update plan: ${err.message}`);
-      setInfo(null);
+      setError(`Failed to apply changes: ${err.message}`);
+    } finally {
+      setIsLoading(false);
     }
   };
   
@@ -64,6 +82,14 @@ const AdminPanel: React.FC = () => {
         <p className="text-slate-600 mt-1">Manage users and their roles/plans.</p>
       </header>
 
+      {Object.keys(pendingChanges).length > 0 && (
+        <div className="mb-4 p-4 bg-yellow-100 border border-yellow-400 rounded-md flex justify-between items-center shadow">
+          <p className="text-yellow-800 font-semibold">You have {Object.keys(pendingChanges).length} pending change(s).</p>
+          <button onClick={handleAcceptChanges} className="btn-success-outline flex items-center gap-2" disabled={isLoading}>
+            {isLoading ? <Loader2 size={18} className="animate-spin" /> : <ShieldCheck size={18}/>} Accept Changes
+          </button>
+        </div>
+      )}
       {isLoading && <div className="flex justify-center my-6"><Loader2 size={32} className="animate-spin text-purple-600"/></div>}
       {error && <div role="alert" className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-md flex items-center gap-2"><AlertCircle size={20}/>{error} <button onClick={()=>setError(null)} className="ml-auto"><XCircle size={18}/></button></div>}
       {info && <div role="status" className="mb-4 p-3 bg-sky-100 border border-sky-400 text-sky-700 rounded-md flex items-center gap-2"><InfoIcon size={20}/>{info}  <button onClick={()=>setInfo(null)} className="ml-auto"><XCircle size={18}/></button></div>}
@@ -89,7 +115,7 @@ const AdminPanel: React.FC = () => {
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
                         <span className={`px-2 py-0.5 inline-flex text-xs leading-5 font-semibold rounded-full ${
                             user.plan === 'premium' ? 'bg-green-100 text-green-800' :
-                            user.plan === 'creator' ? 'bg-indigo-100 text-indigo-800' :
+                            (pendingChanges[user.id] || user.plan) === 'creator' ? 'bg-indigo-100 text-indigo-800' :
                             'bg-slate-100 text-slate-800'
                         }`}>
                             {user.plan}
@@ -103,7 +129,7 @@ const AdminPanel: React.FC = () => {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <select 
-                            value={user.plan}
+                            value={pendingChanges[user.id] || user.plan}
                             onChange={(e) => handlePlanChange(user.id, e.target.value as 'free' | 'premium' | 'creator')}
                             disabled={user.id === currentUser?.uid}
                             className="form-select bg-white text-xs py-1 px-2 w-auto disabled:bg-slate-200 disabled:cursor-not-allowed"

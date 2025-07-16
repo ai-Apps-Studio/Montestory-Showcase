@@ -18,6 +18,7 @@ import Login from './Login';
 import SignUp from './SignUp';
 import { db, app as firebaseApp } from './src/firebase'; // Functions are now in apiService
 import * as apiService from './apiService';
+import type { UserProfile, Project, UserWorkspace, WorkshopCategory, WorkshopTag, VisualStyle, AppSettings, WorkshopKitConfig, WorkshopKitBlueprint, StorySparkConfig, StorySparkBlueprint, UltimatePartyPlannerConfig, UltimatePartyPlannerBlueprint, BoardGameConfig, BoardGameBlueprint, MarketingContentEngineConfig, MarketingContentEngineBlueprint, PersonalizationData, WorkshopModule, ComponentTypeDefinition, WorkshopComponent, UserWorkspaceMembership } from './src/types';
 
 import {
   collection,
@@ -41,201 +42,6 @@ import {
 } from "firebase/firestore";
 import { loadStripe, Stripe, StripeElementsOptions } from '@stripe/stripe-js';
 
-// --- Core Types ---
-export interface UserProfile {
-  id: string; // Firebase UID
-  email: string | null;
-  displayName: string | null;
-  createdAt: Timestamp;
-  plan: 'free' | 'premium' | 'creator'; // Added 'creator'
-  stripeCustomerId?: string;
-  stripeSubscriptionId?: string;
-  stripeConnectAccountId?: string; // Added for marketplace creators
-  aiGenerationsCount: number;
-  lastResetAiGenerations: Timestamp;
-  isAdmin?: boolean; 
-}
-
-interface UserWorkspace {
-  id: string;
-  workspace_name: string;
-  owner_user_id: string;
-  user_email?: string;
-  created_at?: Timestamp;
-  member_uids?: string[]; // Kept for potential direct queries, but workspace_members is primary for access list
-}
-
-interface UserWorkspaceMembership {
-  id: string; // Firestore document ID of the membership itself
-  workspaceId: string;
-  userId: string;
-  role: 'owner' | 'editor' | 'viewer';
-  joinedAt?: Timestamp;
-}
-
-interface WorkshopCategory {
-  id: string;
-  name: string;
-  slug: string; // Base slug, unique version will be generated
-  isDefault?: boolean;
-  createdAt?: Timestamp;
-}
-
-interface WorkshopTag {
-  id: string;
-  name: string;
-  slug: string;
-  isDefault?: boolean;
-  createdAt?: Timestamp;
-}
-
-interface WorkshopComponent {
-  id: string;
-  type: string;
-  name: string;
-  config?: Record<string, any>;
-}
-
-interface EtsyMarketingContent {
-  etsyTitle?: string;
-  etsyDescription?: string;
-  etsyTags?: string[];
-}
-
-interface Project {
-  id: string;
-  title: string;
-  creationDate: Timestamp | string;
-  updatedDate: Timestamp | string;
-  status: 'draft' | 'published' | 'archived';
-  productType: string;
-  configData: Record<string, any>;
-  generatedData?: Record<string, any>;
-  categoryIds: string[];
-  tagIds: string[];
-  previewImageUrl?: string;
-  visualStyleId?: string;
-  components?: WorkshopComponent[];
-  marketingContent?: EtsyMarketingContent;
-  videoScriptPrompt?: string;
-  userId: string;
-  workspaceId: string;
-  // Marketplace fields
-  marketplaceStatus?: 'private' | 'pending_review' | 'live' | 'rejected';
-  marketplaceData?: {
-    publicDescription: string;
-    price: number;
-    coverImageUrl: string;
-  };
-}
-
-interface VisualStyle {
-  id: string;
-  name: string;
-  prompt: string;
-  isDefault?: boolean;
-  createdAt?: Timestamp;
-}
-
-interface AppSettings {
-  apiKey: string;
-  brandName: string;
-  defaultLanguage: string;
-}
-
-interface WorkshopKitConfig {
-  theme: string;
-  targetAge: string;
-  includeColoringPages?: boolean; 
-  includeCertificate?: boolean;  
-}
-
-interface WorkshopKitBlueprint {
-  guideTitle: string;
-  guideIntroduction: string;
-  learningObjectives: string[];
-  componentInstructions: Array<{ componentName: string; instructions: string; }>;
-  suggested_component_list?: Array<{ name: string; type: string; config?: Record<string, any> }>;
-}
-
-interface StorySparkConfig {
-  characterDescription: string;
-  storyTheme: string;
-  moralOfTheStory: string;
-}
-
-interface StorySparkBlueprint {
-  storyTitle: string;
-  plotOutline: Array<{ step: number; plot_point: string; }>;
-  fullStoryPages: Array<{
-    pageNumber: number;
-    pageText: string;
-    imagePrompt: string;
-  }>;
-}
-
-interface UltimatePartyPlannerConfig {
-  theme: string;
-  honoreeName: string;
-  honoreeAge: string;
-  eventDate?: string;
-  eventLocation?: string;
-  decorBanner?: boolean;
-  decorToppers?: boolean;
-  gameMain?: 'escapeRoom' | 'treasureHunt' | '';
-  gameMime?: boolean;
-  gameBingo?: boolean;
-  generateVideoInvitation?: boolean;
-}
-
-interface UltimatePartyPlannerBlueprint {
-  planning_guide?: {
-    timeline_checklist?: {
-      "4_weeks_before"?: string[];
-      "1_week_before"?: string[];
-      party_day?: string[];
-    };
-    themed_food_ideas?: string[];
-    decor_suggestions?: string[];
-  };
-  game_instructions?: Array<{
-    game_name: string;
-    setup_instructions: string;
-    rules_for_kids: string;
-  }>;
-  printable_content?: {
-    invitation_text?: string;
-    thank_you_card_text?: string;
-  };
-}
-
-interface BoardGameConfig {
-  gameTheme: string;
-  playerCount: string;
-  gameObjective: string;
-}
-
-interface BoardGameBlueprint {
-  gameTitle: string;
-  gameRules: string;
-  boardDesignPrompt: string;
-}
-
-interface MarketingContentEngineConfig {
-    selectedProjectId: string | null;
-}
-
-interface MarketingContentEngineBlueprint {
-    tptTitle: string;
-    tptDescription: string;
-    etsyTitle: string;
-    etsyDescription: string;
-    tags: string[];
-    suggested_holiday: string | null;
-    suggested_occasion: string | null;
-}
-
-
 const globalInitialAppSettings: AppSettings = { apiKey: '', brandName: 'AI Creative Studio', defaultLanguage: 'en', };
 
 const useGlobalAppSettings = () => {
@@ -243,49 +49,6 @@ const useGlobalAppSettings = () => {
   const setValue = (value: AppSettings | ((val: AppSettings) => AppSettings)) => { try { const valueToStore = value instanceof Function ? value(storedValue) : value; setStoredValue(valueToStore); window.localStorage.setItem('appSettings_aiwp_v4_global', JSON.stringify(valueToStore)); } catch (error) { console.error('Error setting appSettings in localStorage:', error); } };
   return [storedValue, setValue] as const;
 };
-
-interface WorkshopModule<ConfigType extends Record<string, any>, BlueprintType extends Record<string, any>> {
-  moduleId: string;
-  displayName: string;
-  categorySuggestion?: string; 
-  icon: React.ElementType;
-  isPremium?: boolean;
-  renderConfigForm: ( 
-    currentConfig: Partial<ConfigType>, 
-    onConfigChange: (newConfig: Partial<ConfigType>) => void, 
-    isGiftModeActive: boolean, 
-    personalizationData: PersonalizationData, 
-    aiRef: React.MutableRefObject<GoogleGenAI | null>,
-    allProjects?: Project[] 
-  ) => React.ReactNode;
-  generateBlueprint: ( 
-    config: ConfigType, 
-    isGiftModeActive: boolean, 
-    personalizationData: PersonalizationData, 
-    aiRef: React.MutableRefObject<GoogleGenAI | null>, 
-    userDefinedComponents?: WorkshopComponent[], 
-    projectTitle?: string, 
-    visualStylePrompt?: string,
-    allProjects?: Project[],
-    availableVisualStyles?: VisualStyle[] // Added for modules needing access to all visual styles
-  ) => Promise<BlueprintType>;
-  generateFinalAssets: ( 
-    config: ConfigType, 
-    blueprint: BlueprintType, 
-    projectComponents: WorkshopComponent[], 
-    projectTitle: string, 
-    aiRef: React.MutableRefObject<GoogleGenAI | null>, 
-    visualStylePrompt: string | undefined, 
-    brandName: string | undefined, 
-    defaultLanguage: string | undefined, 
-    userPlan: UserProfile['plan'] | undefined,
-    checkAiUsageCallback: () => Promise<boolean> 
-  ) => Promise<FileItem[]>;
-}
-
-export interface PersonalizationData {
-  recipient_name: string; recipient_age: string; event: string; gift_message: string; gifter_name: string; photo_main_url?: string; photo_list_urls?: string[];
-}
 
 const initialPersonalizationData: PersonalizationData = { recipient_name: "", recipient_age: "", event: eventConfiguration.length > 0 && eventConfiguration[0].options.length > 0 ? eventConfiguration[0].options[0].value : "Birthday", gift_message: "", gifter_name: "", photo_main_url: undefined, photo_list_urls: [], };
 
@@ -326,15 +89,6 @@ export const parseJsonFromAiResponse = (responseText: string): any => {
         throw new Error(`AI response was not valid JSON. ${ (e as Error).message }`);
     }
 };
-
-interface ComponentTypeDefinition {
-  id: string;
-  name: string;
-  renderConfigEditor?: (
-    currentConfig: Record<string, any>,
-    onConfigChange: (field: string, value: any) => void
-  ) => React.ReactNode;
-}
 
 export const AVAILABLE_COMPONENT_TYPES: ComponentTypeDefinition[] = [
   { 
