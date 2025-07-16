@@ -4,79 +4,30 @@
  */
 
 /**
- * This service module handles all communication with Firebase Callable Functions.
- * It uses the recommended `https-callable` method to ensure security and proper protocol handling.
+ * API Service Layer
+ *
+ * This file centralizes all interactions with Firebase Functions.
+ * It imports the single, emulator-connected `functions` instance from `src/firebase.ts`
+ * and exports wrapped, callable functions for the rest of the app to use.
+ * This ensures all API calls in development mode correctly target the local emulators.
  */
 
 import { httpsCallable } from "firebase/functions";
-import { functions } from './src/firebase'; // Import the initialized and connected functions instance
-import { Template, UserCreation, Gift, UserCreationWithTemplate, EtsySyncInfo, NewProductWizardData, GenerationLogEntry, MockupImage, DeliverableAsset } from './DbModels';
+// This is the most important part: import the SHARED, EMULATOR-CONNECTED functions instance
+import { functions } from './src/firebase';
+import type { NewProductWizardData } from './DbModels'; // Assuming DbModels.ts exists and exports this type
 
 // --- Define references to your callable functions ---
-// The string argument must match the name you export in your backend's index.ts.
-const getAIProductIdeaCallable = httpsCallable(functions, 'getAIProductIdea');
-const generateAIMarketingContentCallable = httpsCallable(functions, 'generateAIMarketingContent');
-const createAndOrchestrateProductCallable = httpsCallable(functions, 'createAndOrchestrateProduct');
-const getTemplatesCallable = httpsCallable(functions, 'getTemplates');
-const createTemplateCallable = httpsCallable(functions, 'createTemplate');
-const updateTemplateCallable = httpsCallable(functions, 'updateTemplate');
-const archiveTemplateCallable = httpsCallable(functions, 'archiveTemplate');
-const suggestEtsyTagsCallable = httpsCallable(functions, 'suggestEtsyTags');
-const refineEtsyContentAICallable = httpsCallable(functions, 'refineEtsyContentAI');
-const getAIMockupPromptsCallable = httpsCallable(functions, 'getAIMockupPrompts');
-const suggestEtsyPriceCallable = httpsCallable(functions, 'suggestEtsyPrice');
-const syncWithEtsyApiCallable = httpsCallable(functions, 'syncWithEtsyApi');
-const getCreationByAccessKeyCallable = httpsCallable(functions, 'getCreationByAccessKey');
-const saveUserCreationCallable = httpsCallable(functions, 'saveUserCreation');
-const createGiftEntryCallable = httpsCallable(functions, 'createGiftEntry');
+// The string argument MUST match the name exported from your backend's index.ts router.
 
-/**
- * A generic helper function to call a Firebase Callable Function and handle the response.
- * @param callable The HttpsCallable function reference.
- * @param data The data to send to the function.
- * @returns A promise that resolves with the data from the function's response.
- */
-const callApi = async <T>(callable: (data?: any) => Promise<HttpsCallableResult<any>>, data?: any): Promise<T> => {
-  try {
-    const result = await callable(data);
-    return result.data as T;
-  } catch (error) {
-    console.error(`Error calling function ${callable.name}:`, error);
-    // You can add more specific error handling here if needed
-    throw error;
-  }
-};
+// Functions from the error log (for health checks, etc.)
+export const helloSparky = httpsCallable(functions, 'helloSparky');
+export const generateInitialTrainingData = httpsCallable(functions, 'generate_initial_training_data');
+export const runExportNow = httpsCallable(functions, 'runExportNow');
 
-
-// --- ProductPipelineEngine Functions (Wizard) ---
-export const getAIProductIdea = (): Promise<string> => callApi<string>(getAIProductIdeaCallable);
-
-export const generateAIMarketingContent = (baseIdea: string): Promise<{ etsyTitle: string; etsyDescription: string; etsyTags: string[] }> => callApi(generateAIMarketingContentCallable, { idea: baseIdea });
-
-export const createAndOrchestrateProduct = (productData: NewProductWizardData): Promise<{ success: boolean; newTemplateId: string; newTemplateName: string }> => callApi(createAndOrchestrateProductCallable, { productData });
-
-// --- AdminPanel Functions ---
-export const getTemplates = (): Promise<Template[]> => callApi<Template[]>(getTemplatesCallable);
-
-export const createTemplate = (templateData: Omit<Template, 'templateId' | 'createdAt' | 'etsySyncInfo' | 'deliverableAsset'>): Promise<Template> => callApi(createTemplateCallable, { templateData });
-
-export const updateTemplate = (templateId: string, updates: Partial<Template>): Promise<Template> => callApi(updateTemplateCallable, { templateId, updates });
-
-export const archiveTemplate = (templateId: string): Promise<void> => callApi(archiveTemplateCallable, { templateId });
-
-export const suggestEtsyTags = (title: string, description: string): Promise<string[]> => callApi(suggestEtsyTagsCallable, { title, description });
-
-export const refineEtsyContentAI = (contentDetails: Partial<Template>): Promise<{ etsyTitle: string; etsyDescription: string; etsyTags: string[] }> => callApi(refineEtsyContentAICallable, { contentDetails });
-
-export const getAIMockupPrompts = (contentDetails: Partial<Template>): Promise<string[]> => callApi(getAIMockupPromptsCallable, { contentDetails });
-
-export const suggestEtsyPrice = (keywords: string[]): Promise<{ amount: number; currency: string; analysisDate: Date }> => callApi(suggestEtsyPriceCallable, { keywords });
-
-// --- Etsy Sync & Client Page Functions ---
-export const syncWithEtsyApi = (templateId: string): Promise<any> => callApi(syncWithEtsyApiCallable, { templateId });
-
-export const getCreationByAccessKey = (accessKey: string): Promise<UserCreationWithTemplate | null> => callApi(getCreationByAccessKeyCallable, { accessKey });
-
-export const saveUserCreation = (accessKey: string, personalizedData: Record<string, any>): Promise<void> => callApi(saveUserCreationCallable, { accessKey, personalizedData });
-
-export const createGiftEntry = (creationId: string, giftDetails: { recipientEmail: string, senderMessage: string, deliveryDate: Date }): Promise<void> => callApi(createGiftEntryCallable, { creationId, giftDetails });
+// Functions used in other components
+export const getAIProductIdea = httpsCallable<void, string>(functions, 'getAIProductIdea');
+export const generateAIMarketingContent = httpsCallable<{ baseIdea: string }, { etsyTitle: string; etsyDescription: string; etsyTags: string[] }>(functions, 'generateAIMarketingContent');
+export const createAndOrchestrateProduct = httpsCallable<NewProductWizardData, { success: boolean; newTemplateId: string; newTemplateName: string }>(functions, 'createAndOrchestrateProduct');
+export const generateTextContent = httpsCallable<{ prompt: string }, { text: string }>(functions, 'generateTextContent');
+export const createCheckoutSession = httpsCallable<{ priceId: string }, { sessionId: string } | { error: { message:string } }>(functions, 'createCheckoutSession');

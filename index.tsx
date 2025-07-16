@@ -16,8 +16,8 @@ import { addPdfBrandingFooter } from './utils';
 import { AuthProvider, useAuth } from './AuthContext';
 import Login from './Login';
 import SignUp from './SignUp';
-import { db, functions, app as firebaseApp } from './src/firebase'; // Correct path
-import { httpsCallable } from 'firebase/functions'; // getFunctions is now handled in firebase.ts
+import { db, app as firebaseApp } from './src/firebase'; // Functions are now in apiService
+import * as apiService from './apiService';
 
 import {
   collection,
@@ -1731,8 +1731,6 @@ const AIPlayLearnStudioApp: React.FC = () => {
   
   const aiRef = useRef<GoogleGenAI | null>(null);
   const stripePromise = useRef<Promise<Stripe | null> | null>(null);
-  const functionsInstance = useRef(getFunctions(firebaseApp)); // Initialize Firebase Functions
-
 
   useEffect(() => {
     if (currentUser) {
@@ -2044,8 +2042,8 @@ const AIPlayLearnStudioApp: React.FC = () => {
       const prompt = `You are a creative director writing a prompt for a generative AI video model like Veo. Based on the workshop blueprint ${blueprintJson}, write a detailed, scene-by-scene script for an 8-second promotional video. Describe the visual action, camera movement, and any text overlays for at least 4 scenes. Output only the script text.`;
       
       // Use Firebase Callable Function
-      const response = await generateTextContent({ prompt });
-      const scriptText = (response.data?.text || '').trim();
+      const response: any = await apiService.generateTextContent({ prompt });
+      const scriptText = (response.data.text || '').trim();
       await handleUpdateProject({ videoScriptPrompt: scriptText });
       setInfoMessage("Video script generated successfully!");
     } catch (error) {
@@ -2393,7 +2391,7 @@ const AIPlayLearnStudioApp: React.FC = () => {
     }
 
     const handleUpgrade = async () => {
-        if (!stripePromise.current || !currentUser || !functionsInstance.current) {
+        if (!stripePromise.current || !currentUser) {
             setErrorMessage("Stripe, user, or Firebase Functions not initialized. Please try again.");
             return;
         }
@@ -2404,8 +2402,7 @@ const AIPlayLearnStudioApp: React.FC = () => {
         setIsLoading(true);
         setErrorMessage(null);
         try {
-            const createCheckoutSession = httpsCallable(functionsInstance.current, 'createCheckoutSession');
-            const result: any = await createCheckoutSession({ priceId: STRIPE_PREMIUM_PRICE_ID_PLACEHOLDER });
+            const result: any = await apiService.createCheckoutSession({ priceId: STRIPE_PREMIUM_PRICE_ID_PLACEHOLDER });
             
             if (result.data.sessionId) {
                 const stripe = await stripePromise.current;
