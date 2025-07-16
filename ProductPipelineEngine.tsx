@@ -7,7 +7,7 @@ import { Loader2, AlertTriangle, Info, Sparkles, Lightbulb, ArrowRight, CheckCir
 import * as apiService from './apiService';
 import { NewProductWizardData } from './DbModels';
 import type { GoogleGenAI } from '@google/genai';
-import type { Project } from './index';
+import type { Project } from './src/types';
 
 interface ProductGenerationWizardProps {
   onProductCreationInitiated: (newTemplateId: string, newTemplateName: string) => void;

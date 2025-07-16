@@ -6,7 +6,7 @@
 import type { Timestamp } from 'firebase/firestore';
 import type { GoogleGenAI } from '@google/genai';
 import type { ReactNode } from 'react';
-import type { FileItem } from './ExportEngine';
+import type { FileItem } from '../ExportEngine';
 
 // --- Core Types ---
 export interface UserProfile {

@@ -7,7 +7,7 @@
 import React, { useState, useEffect } from 'react';
 import { collection, getDocs, doc, updateDoc, query, orderBy, Timestamp } from 'firebase/firestore';
 import { db } from './src/firebase';
-import { UserProfile } from './index';
+import type { UserProfile } from './src/types';
 import { Loader2, Users, AlertCircle, Info as InfoIcon, XCircle, ShieldCheck } from 'lucide-react';
 import { useAuth } from './AuthContext';
 

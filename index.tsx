@@ -1647,9 +1647,23 @@ const AIPlayLearnStudioApp: React.FC = () => {
       return;
     }
 
+    const tempTitle = `${productType} - New Project`;
+
     setIsLoading(true); setErrorMessage(null);
+    
+    // Check for duplicate title before creating
+    const projectsCollRef = collection(db, "workspaces", activeWorkspace.id, "projects");
+    const duplicateTitleQuery = query(projectsCollRef, where("title", "==", tempTitle));
+    const duplicateSnapshot = await getDocs(duplicateTitleQuery);
+
+    if (!duplicateSnapshot.empty) {
+      setErrorMessage(`A project with the title "${tempTitle}" already exists. Please create a new project and rename it if needed.`);
+      setIsLoading(false);
+      return;
+    }
+    
     const newProject: Omit<Project, 'id'> = {
-      title: `${productType} - New Project`,
+      title: tempTitle,
       creationDate: serverTimestamp(),
       updatedDate: serverTimestamp(),
       status: 'draft',
