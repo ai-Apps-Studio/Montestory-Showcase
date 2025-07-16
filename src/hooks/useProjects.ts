@@ -9,6 +9,8 @@ import {
   where,
   onSnapshot,
   Timestamp,
+  doc,
+  updateDoc,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../AuthContext';
@@ -55,5 +57,15 @@ export const useProjects = (activeWorkspace: UserWorkspace | null) => {
     }
   }, [activeWorkspace, currentUser]);
 
-  return { projects, isLoading, error };
+  const deleteProject = async (projectId: string) => {
+    if (!activeWorkspace) {
+      throw new Error("Cannot delete project without an active workspace.");
+    }
+    const projectRef = doc(db, "workspaces", activeWorkspace.id, "projects", projectId);
+    const archiveDurationMinutes = 5;
+    const archivedUntil = Timestamp.fromMillis(Date.now() + archiveDurationMinutes * 60 * 1000);
+    await updateDoc(projectRef, { status: 'archived', archivedUntil });
+  };
+
+  return { projects, isLoading, error, deleteProject };
 };

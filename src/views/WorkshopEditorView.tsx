@@ -7,24 +7,15 @@ import {
     Loader2, Sparkles, ListPlus, Trash2, PlusCircle, Video, PlayIcon, 
     Star, Save, Download, ChevronLeft 
 } from 'lucide-react';
-import { GoogleGenAI } from '@google/genai';
+import type { GoogleGenAI } from '@google/genai';
 import { AVAILABLE_MODULES } from '../modules';
-import { AVAILABLE_COMPONENT_TYPES } from '../constants';
-import type { 
-    Project, ActiveView, UserProfile, VisualStyle, PersonalizationData 
-} from '../types';
+import { AVAILABLE_COMPONENT_TYPES } from '../src/constants';
+import { useAppContext } from '../src/contexts/AppContext';
+import type { Project } from '../src/types';
 
 interface WorkshopEditorViewProps {
     currentProject: Project;
-    setCurrentProject: React.Dispatch<React.SetStateAction<Project | null>>;
-    setActiveView: (view: ActiveView) => void;
     setShowAddComponentModal: (show: boolean) => void;
-    userProfile: UserProfile | null;
-    visualStyles: VisualStyle[];
-    projects: Project[];
-    isGiftModeActive: boolean;
-    personalizationData: PersonalizationData;
-    handleUpdateProject: (data: Partial<Project>) => Promise<void>;
     handleGenerateBlueprint: () => Promise<void>;
     handleGenerateFinalAssets: () => Promise<void>;
     handleAddSuggestedComponents: () => Promise<void>;
@@ -33,18 +24,19 @@ interface WorkshopEditorViewProps {
     handlePublishToMarketplace: (status: 'live' | 'private') => void;
     handleGenerateVideoScript: () => Promise<void>;
     handleConceptualVeoGeneration: () => void;
-    isLoading: boolean;
     aiRef: React.RefObject<GoogleGenAI | null>;
 }
 
 export const WorkshopEditorView: React.FC<WorkshopEditorViewProps> = ({
-    currentProject, setCurrentProject, setActiveView, setShowAddComponentModal,
-    userProfile, visualStyles, projects, isGiftModeActive, personalizationData,
-    handleUpdateProject, handleGenerateBlueprint, handleGenerateFinalAssets, handleAddSuggestedComponents,
-    handleRemoveComponent, handleMarketplaceDataChange, handlePublishToMarketplace,
-    handleGenerateVideoScript, handleConceptualVeoGeneration,
-    isLoading, aiRef
+    currentProject, setShowAddComponentModal, handleGenerateBlueprint, handleGenerateFinalAssets, 
+    handleAddSuggestedComponents, handleRemoveComponent, handleMarketplaceDataChange, handlePublishToMarketplace,
+    handleGenerateVideoScript, handleConceptualVeoGeneration, aiRef
 }) => {
+    const { 
+      userProfile, visualStyles, projects, isGiftModeActive, personalizationData, 
+      isLoading, setActiveView, setCurrentProject, handleUpdateProject 
+    } = useAppContext();
+
     const module = AVAILABLE_MODULES[currentProject.productType];
     if (!module) return <p>Unknown project type: {currentProject.productType}</p>;
 

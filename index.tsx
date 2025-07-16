@@ -22,6 +22,7 @@ import { WorkshopEditorView } from './src/views/WorkshopEditorView';
 import { CreateProjectView } from './src/views/CreateProjectView';
 import { DashboardView } from './src/views/DashboardView';
 import { db, app as firebaseApp } from './src/firebase'; // Functions are now in apiService
+import { GlobalSettingsView } from './src/views/GlobalSettingsView';
 import * as apiService from './apiService';
 import { parseJsonFromAiResponse } from './src/utils';
 import { AVAILABLE_COMPONENT_TYPES } from './src/constants';
@@ -50,14 +51,6 @@ import {
   runTransaction
 } from "firebase/firestore";
 import { loadStripe, Stripe, StripeElementsOptions } from '@stripe/stripe-js';
-
-const globalInitialAppSettings: AppSettings = { apiKey: '', brandName: 'AI Creative Studio', defaultLanguage: 'en', };
-
-const useGlobalAppSettings = () => {
-  const [storedValue, setStoredValue] = useState<AppSettings>(() => { try { const item = window.localStorage.getItem('appSettings_aiwp_v4_global'); return item ? JSON.parse(item) : globalInitialAppSettings; } catch (error) { return globalInitialAppSettings; } });
-  const setValue = (value: AppSettings | ((val: AppSettings) => AppSettings)) => { try { const valueToStore = value instanceof Function ? value(storedValue) : value; setStoredValue(valueToStore); window.localStorage.setItem('appSettings_aiwp_v4_global', JSON.stringify(valueToStore)); } catch (error) { console.error('Error setting appSettings in localStorage:', error); } };
-  return [storedValue, setValue] as const;
-};
 
 const initialPersonalizationData: PersonalizationData = { recipient_name: "", recipient_age: "", event: eventConfiguration.length > 0 && eventConfiguration[0].options.length > 0 ? eventConfiguration[0].options[0].value : "Birthday", gift_message: "", gifter_name: "", photo_main_url: undefined, photo_list_urls: [], };
 
@@ -110,23 +103,6 @@ export type ActiveView = 'dashboard' | 'createProject' | 'editProject' | 'global
 
 type UpgradeReason = 'ai_limit' | 'project_limit' | 'premium_module' | null;
 const UpgradeReasonContext = createContext<UpgradeReason>(null);
-
-const GlobalSettingsView: React.FC<{
-  appSettings: AppSettings;
-  handleSaveGlobalSettings: (newSettings: AppSettings) => void;
-}> = ({ appSettings, handleSaveGlobalSettings }) => (
-    <div className="p-6 max-w-2xl mx-auto">
-        <h2 className="text-3xl font-bold text-purple-700 mb-6">Global Settings</h2>
-        <div className="bg-white p-6 rounded-lg shadow-md border border-purple-100">
-            <div className="space-y-4">
-            <div><label htmlFor="apiKey" className="form-label">Gemini API Key *</label><input type="password" id="apiKey" value={appSettings.apiKey} onChange={(e) => handleSaveGlobalSettings({...appSettings, apiKey: e.target.value})} className="form-input mt-1" placeholder="Enter your Gemini API Key"/></div>
-            <div><label htmlFor="brandName" className="form-label">Brand Name</label><input type="text" id="brandName" value={appSettings.brandName} onChange={(e) => handleSaveGlobalSettings({...appSettings, brandName: e.target.value})} className="form-input mt-1"/></div>
-            <div><label htmlFor="defaultLanguage" className="form-label">Default Language</label><select id="defaultLanguage" value={appSettings.defaultLanguage} onChange={(e) => handleSaveGlobalSettings({...appSettings, defaultLanguage: e.target.value})} className="form-select mt-1 bg-white"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option></select></div>
-            <p className="text-xs text-stone-500">API Key is stored locally in your browser and never sent to our servers.</p>
-            </div>
-        </div>
-    </div>
-);
 
 const WorkspacesView: React.FC<{
     userWorkspaces: UserWorkspace[];
@@ -297,7 +273,6 @@ const AIPlayLearnStudioApp: React.FC = () => {
   const [showAddComponentModal, setShowAddComponentModal] = useState(false);
   const [newComponentName, setNewComponentName] = useState('');
   const [newComponentType, setNewComponentType] = useState<string>(AVAILABLE_COMPONENT_TYPES[0]?.id || '');
-  const [appSettings, setAppSettings] = useGlobalAppSettings();
   const [componentToConfigure, setComponentToConfigure] = useState<Omit<WorkshopComponent, 'id'> | null>(null);
   const [currentConfigForModal, setCurrentConfigForModal] = useState<Record<string, any>>({});
   const [showComponentConfigModal, setShowComponentConfigModal] = useState(false);
@@ -313,7 +288,7 @@ const AIPlayLearnStudioApp: React.FC = () => {
   // Using the central context
   const {
     userProfile, isLoadingProfile, activeWorkspace, setActiveWorkspace, isLoadingWorkspaces: isLoadingWorkspacesFromCtx,
-    projects, isLoadingProjects, categories, tags, visualStyles, selectedVisualStyle, setSelectedVisualStyle,
+    projects, isLoadingProjects, categories, tags, visualStyles, selectedVisualStyle, setSelectedVisualStyle, appSettings,
     isLoadingTaxonomies, currentProject, setCurrentProject, activeView, setActiveView, isGiftModeActive,
     setIsGiftModeActive, personalizationData, setPersonalizationData, isLoading, setIsLoading,
     errorMessage, setErrorMessage, infoMessage, setInfoMessage
@@ -321,10 +296,6 @@ const AIPlayLearnStudioApp: React.FC = () => {
 
   const aiRef = useRef<GoogleGenAI | null>(null);
   const stripePromise = useRef<Promise<Stripe | null> | null>(null);
-
-  useEffect(() => {
-    if (projectsError) setErrorMessage(projectsError);
-  }, [projectsError]);
 
   useEffect(() => {
     if (currentUser) {
@@ -620,16 +591,6 @@ const AIPlayLearnStudioApp: React.FC = () => {
     }
   };
 
-
-  const handleSaveGlobalSettings = (newSettings: AppSettings) => {
-    setAppSettings(newSettings);
-    setInfoMessage("Global settings saved.");
-    if (newSettings.apiKey !== appSettings.apiKey) { 
-      aiRef.current = null; 
-      initializeAiClient();
-    }
-  };
-
   const handleAddComponent = () => {
     if (!currentProject || !newComponentName.trim() || !newComponentType) {
       setErrorMessage("Component name and type are required."); return;
@@ -865,8 +826,8 @@ const AIPlayLearnStudioApp: React.FC = () => {
       case 'signup': return <SignUp setActiveView={setActiveView} setAppInfoMessage={setInfoMessage} />;
       case 'dashboard': return <DashboardView />;
       case 'createProject': return <CreateProjectView />;
-      case 'editProject': return currentProject ? <WorkshopEditorView {...{ currentProject, setCurrentProject, setShowAddComponentModal, isGiftModeActive, personalizationData, handleUpdateProject, handleGenerateBlueprint, handleGenerateFinalAssets, handleAddSuggestedComponents, handleRemoveComponent, handleMarketplaceDataChange, handlePublishToMarketplace, handleGenerateVideoScript, handleConceptualVeoGeneration, isLoading, aiRef }} /> : (<DashboardView />);
-      case 'globalSettings': return <GlobalSettingsView appSettings={appSettings} handleSaveGlobalSettings={handleSaveGlobalSettings} />;
+      case 'editProject': return currentProject ? <WorkshopEditorView {...{ currentProject, setShowAddComponentModal, handleGenerateBlueprint, handleGenerateFinalAssets, handleAddSuggestedComponents, handleRemoveComponent, handleMarketplaceDataChange, handlePublishToMarketplace, handleGenerateVideoScript, handleConceptualVeoGeneration, aiRef }} /> : <DashboardView />;
+      case 'globalSettings': return <GlobalSettingsView />;
       case 'categories': return <TaxonomiesManagerView title="Categories" items={categories} collectionName="workshopCategories" {...{activeWorkspace, setIsLoading, setErrorMessage, setInfoMessage}} />;
       case 'tags': return <TaxonomiesManagerView title="Tags" items={tags} collectionName="workshopTags" {...{activeWorkspace, setIsLoading, setErrorMessage, setInfoMessage}} />;
       case 'visualStyles': return <TaxonomiesManagerView title="Visual Styles" items={visualStyles} collectionName="visualStyles" {...{activeWorkspace, setIsLoading, setErrorMessage, setInfoMessage}} />;
