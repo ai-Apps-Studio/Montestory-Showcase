@@ -8,6 +8,7 @@ import { HttpsError } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 import cors from "cors";
+import { getStorage } from "firebase-admin/storage";
 
 // Initialize Firebase Admin SDK
 admin.initializeApp();
@@ -70,9 +71,41 @@ const callableFunctions: { [key: string]: (data: any, context: any) => any } = {
     logger.info("Legacy generate_initial_training_data called");
     return { status: "success", message: "Legacy DB Seeded" };
   },
-  runExportNow: (data, context) => {
-    logger.info("Legacy runExportNow called");
-    return { status: "success", message: "Legacy Export Started" };
+  runExportNow: async (data: any, context: any) => {
+    logger.info("Starting manual export of training data to Cloud Storage.");
+
+    const firestore = admin.firestore();
+    const bucket = getStorage().bucket("vertex-bucket-sparky-firebase");
+
+    const trainingDataQuery = firestore.collection("ai_training_data").where("is_for_training", "==", true);
+    const snapshot = await trainingDataQuery.get();
+
+    if (snapshot.empty) {
+      logger.warn("No new training data found to export.");
+      return { success: true, message: "No new training data to export." };
+    }
+
+    // Transform documents to JSONL format
+    const jsonlData = snapshot.docs.map(doc => {
+      const docData = doc.data();
+      // Assuming a structure of { prompt: '...', completion: '...' }
+      // You might need to adjust this based on your actual document structure
+      const trainingEntry = {
+        input_text: docData.prompt,
+        output_text: docData.completion,
+      };
+      return JSON.stringify(trainingEntry);
+    }).join("\n");
+
+    const fileName = `training-exports/training_data_${new Date().toISOString()}.jsonl`;
+    const file = bucket.file(fileName);
+
+    await file.save(jsonlData, {
+      metadata: { contentType: "application/jsonl" },
+    });
+
+    logger.info(`Successfully exported ${snapshot.size} documents to ${fileName}`);
+    return { success: true, message: `Exported ${snapshot.size} documents to ${fileName}` };
   },
   helloSparky: (data, context) => {
     logger.info("Legacy helloSparky called");
@@ -86,6 +119,11 @@ export const api = onRequest((request, response) => {
   corsHandler(request, response, async () => {
     // Extract the function name from the URL path, e.g., /api/getTemplates -> getTemplates
     const functionName = request.path.split("/").pop();
+    // Handle base /api call gracefully
+    if (!functionName) {
+      response.status(200).send({ data: "API router is online." });
+      return;
+    }
 
     if (!functionName || !callableFunctions[functionName]) {
       logger.error(`Function ${functionName} not found.`);

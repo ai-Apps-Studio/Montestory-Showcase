@@ -7,13 +7,15 @@ import { Loader2, AlertTriangle, Info, Sparkles, Lightbulb, ArrowRight, CheckCir
 import * as apiService from './apiService';
 import { NewProductWizardData } from './DbModels';
 import type { GoogleGenAI } from '@google/genai';
+import type { Project } from './index';
 
 interface ProductGenerationWizardProps {
   onProductCreationInitiated: (newTemplateId: string, newTemplateName: string) => void;
   aiRef: RefObject<GoogleGenAI | null>;
+  allProjects?: Project[];
 }
 
-export const ProductPipelineEngine: React.FC<ProductGenerationWizardProps> = ({ onProductCreationInitiated, aiRef }) => {
+export const ProductPipelineEngine: React.FC<ProductGenerationWizardProps> = ({ onProductCreationInitiated, aiRef, allProjects = [] }) => {
   const [currentStep, setCurrentStep] = useState(1);
   
   // Wizard Data State
@@ -38,7 +40,12 @@ export const ProductPipelineEngine: React.FC<ProductGenerationWizardProps> = ({ 
     } else {
       setErrorMessage("AI client is not initialized. Please check the Gemini API Key in Global Settings.");
     }
-  }, [aiRef]);
+
+    // Log the received projects to confirm they are passed correctly.
+    if (allProjects.length > 0) {
+      console.log(`ProductPipelineEngine received ${allProjects.length} projects.`);
+    }
+  }, [aiRef, allProjects]);
 
   const handleInspireMe = async () => {
     setIsGeneratingIdea(true);
