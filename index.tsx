@@ -294,7 +294,6 @@ const AIPlayLearnStudioApp: React.FC = () => {
     errorMessage, setErrorMessage, infoMessage, setInfoMessage
   } = useAppContext();
 
-  const aiRef = useRef<GoogleGenAI | null>(null);
   const stripePromise = useRef<Promise<Stripe | null> | null>(null);
 
   useEffect(() => {
@@ -342,24 +341,6 @@ const AIPlayLearnStudioApp: React.FC = () => {
       setIsLoadingWorkspaces(false);
     }
   }, [currentUser, authLoading]);
-
-  const initializeAiClient = useCallback(() => {
-    if (appSettings.apiKey && !aiRef.current) {
-      try {
-        aiRef.current = new GoogleGenAI({ apiKey: appSettings.apiKey });
-        setInfoMessage("AI Client initialized successfully.");
-      } catch (error) {
-        console.error("Error initializing GoogleGenAI:", error);
-        setErrorMessage(`Failed to initialize AI client. ${(error as Error).message}`);
-        aiRef.current = null;
-      }
-    } else if (!appSettings.apiKey) {
-      setErrorMessage("Gemini API Key is not set. Please configure it in Global Settings.");
-      aiRef.current = null;
-    }
-  }, [appSettings.apiKey]);
-
-  useEffect(() => { initializeAiClient(); }, [initializeAiClient]);
 
   useEffect(() => {
     if (!stripePromise.current && STRIPE_PUBLISHABLE_KEY) {
@@ -421,80 +402,6 @@ const AIPlayLearnStudioApp: React.FC = () => {
     }
   };
 
-  const handleGenerateBlueprint = async () => {
-    if (!currentProject || !AVAILABLE_MODULES[currentProject.productType] || !aiRef.current) {
-      setErrorMessage("Project, module, or AI client not ready."); return;
-    }
-    if (!await checkAndIncrementAiUsage()) return; 
-    
-    setIsLoading(true); setErrorMessage(null);
-    try {
-      const module = AVAILABLE_MODULES[currentProject.productType];
-      const blueprint = await module.generateBlueprint(
-        currentProject.configData, 
-        isGiftModeActive, 
-        personalizationData, 
-        aiRef,
-        currentProject.components,
-        currentProject.title,
-        visualStyles.find(vs => vs.id === currentProject.visualStyleId)?.prompt,
-        module.moduleId === 'marketingContentEngine' ? projects : undefined,
-        module.moduleId === 'marketingContentEngine' ? visualStyles : undefined
-      );
-      await handleUpdateProject({ generatedData: { ...currentProject.generatedData, ...blueprint } });
-      // The info message is now handled by handleAwardPoints for better user feedback
-      handleAwardPoints('generate_project_blueprint').catch(console.error);
-    } catch (error) {
-      console.error("Error generating blueprint:", error);
-      setErrorMessage(`Failed to generate blueprint: ${(error as Error).message}`);
-    }
-    setIsLoading(false);
-  };
-  
-  const checkAndIncrementAiUsage = async (): Promise<boolean> => {
-    if (!currentUser || !userProfile) {
-      setErrorMessage("User profile not loaded. Cannot check AI usage.");
-      return false;
-    }
-    if (userProfile.plan === 'premium' || userProfile.plan === 'creator') return true; 
-
-    const userDocRef = doc(db, "users", currentUser.uid);
-    let currentProfileData = userProfile;
-
-    // Reset monthly count if new month
-    const lastResetDate = currentProfileData.lastResetAiGenerations.toDate();
-    const currentDate = new Date();
-    if (lastResetDate.getFullYear() < currentDate.getFullYear() || lastResetDate.getMonth() < currentDate.getMonth()) {
-        await updateDoc(userDocRef, {
-            aiGenerationsCount: 0,
-            lastResetAiGenerations: serverTimestamp()
-        });
-        
-        const updatedDoc = await getDoc(userDocRef);
-        if (updatedDoc.exists()) {
-            currentProfileData = updatedDoc.data() as UserProfile;
-            setUserProfile(currentProfileData); 
-        }
-    }
-    
-    if (currentProfileData.aiGenerationsCount >= MAX_FREE_AI_GENERATIONS_PER_MONTH) {
-      setUpgradeReason('ai_limit');
-      setErrorMessage(`Free plan AI generation limit (${MAX_FREE_AI_GENERATIONS_PER_MONTH}/month) reached. Please upgrade.`);
-      setActiveView('upgradeToPremium');
-      return false;
-    }
-    
-    try {
-      await updateDoc(userDocRef, { aiGenerationsCount: increment(1) });
-      setUserProfile(prev => prev ? {...prev, aiGenerationsCount: (prev.aiGenerationsCount || 0) + 1} : null); 
-      return true;
-    } catch (error) {
-      console.error("Error incrementing AI usage count:", error);
-      setErrorMessage("Failed to update AI usage count. Please try again.");
-      return false;
-    }
-  };
-
   const handleGenerateVideoScript = async () => {
     if (!currentProject || !currentProject.generatedData) {
       setErrorMessage("Project blueprint not ready for video script generation."); return;
@@ -516,173 +423,6 @@ const AIPlayLearnStudioApp: React.FC = () => {
       setErrorMessage(`Failed to generate video script: ${(error as Error).message}`);
     }
     setIsLoading(false);
-  };
-
-  const generateCreatorDocPDF = async (): Promise<Blob | null> => {
-    if (!await checkAndIncrementAiUsage()) return null;
-    try {
-        const prompt = `
-        You are a community manager and brand strategist for a creative platform. Your task is to write the text content for an inspiring, single-page PDF document that will be included with every user-generated project. The document should hint at future possibilities, including monetization.
-
-        The output must be a valid JSON object with the following keys:
-
-        "headline": "An empowering headline, e.g., 'Your Creativity Has Power'.",
-        "main_body": "An inspiring paragraph that praises the user's creativity for the project they just made. It should then explain that our platform's vision is to build a community where passionate educators and parents can share their unique ideas with others.",
-        "future_opportunity_section_title": "A title like 'Have an idea for a great workshop?'.",
-        "future_opportunity_body": "A short paragraph that explains that in the future, we will be inviting talented creators to list their own workshops in our public marketplace, creating a new way for them to earn income from their passion for education.",
-        "call_to_action": "A soft call to action, e.g., 'Continue creating and refining your unique ideas. We'll be in touch with more details soon!'"`;
-
-        // Use Firebase Callable Function
-        const response = await generateTextContent({ prompt });
-        const content = parseJsonFromAiResponse(response.data?.text || '');
-
-        const doc = new jsPDF('p', 'mm', 'a4');
-        const pageWidth = doc.internal.pageSize.getWidth();
-        const margin = 20;
-        let yPos = 30;
-
-        doc.setFillColor(245, 243, 255); 
-        doc.rect(0, 0, pageWidth, 50, 'F');
-        doc.setDrawColor(224, 204, 255);
-        doc.line(0, 50, pageWidth, 50);
-
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(26);
-        doc.setTextColor(96, 43, 159);
-        doc.text(content.headline || 'Your Creativity Has Power', pageWidth / 2, yPos, { align: 'center' });
-        yPos += 30;
-        
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(12);
-        doc.setTextColor(55, 65, 81);
-        const bodyLines = doc.splitTextToSize(content.main_body || 'Your recent project is a testament to your wonderful creativity! Our platform is built on the belief that every parent and educator has unique, brilliant ideas worth sharing. We dream of a community where these ideas can flourish.', pageWidth - margin * 2);
-        doc.text(bodyLines, margin, yPos);
-        yPos += bodyLines.length * 7 + 20;
-
-        doc.setDrawColor(224, 204, 255);
-        doc.line(margin, yPos, pageWidth - margin, yPos);
-        yPos += 15;
-
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(16);
-        doc.setTextColor(96, 43, 159);
-        doc.text(content.future_opportunity_section_title || 'Have an idea for a great workshop?', margin, yPos);
-        yPos += 10;
-        
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(11);
-        doc.setTextColor(55, 65, 81);
-        const futureLines = doc.splitTextToSize(content.future_opportunity_body || 'Soon, we will be opening our Creator Marketplace, inviting talented individuals like you to share and sell their creations with our entire community. It’s an exciting opportunity to turn your passion for education into a source of income.', pageWidth - margin * 2);
-        doc.text(futureLines, margin, yPos);
-        yPos += futureLines.length * 6 + 20;
-        
-        doc.setFillColor(245, 243, 255);
-        doc.roundedRect(margin - 5, yPos - 5, pageWidth - (margin-5)*2, 25, 3, 3, 'F');
-        doc.setFont('helvetica', 'bolditalic');
-        doc.setFontSize(12);
-        doc.setTextColor(96, 43, 159);
-        doc.text(content.call_to_action || "Keep creating and refining your unique ideas. We'll be in touch with more details soon!", pageWidth / 2, yPos + 7, { align: 'center', maxWidth: pageWidth - margin * 2 });
-
-        addPdfBrandingFooter(doc, appSettings.brandName);
-        return doc.output('blob');
-    } catch (error) {
-        console.error("Error generating Creator Journey PDF:", error);
-        return null;
-    }
-  };
-
-  const handleAddComponent = () => {
-    if (!currentProject || !newComponentName.trim() || !newComponentType) {
-      setErrorMessage("Component name and type are required."); return;
-    }
-    const componentTypeDefinition = AVAILABLE_COMPONENT_TYPES.find(ct => ct.id === newComponentType);
-    if (!componentTypeDefinition) {
-      setErrorMessage("Invalid component type selected."); return;
-    }
-
-    const componentDataForConfig: Omit<WorkshopComponent, 'id'> = {
-      name: newComponentName,
-      type: newComponentType,
-      config: {} 
-    };
-    
-    if (componentTypeDefinition.renderConfigEditor) {
-      setComponentToConfigure(componentDataForConfig);
-      setCurrentConfigForModal({}); 
-      setShowComponentConfigModal(true);
-    } else {
-      const newComponent: WorkshopComponent = {
-        id: `comp_${Date.now()}_${Math.random().toString(16).slice(2)}`,
-        ...componentDataForConfig
-      };
-      const updatedComponents = [...(currentProject.components || []), newComponent];
-      handleUpdateProject({ components: updatedComponents });
-    }
-    setShowAddComponentModal(false);
-    setNewComponentName('');
-    setNewComponentType(AVAILABLE_COMPONENT_TYPES[0]?.id || '');
-  };
-  
-  const handleSaveComponentConfiguration = () => {
-    if (!currentProject || !componentToConfigure) return;
-    
-    const newComponent: WorkshopComponent = {
-      id: `comp_${Date.now()}_${Math.random().toString(16).slice(2)}`,
-      name: componentToConfigure.name,
-      type: componentToConfigure.type,
-      config: currentConfigForModal
-    };
-
-    const updatedComponents = [...(currentProject.components || []), newComponent];
-    handleUpdateProject({ components: updatedComponents });
-    
-    setShowComponentConfigModal(false);
-    setComponentToConfigure(null);
-    setCurrentConfigForModal({});
-  };
-
-  const handleRemoveComponent = (componentId: string) => {
-    if (!currentProject) return;
-    const updatedComponents = (currentProject.components || []).filter(c => c.id !== componentId);
-    handleUpdateProject({ components: updatedComponents });
-  };
-  
-  const handleAddSuggestedComponents = async () => {
-    if (!currentProject || !currentProject.generatedData?.suggested_component_list || currentProject.generatedData.suggested_component_list.length === 0) {
-        setErrorMessage("No suggested components to add or blueprint not generated.");
-        return;
-    }
-    const existingComponentNames = new Set((currentProject.components || []).map(c => c.name.toLowerCase()));
-    const newComponentsToAdd: WorkshopComponent[] = [];
-
-    currentProject.generatedData.suggested_component_list.forEach((suggestion: {name: string, type: string, config?: Record<string, any>}) => {
-        if (!AVAILABLE_COMPONENT_TYPES.find(ct => ct.id === suggestion.type)) {
-            console.warn(`Suggested component type "${suggestion.type}" is not available. Skipping.`);
-            return;
-        }
-        if (existingComponentNames.has(suggestion.name.toLowerCase())) {
-            console.warn(`Component with name "${suggestion.name}" already exists. Skipping.`);
-            return;
-        }
-        newComponentsToAdd.push({
-            id: `comp_${Date.now()}_${Math.random().toString(16).slice(2)}`,
-            name: suggestion.name,
-            type: suggestion.type,
-            config: suggestion.config || {}
-        });
-        existingComponentNames.add(suggestion.name.toLowerCase()); 
-    });
-
-    if (newComponentsToAdd.length > 0) {
-        const updatedComponents = [...(currentProject.components || []), ...newComponentsToAdd];
-        const updatedGeneratedData = { ...currentProject.generatedData, suggested_component_list: [] };
-        await handleUpdateProject({ components: updatedComponents, generatedData: updatedGeneratedData });
-        setInfoMessage(`${newComponentsToAdd.length} suggested components added to the project.`);
-    } else {
-        setInfoMessage("No new suggested components were added (either already exist or type invalid).");
-        const updatedGeneratedData = { ...currentProject.generatedData, suggested_component_list: [] };
-        await handleUpdateProject({ generatedData: updatedGeneratedData });
-    }
   };
 
   const handleCreateWorkspace = async () => {
@@ -826,7 +566,7 @@ const AIPlayLearnStudioApp: React.FC = () => {
       case 'signup': return <SignUp setActiveView={setActiveView} setAppInfoMessage={setInfoMessage} />;
       case 'dashboard': return <DashboardView />;
       case 'createProject': return <CreateProjectView />;
-      case 'editProject': return currentProject ? <WorkshopEditorView {...{ currentProject, setShowAddComponentModal, handleGenerateBlueprint, handleGenerateFinalAssets, handleAddSuggestedComponents, handleRemoveComponent, handleMarketplaceDataChange, handlePublishToMarketplace, handleGenerateVideoScript, handleConceptualVeoGeneration, aiRef }} /> : <DashboardView />;
+      case 'editProject': return currentProject ? <WorkshopEditorView {...{ currentProject, setShowAddComponentModal, handleMarketplaceDataChange, handlePublishToMarketplace, handleGenerateVideoScript, handleConceptualVeoGeneration }} /> : <DashboardView />;
       case 'globalSettings': return <GlobalSettingsView />;
       case 'categories': return <TaxonomiesManagerView title="Categories" items={categories} collectionName="workshopCategories" {...{activeWorkspace, setIsLoading, setErrorMessage, setInfoMessage}} />;
       case 'tags': return <TaxonomiesManagerView title="Tags" items={tags} collectionName="workshopTags" {...{activeWorkspace, setIsLoading, setErrorMessage, setInfoMessage}} />;
