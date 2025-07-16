@@ -9,14 +9,15 @@ import {
   Sparkles, LayoutDashboard, Type, Tags, Settings, Image as ImageIconLucide, PlusCircle, Edit3, Trash2, Eye, Package, Save, X, ChevronLeft, ChevronRight, LogOut, Users, Palette, CheckCircle, Info as InfoIcon, Lightbulb, Library, Home as HomeIconLucide, Drama, ShieldCheck, PartyPopper, Gift as GiftIcon, School, ToyBrick, NotebookText, CalendarCheck, Puzzle, Loader2, BookOpen, FileImage, ListPlus, Download, Edit2, Zap, Brain, Video, AlertTriangle, Paintbrush, LayoutGrid, Briefcase, ChevronDown, ExternalLink, Star, Crown, XCircle, Play as PlayIcon, ChevronsUpDown
 } from 'lucide-react';
 import { eventConfiguration } from './config/events';
+import { GoogleGenAI, GenerateContentResponse } from "@google/genai";
 import { jsPDF } from 'jspdf';
 import { exportAsZip, FileItem } from './ExportEngine';
 import { addPdfBrandingFooter } from './utils';
 import { AuthProvider, useAuth } from './AuthContext';
 import Login from './Login';
 import SignUp from './SignUp';
-import { db, functions, app as firebaseApp } from './src/firebase'; // Corrected import
-import { httpsCallable } from 'firebase/functions'; // getFunctions is now in firebase.ts
+import { db, functions, app as firebaseApp } from './src/firebase'; // Correct path
+import { httpsCallable } from 'firebase/functions'; // getFunctions is now handled in firebase.ts
 
 import {
   collection,

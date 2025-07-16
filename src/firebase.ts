@@ -9,14 +9,14 @@ import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
 
-// !!! IMPORTANT: Replace with your actual Firebase project configuration
+// !!! IMPORTANT: Replace with your actual Firebase project configuration from the Firebase console
 const firebaseConfig = {
-  apiKey: "AIza....",
+  apiKey: "AIzaSyCI2rSrUrbzzpoJ16wH6wDlkohzWwo2iqc",
   authDomain: "ai-play-learn-app.firebaseapp.com",
   projectId: "ai-play-learn-app",
-  storageBucket: "ai-play-learn-app.appspot.com",
-  messagingSenderId: "...",
-  appId: "..."
+  storageBucket: "ai-play-learn-app.firebasestorage.app",
+  messagingSenderId: "173830137578",
+  appId: "1:173830137578:web:f1c7316ead9ae3c81fd993"
 };
 
 // Initialize Firebase

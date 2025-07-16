@@ -2,11 +2,11 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import React, { useState, useEffect, useRef, RefObject } from 'react';
+import React, { useState, useEffect, RefObject } from 'react';
 import { Loader2, AlertTriangle, Info, Sparkles, Lightbulb, ArrowRight, CheckCircle, Settings, X } from 'lucide-react';
 import * as apiService from './apiService';
 import { NewProductWizardData } from './DbModels';
-import { GoogleGenAI } from "@google/genai";
+import type { GoogleGenAI } from '@google/genai';
 
 interface ProductGenerationWizardProps {
   onProductCreationInitiated: (newTemplateId: string, newTemplateName: string) => void;
@@ -30,15 +30,15 @@ export const ProductPipelineEngine: React.FC<ProductGenerationWizardProps> = ({ 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
-  // aiRef is passed as a prop but not used directly here; AI calls are in apiService.
-
   useEffect(() => {
-    if (process.env.API_KEY) {
-      console.log("API Key found, Product Generation Wizard ready.");
+    // This correctly checks if the AI client was initialized in the main app
+    // and passed down, instead of relying on process.env which doesn't work here.
+    if (aiRef.current) {
+      console.log("AI client is ready, Product Generation Wizard can proceed.");
     } else {
-      setErrorMessage("API key is missing. Some AI features might be unavailable.");
+      setErrorMessage("AI client is not initialized. Please check the Gemini API Key in Global Settings.");
     }
-  }, []);
+  }, [aiRef]);
 
   const handleInspireMe = async () => {
     setIsGeneratingIdea(true);

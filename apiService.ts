@@ -8,8 +8,8 @@
  * It uses the recommended `https-callable` method to ensure security and proper protocol handling.
  */
 
-import { getFunctions, httpsCallable, Functions, HttpsCallableResult } from "firebase/functions";
-import { functions } from './src/firebase'; // Import the initialized functions instance
+import { httpsCallable } from "firebase/functions";
+import { functions } from './src/firebase'; // Import the initialized and connected functions instance
 import { Template, UserCreation, Gift, UserCreationWithTemplate, EtsySyncInfo, NewProductWizardData, GenerationLogEntry, MockupImage, DeliverableAsset } from './DbModels';
 
 // --- Define references to your callable functions ---
