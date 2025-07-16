@@ -9,11 +9,8 @@
  */
 
 import { getFunctions, httpsCallable, Functions, HttpsCallableResult } from "firebase/functions";
-import { app as firebaseApp } from './firebase'; // Ensure you have this export from your firebase config
+import { functions } from './src/firebase'; // Import the initialized functions instance
 import { Template, UserCreation, Gift, UserCreationWithTemplate, EtsySyncInfo, NewProductWizardData, GenerationLogEntry, MockupImage, DeliverableAsset } from './DbModels';
-
-// Initialize Firebase Functions once and reuse the instance.
-const functions: Functions = getFunctions(firebaseApp);
 
 // --- Define references to your callable functions ---
 // The string argument must match the name you export in your backend's index.ts.

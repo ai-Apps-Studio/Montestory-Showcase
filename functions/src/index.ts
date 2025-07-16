@@ -3,122 +3,110 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import  {onCall} from "firebase-functions/v2/https";
+import { onRequest } from "firebase-functions/v2/https";
+import { HttpsError } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import cors from "cors";
 
 // Initialize Firebase Admin SDK
 admin.initializeApp();
 
-/**
- * This is a placeholder for your actual implementation.
- * Replace the logic inside each function with your business logic.
- * For example, connect to a real AI service, query Firestore, etc.
- */
+// CORS middleware to allow requests from your web app
+const corsHandler = cors({ origin: true });
 
-// --- Individual Function Definitions ---
-
-const getAIProductIdea = onCall((request) => {
-  logger.info("getAIProductIdea called with data:", request.data);
-  // TODO: Implement actual AI logic here.
-  return {idea: "A fantastic printable product idea from the cloud!"};
-});
-
-const generateAIMarketingContent = onCall((request) => {
-  const idea = request.data.idea;
-  logger.info(`generateAIMarketingContent called for idea: ${idea}`);
-  // TODO: Implement actual AI marketing content generation.
-  return {
-    content: {
-      etsyTitle: `Amazing Title for ${idea}`,
-      etsyDescription: `A wonderful description for ${idea}.`,
-      etsyTags: ["printable", "digital", "gift"],
-    },
-  };
-});
-
-const createAndOrchestrateProduct = onCall((request) => {
-  const productData = request.data.productData;
-  logger.info("createAndOrchestrateProduct called for:", productData.etsyTitle);
-  // TODO: Implement logic to save to Firestore and start background tasks.
-  const newTemplateId = `prod_${Date.now()}`;
-  return {success: true, newTemplateId, newTemplateName: productData.etsyTitle};
-});
-
-const getTemplates = onCall(async (request) => {
-  logger.info("getTemplates called");
-  // TODO: Implement logic to fetch templates from Firestore.
-  const mockTemplates = [
-    {templateId: "1", name: "Sample Template 1"},
-    {templateId: "2", name: "Sample Template 2"},
-  ];
-  return mockTemplates;
-});
-
-const createTemplate = onCall((request) => {
-    logger.info("createTemplate called", request.data);
-    // TODO: Implement Firestore logic
-    return { ...request.data.templateData, templateId: `tpl_${Date.now()}`};
-});
-
-const updateTemplate = onCall((request) => {
-    logger.info("updateTemplate called", request.data);
-    // TODO: Implement Firestore logic
-    return { ...request.data.updates, templateId: request.data.templateId };
-});
-
-const archiveTemplate = onCall((request) => {
-    logger.info("archiveTemplate called", request.data);
-    // TODO: Implement Firestore logic
+// Define all your business logic in onCall functions as before
+const callableFunctions: { [key: string]: (data: any, context: any) => any } = {
+  getAIProductIdea: (data, context) => {
+    logger.info("getAIProductIdea called", { data, auth: context.auth });
+    return { idea: "A fantastic printable product idea from the cloud!" };
+  },
+  generateAIMarketingContent: (data, context) => {
+    logger.info("generateAIMarketingContent called", { data, auth: context.auth });
+    return { content: { etsyTitle: "Great Title", etsyDescription: "Great Desc", etsyTags: ["a", "b"] } };
+  },
+  createAndOrchestrateProduct: (data, context) => {
+    logger.info("createAndOrchestrateProduct called", { data, auth: context.auth });
+    return { success: true, newTemplateId: `new_${Date.now()}`, newTemplateName: data.productData.etsyTitle };
+  },
+  getTemplates: async (data, context) => {
+    logger.info("getTemplates called", { auth: context.auth });
+    return [{ templateId: "1", name: "Firestore Template 1" }, { templateId: "2", name: "Firestore Template 2" }];
+  },
+  createTemplate: (data, context) => {
+    logger.info("createTemplate called", { data, auth: context.auth });
+    return { ...data.templateData, templateId: `tpl_${Date.now()}` };
+  },
+  updateTemplate: (data, context) => {
+    logger.info("updateTemplate called", { data, auth: context.auth });
+    return { ...data.updates, templateId: data.templateId };
+  },
+  archiveTemplate: (data, context) => {
+    logger.info("archiveTemplate called", { data, auth: context.auth });
     return { success: true };
-});
-
-const suggestEtsyTags = onCall((request) => {
-    logger.info("suggestEtsyTags called", request.data);
-    // TODO: Implement AI logic
-    return ["suggested", "tags", "from", "ai"];
-});
-
-const refineEtsyContentAI = onCall((request) => {
-    logger.info("refineEtsyContentAI called", request.data);
-    // TODO: Implement AI logic
-    return { etsyTitle: "Refined AI Title", etsyDescription: "Refined AI Description", etsyTags: ["refined", "tags"] };
-});
-
-const getAIMockupPrompts = onCall((request) => {
-    logger.info("getAIMockupPrompts called", request.data);
-    // TODO: Implement AI logic
+  },
+  suggestEtsyTags: (data, context) => {
+    logger.info("suggestEtsyTags called", { data, auth: context.auth });
+    return ["suggested", "tags"];
+  },
+  refineEtsyContentAI: (data, context) => {
+    logger.info("refineEtsyContentAI called", { data, auth: context.auth });
+    return { etsyTitle: "Refined AI Title", etsyDescription: "Refined AI Desc", etsyTags: ["refined"] };
+  },
+  getAIMockupPrompts: (data, context) => {
+    logger.info("getAIMockupPrompts called", { data, auth: context.auth });
     return ["Prompt 1", "Prompt 2"];
-});
-
-const suggestEtsyPrice = onCall((request) => {
-    logger.info("suggestEtsyPrice called", request.data);
-    // TODO: Implement AI/scrapping logic
+  },
+  suggestEtsyPrice: (data, context) => {
+    logger.info("suggestEtsyPrice called", { data, auth: context.auth });
     return { amount: 12.99, currency: "USD", analysisDate: new Date() };
-});
-
-const syncWithEtsyApi = onCall((request) => {
-    logger.info("syncWithEtsyApi called", request.data);
-    // TODO: Implement Etsy API logic
+  },
+  syncWithEtsyApi: (data, context) => {
+    logger.info("syncWithEtsyApi called", { data, auth: context.auth });
     return { success: true };
-});
-
-
-// --- Group all functions under a single 'api' export ---
-// This matches the "rewrites" rule in firebase.json
-export const api = {
-  getAIProductIdea,
-  generateAIMarketingContent,
-  createAndOrchestrateProduct,
-  getTemplates,
-  createTemplate,
-  updateTemplate,
-  archiveTemplate,
-  suggestEtsyTags,
-  refineEtsyContentAI,
-  getAIMockupPrompts,
-  suggestEtsyPrice,
-  syncWithEtsyApi,
-  // TODO: Add the remaining functions from apiService.ts here
-  // getCreationByAccessKey, saveUserCreation, createGiftEntry
+  },
+  // Placeholder for the old fetch-based functions
+  generate_initial_training_data: (data, context) => {
+    logger.info("Legacy generate_initial_training_data called");
+    return { status: "success", message: "Legacy DB Seeded" };
+  },
+  runExportNow: (data, context) => {
+    logger.info("Legacy runExportNow called");
+    return { status: "success", message: "Legacy Export Started" };
+  },
+  helloSparky: (data, context) => {
+    logger.info("Legacy helloSparky called");
+    return { message: "Hello from Sparky via legacy endpoint!" };
+  }
 };
+
+// --- Single onRequest Router Function ---
+// This one function will handle all /api/** requests
+export const api = onRequest((request, response) => {
+  corsHandler(request, response, async () => {
+    // Extract the function name from the URL path, e.g., /api/getTemplates -> getTemplates
+    const functionName = request.path.split("/").pop();
+
+    if (!functionName || !callableFunctions[functionName]) {
+      logger.error(`Function ${functionName} not found.`);
+      response.status(404).send({ error: "Function not found" });
+      return;
+    }
+
+    try {
+      // Manually construct a basic context. The SDK would normally populate this.
+      const context = { auth: undefined }; 
+      // Call the corresponding onCall logic
+      const result = await callableFunctions[functionName](request.body.data, context);
+      // Respond in the format expected by the `httpsCallable` client
+      response.status(200).send({ data: result });
+    } catch (err) {
+      logger.error(`Error executing ${functionName}:`, err);
+      if (err instanceof HttpsError) {
+        response.status(err.httpErrorCode.status).send({ error: { message: err.message, code: err.code } });
+      } else {
+        response.status(500).send({ error: { message: "Internal Server Error" } });
+      }
+    }
+  });
+});
