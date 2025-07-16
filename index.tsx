@@ -14,8 +14,13 @@ import { jsPDF } from 'jspdf';
 import { exportAsZip, FileItem } from './ExportEngine';
 import { addPdfBrandingFooter } from './pdfUtils';
 import { AuthProvider, useAuth } from './AuthContext';
+import { AppProvider, useAppContext } from './src/contexts/AppContext';
+import { useUserProfile } from './src/hooks/useUserProfile';
 import Login from './Login';
 import SignUp from './SignUp';
+import { WorkshopEditorView } from './src/views/WorkshopEditorView';
+import { CreateProjectView } from './src/views/CreateProjectView';
+import { DashboardView } from './src/views/DashboardView';
 import { db, app as firebaseApp } from './src/firebase'; // Functions are now in apiService
 import * as apiService from './apiService';
 import { parseJsonFromAiResponse } from './src/utils';
@@ -105,265 +110,6 @@ export type ActiveView = 'dashboard' | 'createProject' | 'editProject' | 'global
 
 type UpgradeReason = 'ai_limit' | 'project_limit' | 'premium_module' | null;
 const UpgradeReasonContext = createContext<UpgradeReason>(null);
-
-// --- Refactored "View" Components ---
-
-const DashboardView: React.FC<{
-  projects: Project[];
-  isLoading: boolean;
-  setCurrentProject: (project: Project) => void;
-  setActiveView: (view: ActiveView) => void;
-  handleDeleteProject: (projectId: string) => void;
-}> = ({ projects, isLoading, setCurrentProject, setActiveView, handleDeleteProject }) => (
-  <div className="p-6">
-    <h2 className="text-3xl font-bold text-purple-700 mb-6">Dashboard</h2>
-    {isLoading && <Loader2 className="animate-spin mb-4" />}
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {projects.map(project => (
-        <div key={project.id} className="bg-white p-5 rounded-lg shadow-lg border border-purple-200 hover:shadow-xl transition-shadow">
-          <h3 className="text-xl font-semibold text-purple-600 mb-2">{project.title}</h3>
-          <p className="text-sm text-stone-500 mb-1">Type: {AVAILABLE_MODULES[project.productType]?.displayName || project.productType}</p>
-          <p className="text-sm text-stone-500 mb-3">Last Updated: {project.updatedDate ? new Date(typeof project.updatedDate === 'string' ? project.updatedDate : project.updatedDate.toDate()).toLocaleDateString() : 'N/A'}</p>
-          <div className="flex space-x-2">
-            <button onClick={() => { setCurrentProject(project); setActiveView('editProject'); }} className="btn-secondary-sm flex items-center gap-1.5"><Edit3 size={14}/> Edit</button>
-            <button onClick={() => handleDeleteProject(project.id)} className="btn-danger-sm flex items-center gap-1.5"><Trash2 size={14}/> Delete</button>
-          </div>
-        </div>
-      ))}
-      {projects.length === 0 && !isLoading && <p className="text-stone-600 col-span-full">No projects yet. Get started by creating one!</p>}
-    </div>
-  </div>
-);
-
-const CreateProjectView: React.FC<{
-  userProfile: UserProfile | null;
-  isLoading: boolean;
-  setActiveView: (view: ActiveView) => void;
-  setUpgradeReason: (reason: UpgradeReason) => void;
-  setErrorMessage: (message: string | null) => void;
-  handleCreateProject: (productType: string, initialConfig: Record<string, any>) => void;
-}> = ({ userProfile, isLoading, setActiveView, setUpgradeReason, setErrorMessage, handleCreateProject }) => (
-    <div className="p-6">
-      <h2 className="text-3xl font-bold text-purple-700 mb-8">Create New Project</h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {Object.values(AVAILABLE_MODULES).map(module => (
-          <button 
-            key={module.moduleId} 
-            onClick={() => {
-              if (module.isPremium && userProfile?.plan !== 'premium' && userProfile?.plan !== 'creator') {
-                setUpgradeReason('premium_module');
-                setErrorMessage(`The "${module.displayName}" module is a Premium feature. Please upgrade.`);
-                setActiveView('upgradeToPremium');
-              } else {
-                handleCreateProject(module.moduleId, {});
-              }
-            }}
-            disabled={isLoading || (module.isPremium && userProfile?.plan !== 'premium' && userProfile?.plan !== 'creator')}
-            className={`p-6 bg-white rounded-lg shadow-lg border-2 text-left transition-all hover:shadow-xl hover:border-purple-500 focus:outline-none focus:ring-2 focus:ring-offset-1 ${module.isPremium && userProfile?.plan !== 'premium' && userProfile?.plan !== 'creator' ? 'border-yellow-400 bg-yellow-50 cursor-not-allowed relative' : 'border-purple-200'}`}
-          >
-            {module.isPremium && (
-              <div className={`absolute top-2 right-2 px-2 py-0.5 rounded-full text-xs font-semibold
-                               ${(userProfile?.plan === 'premium' || userProfile?.plan === 'creator') ? 'bg-green-100 text-green-700' : 'bg-yellow-200 text-yellow-800'}`}>
-                <Star size={12} className="inline mr-1" />
-                {(userProfile?.plan === 'premium' || userProfile?.plan === 'creator') ? 'Premium Unlocked' : 'Premium'}
-              </div>
-            )}
-            <module.icon size={32} className="mb-3 text-purple-600" />
-            <h3 className="text-xl font-semibold text-purple-700 mb-1">{module.displayName}</h3>
-            <p className="text-sm text-stone-500">Generates a {module.displayName.toLowerCase()}. {module.categorySuggestion ? `Ideal for ${module.categorySuggestion}.` : ''}</p>
-          </button>
-        ))}
-      </div>
-    </div>
-);
-
-const WorkshopEditorView: React.FC<{
-    currentProject: Project;
-    // State Setters
-    setCurrentProject: React.Dispatch<React.SetStateAction<Project | null>>;
-    setActiveView: (view: ActiveView) => void;
-    setShowAddComponentModal: (show: boolean) => void;
-    // Data
-    userProfile: UserProfile | null;
-    visualStyles: VisualStyle[];
-    projects: Project[]; // For marketing module
-    isGiftModeActive: boolean;
-    personalizationData: PersonalizationData;
-    // Handlers
-    handleUpdateProject: (data: Partial<Project>) => Promise<void>;
-    handleGenerateBlueprint: () => Promise<void>;
-    handleGenerateFinalAssets: () => Promise<void>;
-    handleAddSuggestedComponents: () => Promise<void>;
-    handleRemoveComponent: (id: string) => void;
-    handleMarketplaceDataChange: (field: keyof NonNullable<Project['marketplaceData']>, value: string | number) => void;
-    handlePublishToMarketplace: (status: 'live' | 'private') => void;
-    handleGenerateVideoScript: () => Promise<void>;
-    handleConceptualVeoGeneration: () => void;
-    // Other
-    isLoading: boolean;
-    aiRef: React.RefObject<GoogleGenAI | null>;
-}> = ({
-    currentProject, setCurrentProject, setActiveView, setShowAddComponentModal,
-    userProfile, visualStyles, projects, isGiftModeActive, personalizationData,
-    handleUpdateProject, handleGenerateBlueprint, handleGenerateFinalAssets, handleAddSuggestedComponents,
-    handleRemoveComponent, handleMarketplaceDataChange, handlePublishToMarketplace,
-    handleGenerateVideoScript, handleConceptualVeoGeneration,
-    isLoading, aiRef
-}) => {
-    const module = AVAILABLE_MODULES[currentProject.productType];
-    if (!module) return <p>Unknown project type: {currentProject.productType}</p>;
-
-    const handleConfigChange = (newConfig: Record<string, any>) => {
-        setCurrentProject(prev => prev ? {...prev, configData: newConfig} : null);
-    };
-
-    return (
-        <div className="p-6">
-            <button onClick={() => setActiveView('dashboard')} className="btn-secondary-outline mb-6 text-sm flex items-center gap-1.5"><ChevronLeft size={16}/> Back to Dashboard</button>
-            <h2 className="text-3xl font-bold text-purple-700 mb-2">{currentProject.title}</h2>
-            <input type="text" value={currentProject.title} onChange={(e) => setCurrentProject(p => p ? {...p, title:e.target.value} : null)} onBlur={() => handleUpdateProject({ title: currentProject.title })} className="form-input mb-4 text-2xl font-semibold w-full max-w-lg"/>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="md:col-span-2 space-y-6">
-                    {/* --- 1. Configuration --- */}
-                    <div className="bg-white p-5 rounded-lg shadow-md border border-purple-100">
-                        <h3 className="text-xl font-semibold text-purple-600 mb-3">1. Configuration ({module.displayName})</h3>
-                        {module.renderConfigForm(currentProject.configData, handleConfigChange, isGiftModeActive, personalizationData, aiRef, module.moduleId === 'marketingContentEngine' ? projects : undefined)}
-                    </div>
-
-                    {/* --- 2. AI Blueprint --- */}
-                    <div className="bg-white p-5 rounded-lg shadow-md border border-purple-100">
-                        <h3 className="text-xl font-semibold text-purple-600 mb-3">2. AI Blueprint</h3>
-                        <button onClick={handleGenerateBlueprint} disabled={isLoading || !aiRef.current} className="btn-primary-outline mb-4 flex items-center gap-1.5">
-                            {isLoading ? <Loader2 className="animate-spin" /> : <Sparkles size={16}/>} Generate/Regenerate Blueprint
-                        </button>
-                        {currentProject.generatedData && (
-                            <div className="space-y-2 text-sm text-stone-700 bg-slate-50 p-3 rounded-md">
-                                <p><strong>Title:</strong> {currentProject.generatedData.guideTitle || currentProject.generatedData.storyTitle || currentProject.generatedData.etsyTitle || currentProject.generatedData.tptTitle || 'N/A'}</p>
-                                <p><strong>Intro/Plot/Desc:</strong> {(currentProject.generatedData.guideIntroduction || currentProject.generatedData.etsyDescription || JSON.stringify(currentProject.generatedData.plotOutline?.[0])).substring(0,150)}...</p>
-                                {currentProject.generatedData.suggested_component_list && currentProject.generatedData.suggested_component_list.length > 0 && (
-                                    <div className="mt-3 pt-3 border-t">
-                                        <p className="font-semibold text-purple-500">AI Suggested Components:</p>
-                                        <ul className="list-disc list-inside text-xs">
-                                            {currentProject.generatedData.suggested_component_list.map((s: any, i:number) => <li key={i}>{s.name} ({s.type})</li>)}
-                                        </ul>
-                                        <button onClick={handleAddSuggestedComponents} className="btn-secondary-sm mt-2 flex items-center gap-1.5">
-                                            <ListPlus size={14}/> Add Suggested Components
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                    
-                    {/* --- 3. Project Components --- */}
-                    <div className="bg-white p-5 rounded-lg shadow-md border border-purple-100">
-                        <h3 className="text-xl font-semibold text-purple-600 mb-3">3. Project Components</h3>
-                        {(currentProject.components || []).map(comp => (
-                            <div key={comp.id} className="flex justify-between items-center p-2 border-b last:border-b-0">
-                                <span>{comp.name} <span className="text-xs text-stone-500">({AVAILABLE_COMPONENT_TYPES.find(ct => ct.id === comp.type)?.name || comp.type})</span></span>
-                                {comp.config && Object.keys(comp.config).length > 0 && 
-                                    <span className="text-xs text-blue-500 ml-2 truncate max-w-[150px]" title={JSON.stringify(comp.config)}>
-                                        {Object.entries(comp.config).map(([k,v]) => `${k}:${String(v).substring(0,15)}..`).join(', ')}
-                                    </span>
-                                }
-                                <button onClick={() => handleRemoveComponent(comp.id)} className="text-red-500 hover:text-red-700"><Trash2 size={16}/></button>
-                            </div>
-                        ))}
-                        <button onClick={() => setShowAddComponentModal(true)} className="btn-secondary-outline mt-3 text-sm flex items-center gap-1.5"><PlusCircle size={16}/> Add Component</button>
-                    </div>
-
-                    {/* --- Video Script --- */}
-                    <div className="bg-white p-5 rounded-lg shadow-md border border-purple-100">
-                        <h3 className="text-xl font-semibold text-purple-600 mb-3">Video Script (Optional)</h3>
-                        <textarea 
-                            value={currentProject.videoScriptPrompt || ""} 
-                            onChange={(e) => handleUpdateProject({ videoScriptPrompt: e.target.value })}
-                            placeholder="Enter existing script or generate one..."
-                            rows={4} className="form-input w-full mb-2"
-                        />
-                        <div className="flex flex-wrap gap-2">
-                            <button 
-                                onClick={handleGenerateVideoScript} 
-                                disabled={isLoading || !aiRef.current || !currentProject.generatedData}
-                                className="btn-secondary-outline text-sm flex items-center gap-1.5"
-                            >
-                               {isLoading ? <Loader2 className="animate-spin" size={16}/> : <Video size={16}/>} Generate Video Script (AI)
-                            </button>
-                            {currentProject.videoScriptPrompt && (
-                                <button 
-                                    onClick={handleConceptualVeoGeneration} 
-                                    disabled={isLoading}
-                                    className="btn-success-outline text-sm flex items-center justify-center gap-1.5"
-                                >
-                                   {isLoading ? <Loader2 className="animate-spin" size={16}/> : <PlayIcon size={16}/>} Generează Video cu Veo
-                                </button>
-                            )}
-                        </div>
-                    </div>
-                </div>
-
-                {/* --- Right Column: Settings & Actions --- */}
-                <div className="space-y-6">
-                    <div className="bg-white p-5 rounded-lg shadow-md border border-purple-100">
-                        <h3 className="text-xl font-semibold text-purple-600 mb-3">Project Settings</h3>
-                        <div>
-                            <label htmlFor="visualStyle" className="form-label">Visual Style</label>
-                            <select id="visualStyle" value={currentProject.visualStyleId || ""} onChange={(e) => handleUpdateProject({ visualStyleId: e.target.value })} className="form-select mt-1 bg-white">
-                                <option value="">None (Use default)</option>
-                                {visualStyles.map(vs => <option key={vs.id} value={vs.id}>{vs.name}</option>)}
-                            </select>
-                        </div>
-                    </div>
-                    
-                    {userProfile?.isAdmin && (
-                        <div className="bg-white p-5 rounded-lg shadow-md border border-yellow-300">
-                            <h3 className="text-xl font-semibold text-yellow-800 mb-3 flex items-center gap-2"><Star size={20} className="text-yellow-600"/> Marketplace Listing</h3>
-                            <div className="space-y-4">
-                                <div>
-                                    <label htmlFor="publicDescription" className="form-label">Public Description</label>
-                                    <textarea id="publicDescription" value={currentProject.marketplaceData?.publicDescription || ''} onChange={(e) => handleMarketplaceDataChange('publicDescription', e.target.value)} className="form-input mt-1" rows={4} placeholder="Engaging description for the marketplace..."/>
-                                </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <label htmlFor="price" className="form-label">Price ($)</label>
-                                        <input type="number" id="price" value={currentProject.marketplaceData?.price ?? 0} onChange={(e) => handleMarketplaceDataChange('price', parseFloat(e.target.value) || 0)} className="form-input mt-1"/>
-                                    </div>
-                                    <div>
-                                        <label htmlFor="coverImageUrl" className="form-label">Cover Image URL</label>
-                                        <input type="text" id="coverImageUrl" value={currentProject.marketplaceData?.coverImageUrl || ''} onChange={(e) => handleMarketplaceDataChange('coverImageUrl', e.target.value)} className="form-input mt-1" placeholder="https://example.com/image.png"/>
-                                    </div>
-                                </div>
-                                <div className="mt-2 text-sm">
-                                    <strong>Status: </strong> 
-                                    <span className={`font-semibold capitalize px-2 py-0.5 rounded-full text-xs ${ currentProject.marketplaceStatus === 'live' ? 'text-green-800 bg-green-100' : currentProject.marketplaceStatus === 'pending_review' ? 'text-orange-800 bg-orange-100' : currentProject.marketplaceStatus === 'rejected' ? 'text-red-800 bg-red-100' : 'text-stone-700 bg-stone-100'}`}>
-                                        {currentProject.marketplaceStatus?.replace('_', ' ') || 'Private'}
-                                    </span>
-                                </div>
-                                <div className="flex gap-2 pt-3 border-t">
-                                    <button onClick={() => handlePublishToMarketplace('live')} className="btn-success-outline flex-1 text-sm disabled:opacity-50" disabled={isLoading || currentProject.marketplaceStatus === 'live'}>Publish to Marketplace</button>
-                                    <button onClick={() => handlePublishToMarketplace('private')} className="btn-secondary-outline flex-1 text-sm disabled:opacity-50" disabled={isLoading || currentProject.marketplaceStatus === 'private'}>Unpublish</button>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="bg-white p-5 rounded-lg shadow-md border border-purple-100">
-                        <h3 className="text-xl font-semibold text-purple-600 mb-3">Actions</h3>
-                        <div className="space-y-3">
-                            <button onClick={() => handleUpdateProject({})} disabled={isLoading} className="btn-primary w-full flex items-center justify-center gap-1.5">
-                                <Save size={16}/> Save Project Changes
-                            </button>
-                            <button onClick={handleGenerateFinalAssets} disabled={isLoading || !currentProject.generatedData || !aiRef.current} className="btn-success w-full flex items-center justify-center gap-1.5">
-                                {isLoading ? <Loader2 className="animate-spin"/> : <Download size={16}/>} Generate & Download Final Assets
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-};
 
 const GlobalSettingsView: React.FC<{
   appSettings: AppSettings;
@@ -545,31 +291,17 @@ const PricingPageView: React.FC<{
 
 const AIPlayLearnStudioApp: React.FC = () => {
   const { currentUser, loading: authLoading, logout } = useAuth();
-  const [activeView, setActiveView] = useState<ActiveView>('dashboard');
-  const [appSettings, setAppSettings] = useGlobalAppSettings();
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [currentProject, setCurrentProject] = useState<Project | null>(null);
-  const [isLoading, setIsLoading] = useState(false); // General loading for operations like blueprint/asset gen
+
+  // Most state is now in AppContext, we only need a few local states here.
   const [isLoadingWorkspaces, setIsLoadingWorkspaces] = useState(true); // Specific for workspace loading
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [showAddComponentModal, setShowAddComponentModal] = useState(false);
   const [newComponentName, setNewComponentName] = useState('');
   const [newComponentType, setNewComponentType] = useState<string>(AVAILABLE_COMPONENT_TYPES[0]?.id || '');
-
+  const [appSettings, setAppSettings] = useGlobalAppSettings();
   const [componentToConfigure, setComponentToConfigure] = useState<Omit<WorkshopComponent, 'id'> | null>(null);
   const [currentConfigForModal, setCurrentConfigForModal] = useState<Record<string, any>>({});
   const [showComponentConfigModal, setShowComponentConfigModal] = useState(false);
-
-  const [categories, setCategories] = useState<WorkshopCategory[]>([]);
-  const [tags, setTags] = useState<WorkshopTag[]>([]);
-  const [visualStyles, setVisualStyles] = useState<VisualStyle[]>([]);
-  const [selectedVisualStyle, setSelectedVisualStyle] = useState<VisualStyle | null>(null);
-  const [isGiftModeActive, setIsGiftModeActive] = useState(false);
-  const [personalizationData, setPersonalizationData] = useState<PersonalizationData>(initialPersonalizationData);
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [activeClientAccessKey, setActiveClientAccessKey] = useState<string | null>(null); 
-  const [activeWorkspace, setActiveWorkspace] = useState<UserWorkspace | null>(null);
   const [userWorkspaces, setUserWorkspaces] = useState<UserWorkspace[]>([]);
   const [upgradeReason, setUpgradeReason] = useState<UpgradeReason>(null);
   const [showCreateWorkspaceModal, setShowCreateWorkspaceModal] = useState(false);
@@ -578,23 +310,24 @@ const AIPlayLearnStudioApp: React.FC = () => {
   const [recentlyDeletedProject, setRecentlyDeletedProject] = useState<{id: string; undoTimeout: NodeJS.Timeout} | null>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   
+  // Using the central context
+  const {
+    userProfile, isLoadingProfile, activeWorkspace, setActiveWorkspace, isLoadingWorkspaces: isLoadingWorkspacesFromCtx,
+    projects, isLoadingProjects, categories, tags, visualStyles, selectedVisualStyle, setSelectedVisualStyle,
+    isLoadingTaxonomies, currentProject, setCurrentProject, activeView, setActiveView, isGiftModeActive,
+    setIsGiftModeActive, personalizationData, setPersonalizationData, isLoading, setIsLoading,
+    errorMessage, setErrorMessage, infoMessage, setInfoMessage
+  } = useAppContext();
+
   const aiRef = useRef<GoogleGenAI | null>(null);
   const stripePromise = useRef<Promise<Stripe | null> | null>(null);
 
   useEffect(() => {
+    if (projectsError) setErrorMessage(projectsError);
+  }, [projectsError]);
+
+  useEffect(() => {
     if (currentUser) {
-      const userDocRef = doc(db, "users", currentUser.uid);
-      const unsubscribeProfile = onSnapshot(userDocRef, (docSnap) => {
-        if (docSnap.exists()) {
-          setUserProfile(docSnap.data() as UserProfile);
-        } else {
-          console.log("No user profile found in Firestore, might be created by function shortly.");
-        }
-      }, (error) => {
-        console.error("Error fetching user profile:", error);
-        setErrorMessage("Could not load your user profile.");
-      });
-      
       // Fetch user's workspaces based on workspace_members collection
       setIsLoadingWorkspaces(true);
       const membershipsQuery = query(collection(db, "workspace_members"), where("userId", "==", currentUser.uid));
@@ -630,84 +363,14 @@ const AIPlayLearnStudioApp: React.FC = () => {
 
       if(activeView === 'login' || activeView === 'signup') setActiveView('dashboard');
 
-      return () => { unsubscribeProfile(); unsubscribeMemberships(); };
+      return () => { unsubscribeMemberships(); };
     } else if (!authLoading) { 
       setActiveView('login');
       setActiveWorkspace(null);
-      setUserProfile(null);
-      setProjects([]); 
       setUserWorkspaces([]);
       setIsLoadingWorkspaces(false);
     }
   }, [currentUser, authLoading]);
-
-
-  useEffect(() => {
-    if (activeWorkspace && currentUser) {
-      const projectsQuery = query(
-        collection(db, "workspaces", activeWorkspace.id, "projects"),
-        where("userId", "==", currentUser.uid)
-      );
-      setIsLoading(true);
-      const unsubscribe = onSnapshot(projectsQuery, (snapshot) => {
-        const fetchedProjects: Project[] = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
-        
-        fetchedProjects.sort((a, b) => {
-          const getDate = (date: Timestamp | string) => {
-            if (date instanceof Timestamp) return date.toDate();
-            if (typeof date === 'string') return new Date(date);
-            return new Date(0); 
-          }
-          const timeA = a.creationDate ? getDate(a.creationDate).getTime() : 0;
-          const timeB = b.creationDate ? getDate(b.creationDate).getTime() : 0;
-          return timeB - timeA;
-        });
-
-        setProjects(fetchedProjects);
-        setIsLoading(false);
-      }, (error) => {
-        console.error("Error fetching projects:", error);
-        setErrorMessage("Failed to load projects.");
-        setIsLoading(false);
-      });
-      return () => unsubscribe();
-    } else {
-      setProjects([]); 
-    }
-  }, [activeWorkspace, currentUser]);
-
-
-  useEffect(() => {
-    if (activeWorkspace && currentUser) {
-        const categoriesRef = collection(db, "workspaces", activeWorkspace.id, "workshopCategories");
-        const unsubscribeCategories = onSnapshot(query(categoriesRef, orderBy("name")), (snapshot) => {
-            setCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as WorkshopCategory)));
-        }, (error) => console.error("Error fetching categories:", error));
-
-        const tagsRef = collection(db, "workspaces", activeWorkspace.id, "workshopTags");
-        const unsubscribeTags = onSnapshot(query(tagsRef, orderBy("name")), (snapshot) => {
-            setTags(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as WorkshopTag)));
-        }, (error) => console.error("Error fetching tags:", error));
-
-        const visualStylesRef = collection(db, "workspaces", activeWorkspace.id, "visualStyles");
-        const unsubscribeVisualStyles = onSnapshot(query(visualStylesRef, orderBy("name")), (snapshot) => {
-            const styles = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as VisualStyle));
-            setVisualStyles(styles);
-            if (!selectedVisualStyle && styles.length > 0) {
-              const defaultStyle = styles.find(s => s.isDefault) || styles[0];
-              setSelectedVisualStyle(defaultStyle);
-            } else if (selectedVisualStyle && !styles.find(s => s.id === selectedVisualStyle.id)) {
-              const defaultStyle = styles.find(s => s.isDefault) || (styles.length > 0 ? styles[0] : null);
-              setSelectedVisualStyle(defaultStyle);
-            }
-        }, (error) => console.error("Error fetching visual styles:", error));
-        
-        return () => { unsubscribeCategories(); unsubscribeTags(); unsubscribeVisualStyles(); };
-    } else {
-        setCategories([]); setTags([]); setVisualStyles([]); setSelectedVisualStyle(null);
-    }
-  }, [activeWorkspace, currentUser]);
-
 
   const initializeAiClient = useCallback(() => {
     if (appSettings.apiKey && !aiRef.current) {
@@ -733,58 +396,6 @@ const AIPlayLearnStudioApp: React.FC = () => {
     }
   }, []);
 
-  const handleCreateProject = async (productType: string, initialConfig: Record<string, any>) => {
-    if (!currentUser || !activeWorkspace) { setErrorMessage("User or active workspace not found."); return; }
-    if (userProfile?.plan === 'free' && projects.length >= MAX_FREE_PROJECTS) {
-      setUpgradeReason('project_limit');
-      setErrorMessage(`Free plan limit reached (${MAX_FREE_PROJECTS} projects). Please upgrade to Premium.`);
-      setActiveView('upgradeToPremium');
-      return;
-    }
-
-    const tempTitle = `${productType} - New Project`;
-
-    setIsLoading(true); setErrorMessage(null);
-    
-    // Check for duplicate title before creating
-    const projectsCollRef = collection(db, "workspaces", activeWorkspace.id, "projects");
-    const duplicateTitleQuery = query(projectsCollRef, where("title", "==", tempTitle));
-    const duplicateSnapshot = await getDocs(duplicateTitleQuery);
-
-    if (!duplicateSnapshot.empty) {
-      setErrorMessage(`A project with the title "${tempTitle}" already exists. Please create a new project and rename it if needed.`);
-      setIsLoading(false);
-      return;
-    }
-    
-    const newProject: Omit<Project, 'id'> = {
-      title: tempTitle,
-      creationDate: serverTimestamp(),
-      updatedDate: serverTimestamp(),
-      status: 'draft',
-      productType,
-      configData: initialConfig,
-      categoryIds: [], tagIds: [],
-      visualStyleId: selectedVisualStyle?.id || '',
-      components: [],
-      userId: currentUser.uid,
-      workspaceId: activeWorkspace.id,
-      marketplaceStatus: 'private',
-      marketplaceData: { publicDescription: '', price: 0, coverImageUrl: ''},
-    };
-    try {
-      const projectRef = await addDoc(collection(db, "workspaces", activeWorkspace.id, "projects"), newProject);
-      const createdProject = { id: projectRef.id, ...newProject } as Project; 
-      setCurrentProject(createdProject);
-      setActiveView('editProject');
-      setInfoMessage("Project created successfully!");
-    } catch (error) {
-      console.error("Error creating project:", error);
-      setErrorMessage("Failed to create project.");
-    }
-    setIsLoading(false);
-  };
-  
   const handleUpdateProject = async (updatedProjectData: Partial<Project>) => {
     if (!currentProject || !activeWorkspace) { setErrorMessage("No project selected or workspace missing."); return; }
     setIsLoading(true);
@@ -1232,7 +843,7 @@ const AIPlayLearnStudioApp: React.FC = () => {
 
 
   const renderActiveView = () => {
-    if (authLoading || isLoadingWorkspaces) return <div className="flex items-center justify-center h-screen"><Loader2 size={48} className="animate-spin text-purple-600" /> <p className="ml-3 text-lg text-purple-700">{authLoading ? 'Authenticating...' : 'Loading Workspaces...'}</p></div>;
+    if (authLoading || isLoadingWorkspacesFromCtx || isLoadingTaxonomies || isLoadingProfile) return <div className="flex items-center justify-center h-screen"><Loader2 size={48} className="animate-spin text-purple-600" /> <p className="ml-3 text-lg text-purple-700">{authLoading ? 'Authenticating...' : 'Loading Studio Data...'}</p></div>;
     if (!currentUser && activeView !== 'login' && activeView !== 'signup' && activeView !== 'clientEditPage') {
         setActiveView('login');
         return <Login setActiveView={setActiveView} setAppInfoMessage={setInfoMessage} />;
@@ -1252,9 +863,9 @@ const AIPlayLearnStudioApp: React.FC = () => {
     switch (activeView) {
       case 'login': return <Login setActiveView={setActiveView} setAppInfoMessage={setInfoMessage} />;
       case 'signup': return <SignUp setActiveView={setActiveView} setAppInfoMessage={setInfoMessage} />;
-      case 'dashboard': return <DashboardView projects={projects} isLoading={isLoading} setCurrentProject={setCurrentProject} setActiveView={setActiveView} handleDeleteProject={handleDeleteProject} />;
-      case 'createProject': return <CreateProjectView userProfile={userProfile} isLoading={isLoading} setActiveView={setActiveView} setUpgradeReason={setUpgradeReason} setErrorMessage={setErrorMessage} handleCreateProject={handleCreateProject} />;
-      case 'editProject': return currentProject ? <WorkshopEditorView {...{ currentProject, setCurrentProject, setActiveView, setShowAddComponentModal, userProfile, visualStyles, projects, isGiftModeActive, personalizationData, handleUpdateProject, handleGenerateBlueprint, handleGenerateFinalAssets, handleAddSuggestedComponents, handleRemoveComponent, handleMarketplaceDataChange, handlePublishToMarketplace, handleGenerateVideoScript, handleConceptualVeoGeneration, isLoading, aiRef }} /> : (<DashboardView projects={projects} isLoading={isLoading} setCurrentProject={setCurrentProject} setActiveView={setActiveView} handleDeleteProject={handleDeleteProject} />);
+      case 'dashboard': return <DashboardView />;
+      case 'createProject': return <CreateProjectView />;
+      case 'editProject': return currentProject ? <WorkshopEditorView {...{ currentProject, setCurrentProject, setShowAddComponentModal, isGiftModeActive, personalizationData, handleUpdateProject, handleGenerateBlueprint, handleGenerateFinalAssets, handleAddSuggestedComponents, handleRemoveComponent, handleMarketplaceDataChange, handlePublishToMarketplace, handleGenerateVideoScript, handleConceptualVeoGeneration, isLoading, aiRef }} /> : (<DashboardView />);
       case 'globalSettings': return <GlobalSettingsView appSettings={appSettings} handleSaveGlobalSettings={handleSaveGlobalSettings} />;
       case 'categories': return <TaxonomiesManagerView title="Categories" items={categories} collectionName="workshopCategories" {...{activeWorkspace, setIsLoading, setErrorMessage, setInfoMessage}} />;
       case 'tags': return <TaxonomiesManagerView title="Tags" items={tags} collectionName="workshopTags" {...{activeWorkspace, setIsLoading, setErrorMessage, setInfoMessage}} />;
@@ -1285,7 +896,7 @@ const AIPlayLearnStudioApp: React.FC = () => {
                                         />
                                       </Suspense>;
       case 'pricing': return <PricingPageView setActiveView={setActiveView} />;
-      default: setActiveView('dashboard'); return <DashboardView projects={projects} isLoading={isLoading} setCurrentProject={setCurrentProject} setActiveView={setActiveView} handleDeleteProject={handleDeleteProject} />;
+      default: setActiveView('dashboard'); return <DashboardView />;
     }
   };
   
@@ -1397,7 +1008,7 @@ const AIPlayLearnStudioApp: React.FC = () => {
   if ((activeView === 'login' || activeView === 'signup') && !authLoading && !currentUser) {
     return renderActiveView(); 
   }
-  if (authLoading || isLoadingWorkspaces) { 
+  if (authLoading || isLoadingWorkspacesFromCtx || isLoadingTaxonomies || isLoadingProfile) { 
     return <div className="flex items-center justify-center h-screen"><Loader2 size={48} className="animate-spin text-purple-600" /><p className="ml-3 text-lg text-purple-700">{authLoading ? 'Loading Studio...' : 'Loading Workspaces...'}</p></div>;
   }
   if (!currentUser && !authLoading) { 
@@ -1655,7 +1266,9 @@ if (rootElement) {
   root.render(
     <React.StrictMode>
       <AuthProvider>
-        <AIPlayLearnStudioApp />
+        <AppProvider>
+          <AIPlayLearnStudioApp />
+        </AppProvider>
       </AuthProvider>
     </React.StrictMode>
   );
