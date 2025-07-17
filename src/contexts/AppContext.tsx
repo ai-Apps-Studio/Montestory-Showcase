@@ -5,6 +5,7 @@
 import React, { createContext, useContext, useState, ReactNode, useMemo, useCallback, useRef, useEffect } from 'react';
 import {
   doc,
+  writeBatch,
   addDoc,
   updateDoc,
   collection,
@@ -26,7 +27,7 @@ import { useProjects } from '../hooks/useProjects';
 import { useUserProfile } from '../hooks/useUserProfile';
 import { useTaxonomies } from '../hooks/useTaxonomies';
 import { useWorkspaces } from '../hooks/useWorkspaces';
-import { useGlobalAppSettings } from '../hooks/useGlobalAppSettings';
+import { useGlobalAppSettings, initialWorkshopCategoriesGlobal, initialVisualStylesGlobal } from '../hooks/useGlobalAppSettings';
 import { AVAILABLE_COMPONENT_TYPES } from '../src/constants';
 import { AVAILABLE_MODULES } from '../src/modules';
 import type {
@@ -38,6 +39,7 @@ import type {
   WorkshopCategory,
   WorkshopTag,
   VisualStyle,
+  UserWorkspaceMembership,
   PersonalizationData,
   AppSettings
 } from '../types';
@@ -96,6 +98,7 @@ interface AppContextType {
   handleMarketplaceDataChange: (field: keyof NonNullable<Project['marketplaceData']>, value: string | number) => void;
   handlePublishToMarketplace: (status: 'live' | 'private') => void;
   handleGenerateVideoScript: () => Promise<void>;
+  handleCreateWorkspace: (workspaceName: string) => Promise<UserWorkspace | null>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -106,6 +109,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const { 
       workspaces: userWorkspaces, 
       activeWorkspace, 
+      setUserWorkspaces,
       setActiveWorkspace,
       isLoading: isLoadingWorkspaces 
   } = useWorkspaces(userProfile);
@@ -213,6 +217,58 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
     setIsLoading(false);
   }, [currentUser, activeWorkspace, userProfile, projects, selectedVisualStyle]);
+
+  const handleCreateWorkspace = useCallback(async (workspaceName: string): Promise<UserWorkspace | null> => {
+    if (!currentUser || !workspaceName.trim()) {
+      setErrorMessage("Numele spațiului de lucru este obligatoriu.");
+      return null;
+    }
+    setIsLoading(true);
+    try {
+      const newWorkspaceRef = doc(collection(db, "workspaces"));
+      const newWorkspaceMemberRef = doc(collection(db, "workspace_members"));
+      
+      const workspaceData: Omit<UserWorkspace, 'created_at'> & { created_at: any } = {
+        id: newWorkspaceRef.id,
+        workspace_name: workspaceName,
+        owner_user_id: currentUser.uid,
+        user_email: currentUser.email || '',
+        created_at: serverTimestamp(),
+        member_uids: [currentUser.uid]
+      };
+      
+      const membershipData: UserWorkspaceMembership = {
+        id: newWorkspaceMemberRef.id,
+        workspaceId: newWorkspaceRef.id,
+        userId: currentUser.uid,
+        role: 'owner',
+        joinedAt: serverTimestamp() as Timestamp
+      };
+
+      const batch = writeBatch(db);
+      batch.set(newWorkspaceRef, workspaceData);
+      batch.set(newWorkspaceMemberRef, membershipData);
+
+      const categoriesCollectionRef = collection(db, "workspaces", newWorkspaceRef.id, "workshopCategories");
+      initialWorkshopCategoriesGlobal.forEach(cat => batch.set(doc(categoriesCollectionRef), { ...cat, createdAt: serverTimestamp() }));
+
+      const visualStylesCollectionRef = collection(db, "workspaces", newWorkspaceRef.id, "visualStyles");
+      initialVisualStylesGlobal.forEach(style => batch.set(doc(visualStylesCollectionRef), { ...style, createdAt: serverTimestamp() }));
+      
+      await batch.commit();
+
+      const createdWorkspace = { ...workspaceData, created_at: Timestamp.now() } as UserWorkspace;
+      setUserWorkspaces(prev => [...prev, createdWorkspace]);
+      setInfoMessage(`Spațiul de lucru "${workspaceName}" a fost creat cu succes!`);
+      return createdWorkspace;
+    } catch (error) {
+      console.error("Error creating workspace:", error);
+      setErrorMessage("Crearea spațiului de lucru a eșuat.");
+      return null;
+    } finally {
+      setIsLoading(false);
+    }
+  }, [currentUser, setUserWorkspaces]);
   
   const handleUpdateProject = useCallback(async (updatedProjectData: Partial<Project>) => {
     if (!currentProject || !activeWorkspace) { setErrorMessage("No project selected or workspace missing."); return; }
@@ -468,7 +524,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     errorMessage, infoMessage, recentlyDeletedProject, appSettings, aiRef,
     setActiveWorkspace, setSelectedVisualStyle, setCurrentProject, setActiveView,
     setIsGiftModeActive, setPersonalizationData, setIsLoading, setErrorMessage, setInfoMessage,
-    handleCreateProject, handleUpdateProject, handleDeleteProject, handleUndoDelete, handleSaveGlobalSettings, handleGenerateBlueprint, handleGenerateFinalAssets,
+    handleCreateProject, handleUpdateProject, handleDeleteProject, handleUndoDelete, handleSaveGlobalSettings, handleGenerateBlueprint, handleGenerateFinalAssets, handleCreateWorkspace,
     handleAddComponent, handleRemoveComponent, handleAddSuggestedComponents,
     handleMarketplaceDataChange, handlePublishToMarketplace, handleGenerateVideoScript
   }), [
@@ -476,7 +532,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       projects, isLoadingProjects, categories, tags, visualStyles, selectedVisualStyle,
       isLoadingTaxonomies, currentProject, activeView, isGiftModeActive, personalizationData,
       isLoading, errorMessage, infoMessage, recentlyDeletedProject, appSettings, aiRef,
-      handleCreateProject, handleUpdateProject, handleDeleteProject, handleUndoDelete, handleSaveGlobalSettings, handleGenerateBlueprint, handleGenerateFinalAssets,
+      handleCreateProject, handleUpdateProject, handleDeleteProject, handleUndoDelete, handleSaveGlobalSettings, handleGenerateBlueprint, handleGenerateFinalAssets, handleCreateWorkspace,
       handleAddComponent, handleRemoveComponent, handleAddSuggestedComponents,
       handleMarketplaceDataChange, handlePublishToMarketplace, handleGenerateVideoScript
   ]);
