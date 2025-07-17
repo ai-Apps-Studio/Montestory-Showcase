@@ -16,18 +16,24 @@ import { addPdfBrandingFooter } from './pdfUtils';
 import { AuthProvider, useAuth } from './AuthContext';
 import { AppProvider, useAppContext } from './src/contexts/AppContext';
 import { useUserProfile } from './src/hooks/useUserProfile';
+import { useWorkspaces } from './src/hooks/useWorkspaces';
 import Login from './Login';
 import SignUp from './SignUp';
 import { WorkshopEditorView } from './src/views/WorkshopEditorView';
 import { CreateProjectView } from './src/views/CreateProjectView';
 import { DashboardView } from './src/views/DashboardView';
+import { WorkspacesView } from './src/views/WorkspacesView';
+import { TaxonomiesManagerView } from './src/views/TaxonomiesManagerView';
+import { PricingPageView } from './src/views/PricingPageView';
+import { Modal } from './src/components/Modal';
+import { UpgradeReasonContext, UpgradeReason } from './src/contexts/UpgradeContext';
 import { db, app as firebaseApp } from './src/firebase'; // Functions are now in apiService
 import { GlobalSettingsView } from './src/views/GlobalSettingsView';
 import * as apiService from './apiService';
 import { parseJsonFromAiResponse } from './src/utils';
-import { AVAILABLE_COMPONENT_TYPES } from './src/constants';
+import { AVAILABLE_COMPONENT_TYPES, MAX_FREE_PROJECTS, MAX_FREE_AI_GENERATIONS_PER_MONTH, STRIPE_PUBLISHABLE_KEY, STRIPE_PREMIUM_PRICE_ID_PLACEHOLDER } from './src/constants';
 import { AVAILABLE_MODULES } from './src/modules';
-import type { UserProfile, Project, UserWorkspace, WorkshopCategory, WorkshopTag, VisualStyle, AppSettings, WorkshopKitConfig, WorkshopKitBlueprint, StorySparkConfig, StorySparkBlueprint, UltimatePartyPlannerConfig, UltimatePartyPlannerBlueprint, BoardGameConfig, BoardGameBlueprint, MarketingContentEngineConfig, MarketingContentEngineBlueprint, PersonalizationData, WorkshopModule, ComponentTypeDefinition, WorkshopComponent, UserWorkspaceMembership } from './src/types';
+import type { UserProfile, Project, UserWorkspace, WorkshopCategory, WorkshopTag, VisualStyle, AppSettings, WorkshopKitConfig, WorkshopKitBlueprint, StorySparkConfig, StorySparkBlueprint, UltimatePartyPlannerConfig, UltimatePartyPlannerBlueprint, BoardGameConfig, BoardGameBlueprint, MarketingContentEngineConfig, MarketingContentEngineBlueprint, PersonalizationData, WorkshopModule, ComponentTypeDefinition, WorkshopComponent, UserWorkspaceMembership, ActiveView } from './src/types';
 
 import {
   collection,
@@ -69,12 +75,6 @@ const initialVisualStylesGlobal: Omit<VisualStyle, 'id' | 'createdAt'>[] = [
   { name: 'Minimalist Scandinavian', prompt: 'Style: Clean, minimalist Scandinavian design. Lots of white space, simple geometric shapes, and a very limited, muted color palette (e.g., light grey, pale wood tones, a single accent color like dusty blue). Illustrations should be abstract or very stylized.', isDefault: true },
 ];
 
-const MAX_FREE_PROJECTS = 3;
-const MAX_FREE_AI_GENERATIONS_PER_MONTH = 10;
-
-const STRIPE_PUBLISHABLE_KEY = 'pk_live_UedMu6sSCe4NRmJrYsPW275L'; 
-const STRIPE_PREMIUM_PRICE_ID_PLACEHOLDER = 'price_YOUR_STRIPE_PREMIUM_PRICE_ID_HERE'; // User must replace this
-
 // Lazy Loaded Admin Panel
 const AdminPanelLazy = lazy(() => import('./AdminPanel'));
 // Lazy Loaded Client Edit Page
@@ -99,185 +99,16 @@ const LiteMemoryGameGeneratorLazy = lazy(() =>
 );
 
 
-export type ActiveView = 'dashboard' | 'createProject' | 'editProject' | 'globalSettings' | 'categories' | 'tags' | 'visualStyles' | 'adminPanel' | 'upgradeToPremium' | 'clientEditPage' | 'productPipeline' | 'login' | 'signup' | 'workspaces' | 'liteColoringPage' | 'liteMemoryGame' | 'pricing';
-
-type UpgradeReason = 'ai_limit' | 'project_limit' | 'premium_module' | null;
-const UpgradeReasonContext = createContext<UpgradeReason>(null);
-
-const WorkspacesView: React.FC<{
-    userWorkspaces: UserWorkspace[];
-    activeWorkspace: UserWorkspace | null;
-    isLoadingWorkspaces: boolean;
-    setActiveWorkspace: (ws: UserWorkspace) => void;
-    setShowCreateWorkspaceModal: (show: boolean) => void;
-}> = ({ userWorkspaces, activeWorkspace, isLoadingWorkspaces, setActiveWorkspace, setShowCreateWorkspaceModal }) => (
-    <div className="p-6">
-      <h2 className="text-3xl font-bold text-purple-700 mb-6">Your Workspaces</h2>
-       <button onClick={() => setShowCreateWorkspaceModal(true)} className="btn-primary mb-6 flex items-center gap-1.5">
-          <PlusCircle size={16}/> Create New Workspace
-      </button>
-      {isLoadingWorkspaces && <Loader2 className="animate-spin text-purple-500 mb-4" />}
-      <div className="space-y-4">
-        {userWorkspaces.map(ws => (
-          <div key={ws.id} 
-               className={`p-4 rounded-lg border cursor-pointer transition-all ${activeWorkspace?.id === ws.id ? 'bg-purple-100 border-purple-500 shadow-md' : 'bg-white border-stone-200 hover:border-purple-300'}`}
-               onClick={() => setActiveWorkspace(ws)}>
-            <h3 className={`font-semibold ${activeWorkspace?.id === ws.id ? 'text-purple-700' : 'text-stone-800'}`}>{ws.workspace_name}</h3>
-            <p className="text-xs text-stone-500">Owner: {ws.user_email || ws.owner_user_id.substring(0,10)}...</p>
-            {activeWorkspace?.id === ws.id && <CheckCircle size={18} className="text-purple-600 inline-block ml-2"/>}
-          </div>
-        ))}
-        {userWorkspaces.length === 0 && !isLoadingWorkspaces && <p>No workspaces found. Create one to get started!</p>}
-      </div>
-    </div>
-);
-
-const TaxonomiesManagerView: React.FC<{
-    title: string;
-    items: Array<{id: string; name: string; slug?: string; prompt?: string; isDefault?: boolean }>;
-    collectionName: "workshopCategories" | "workshopTags" | "visualStyles";
-    activeWorkspace: UserWorkspace | null;
-    setIsLoading: (loading: boolean) => void;
-    setErrorMessage: (message: string | null) => void;
-    setInfoMessage: (message: string | null) => void;
-}> = ({ title, items, collectionName, activeWorkspace, setIsLoading, setErrorMessage, setInfoMessage }) => {
-    
-    type T = {id: string; name: string; slug?: string; prompt?: string; isDefault?: boolean };
-    const [editingItem, setEditingItem] = useState<Partial<T> | null>(null);
-
-    const handleSave = async (itemToSave: Partial<T>) => {
-      if (!activeWorkspace) { setErrorMessage("Active workspace not set."); return; }
-      if (!itemToSave.name) { setErrorMessage("Name is required."); return; }
-      setIsLoading(true);
-      const collRef = collection(db, "workspaces", activeWorkspace.id, collectionName);
-      try {
-        if (itemToSave.id) {
-          const itemRef = doc(collRef, itemToSave.id);
-          await updateDoc(itemRef, { ...itemToSave, updatedAt: serverTimestamp() });
-        } else {
-          let dataToCreate: any = { ...itemToSave, createdAt: serverTimestamp() };
-          if (collectionName === 'workshopCategories' || collectionName === 'workshopTags') {
-            const baseSlug = itemToSave.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-            dataToCreate.slug = `${baseSlug}-${Date.now().toString().slice(-4)}`; 
-          }
-          await addDoc(collRef, dataToCreate);
-        }
-        setEditingItem(null);
-        setInfoMessage(`${title.slice(0,-1)} saved.`);
-      } catch (error) { console.error(`Error saving ${title.slice(0,-1)}:`, error); setErrorMessage(`Failed to save ${title.slice(0,-1)}.`);}
-      setIsLoading(false);
-    };
-
-    const handleDelete = async (itemId: string) => {
-      if (!activeWorkspace) { setErrorMessage("Active workspace not set."); return; }
-      if (!confirm(`Are you sure you want to delete this ${title.slice(0,-1)}?`)) return;
-      setIsLoading(true);
-      try {
-        await deleteDoc(doc(db, "workspaces", activeWorkspace.id, collectionName, itemId));
-        setInfoMessage(`${title.slice(0,-1)} deleted.`);
-      } catch (error) { console.error(`Error deleting ${title.slice(0,-1)}:`, error); setErrorMessage(`Failed to delete ${title.slice(0,-1)}.`);}
-      setIsLoading(false);
-    };
-    
-    return (
-      <div className="p-6">
-        <h2 className="text-3xl font-bold text-purple-700 mb-6">{title}</h2>
-        <button onClick={() => setEditingItem({ name: '' })} className="btn-primary mb-6 flex items-center gap-1.5"><PlusCircle size={16}/> Add New {title.slice(0,-1)}</button>
-        {editingItem && (
-          <Modal title={`${editingItem.id ? 'Edit' : 'Add New'} ${title.slice(0,-1)}`} onClose={() => setEditingItem(null)}>
-            <div className="space-y-4">
-              <div><label className="form-label">Name *</label><input type="text" value={editingItem.name || ''} onChange={e => setEditingItem({...editingItem, name: e.target.value})} className="form-input mt-1" required/></div>
-              {collectionName === 'visualStyles' && (
-                  <div><label className="form-label">AI Prompt *</label><textarea value={(editingItem as Partial<VisualStyle>).prompt || ''} onChange={e => setEditingItem({...editingItem, prompt: e.target.value})} rows={4} className="form-input mt-1" required/></div>
-              )}
-               <div className="flex items-center">
-                  <input type="checkbox" id="isDefault" checked={!!editingItem.isDefault} onChange={e => setEditingItem({...editingItem, isDefault: e.target.checked})} className="form-checkbox" />
-                  <label htmlFor="isDefault" className="ml-2 text-sm text-stone-700">Set as Default</label>
-              </div>
-              <div className="flex justify-end space-x-2"><button onClick={() => setEditingItem(null)} className="btn-secondary-outline">Cancel</button><button onClick={() => handleSave(editingItem)} className="btn-primary">Save</button></div>
-            </div>
-          </Modal>
-        )}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {items.map(item => (
-            <div key={item.id} className="bg-white p-4 rounded-lg shadow border border-purple-100">
-              <h3 className="text-lg font-semibold text-purple-600">{item.name} {item.isDefault && <Star size={14} className="inline text-yellow-500 ml-1"/>}</h3>
-              {item.slug && <p className="text-xs text-stone-500">Slug: {item.slug}</p>}
-              {item.prompt && <p className="text-xs text-stone-500 truncate" title={item.prompt}>Prompt: {item.prompt.substring(0,50)}...</p>}
-              <div className="mt-3 flex space-x-2">
-                <button onClick={() => setEditingItem(item)} className="btn-secondary-sm flex items-center gap-1"><Edit3 size={12}/> Edit</button>
-                <button onClick={() => handleDelete(item.id)} className="btn-danger-sm flex items-center gap-1"><Trash2 size={12}/> Delete</button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-};
-
-const PricingPageView: React.FC<{
-  setActiveView: (view: ActiveView) => void;
-}> = ({ setActiveView }) => (
-    <div className="p-6 max-w-4xl mx-auto text-center">
-      <h2 className="text-4xl font-bold text-purple-700 mb-4">Choose Your Plan</h2>
-      <p className="text-stone-600 mb-10 max-w-2xl mx-auto">Select the plan that best fits your creative needs. Unlock more features and power with Premium.</p>
-      
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        {/* Free Plan */}
-        <div className="border-2 border-stone-300 rounded-lg p-8">
-          <h3 className="text-2xl font-bold text-stone-800">Free</h3>
-          <p className="text-4xl font-extrabold my-4">$0 <span className="text-base font-normal text-stone-500">/ month</span></p>
-          <ul className="text-left space-y-3 text-stone-600 mb-8">
-            <li className="flex items-center gap-3"><CheckCircle className="text-green-500" size={20}/> {MAX_FREE_PROJECTS} Projects</li>
-            <li className="flex items-center gap-3"><CheckCircle className="text-green-500" size={20}/> {MAX_FREE_AI_GENERATIONS_PER_MONTH} AI Generations/month</li>
-            <li className="flex items-center gap-3"><CheckCircle className="text-green-500" size={20}/> Access to Standard Modules</li>
-            <li className="flex items-center gap-3"><XCircle className="text-red-400" size={20}/> Access to Premium Modules</li>
-            <li className="flex items-center gap-3"><XCircle className="text-red-400" size={20}/> Priority Support</li>
-          </ul>
-          <button className="w-full btn-secondary-outline" disabled>Your Current Plan</button>
-        </div>
-
-        {/* Premium Plan */}
-        <div className="border-2 border-purple-500 rounded-lg p-8 relative shadow-lg">
-          <div className="absolute top-0 -translate-y-1/2 left-1/2 -translate-x-1/2 bg-purple-500 text-white px-4 py-1 text-sm font-semibold rounded-full">
-            MOST POPULAR
-          </div>
-          <h3 className="text-2xl font-bold text-purple-700">Premium</h3>
-          <p className="text-4xl font-extrabold my-4">$15 <span className="text-base font-normal text-stone-500">/ month</span></p>
-          <ul className="text-left space-y-3 text-stone-600 mb-8">
-            <li className="flex items-center gap-3"><CheckCircle className="text-green-500" size={20}/> Unlimited Projects</li>
-            <li className="flex items-center gap-3"><CheckCircle className="text-green-500" size={20}/> Unlimited AI Generations</li>
-            <li className="flex items-center gap-3"><CheckCircle className="text-green-500" size={20}/> Access to All Modules</li>
-            <li className="flex items-center gap-3"><CheckCircle className="text-green-500" size={20}/> Commercial License</li>
-            <li className="flex items-center gap-3"><CheckCircle className="text-green-500" size={20}/> Priority Support</li>
-          </ul>
-           <button 
-                onClick={() => setActiveView('upgradeToPremium')}
-                className="w-full btn-primary text-lg py-3 flex items-center justify-center gap-2"
-            >
-                <Sparkles size={20}/>
-                Upgrade Now
-            </button>
-             <p className="text-xs text-stone-500 mt-2">You will be redirected to our secure payment provider.</p>
-        </div>
-      </div>
-    </div>
-);
-
-
 const AIPlayLearnStudioApp: React.FC = () => {
   const { currentUser, loading: authLoading, logout } = useAuth();
 
   // Most state is now in AppContext, we only need a few local states here.
-  const [isLoadingWorkspaces, setIsLoadingWorkspaces] = useState(true); // Specific for workspace loading
   const [showAddComponentModal, setShowAddComponentModal] = useState(false);
   const [newComponentName, setNewComponentName] = useState('');
   const [newComponentType, setNewComponentType] = useState<string>(AVAILABLE_COMPONENT_TYPES[0]?.id || '');
   const [componentToConfigure, setComponentToConfigure] = useState<Omit<WorkshopComponent, 'id'> | null>(null);
   const [currentConfigForModal, setCurrentConfigForModal] = useState<Record<string, any>>({});
-  const [showComponentConfigModal, setShowComponentConfigModal] = useState(false);
   const [activeClientAccessKey, setActiveClientAccessKey] = useState<string | null>(null); 
-  const [userWorkspaces, setUserWorkspaces] = useState<UserWorkspace[]>([]);
   const [upgradeReason, setUpgradeReason] = useState<UpgradeReason>(null);
   const [showCreateWorkspaceModal, setShowCreateWorkspaceModal] = useState(false);
   const [newWorkspaceName, setNewWorkspaceName] = useState('');
@@ -287,60 +118,17 @@ const AIPlayLearnStudioApp: React.FC = () => {
   
   // Using the central context
   const {
-    userProfile, isLoadingProfile, activeWorkspace, setActiveWorkspace, isLoadingWorkspaces: isLoadingWorkspacesFromCtx,
+    userProfile, isLoadingProfile, activeWorkspace, setActiveWorkspace, isLoadingWorkspaces,
     projects, isLoadingProjects, categories, tags, visualStyles, selectedVisualStyle, setSelectedVisualStyle, appSettings,
     isLoadingTaxonomies, currentProject, setCurrentProject, activeView, setActiveView, isGiftModeActive,
     setIsGiftModeActive, personalizationData, setPersonalizationData, isLoading, setIsLoading,
-    errorMessage, setErrorMessage, infoMessage, setInfoMessage
+    errorMessage, setErrorMessage, infoMessage, setInfoMessage, showComponentConfigModal, setShowComponentConfigModal
   } = useAppContext();
 
+  // Using the new custom hook to manage workspace data
+  const { userWorkspaces, setUserWorkspaces } = useWorkspaces(currentUser);
+
   const stripePromise = useRef<Promise<Stripe | null> | null>(null);
-
-  useEffect(() => {
-    if (currentUser) {
-      // Fetch user's workspaces based on workspace_members collection
-      setIsLoadingWorkspaces(true);
-      const membershipsQuery = query(collection(db, "workspace_members"), where("userId", "==", currentUser.uid));
-      const unsubscribeMemberships = onSnapshot(membershipsQuery, async (membershipSnapshot) => {
-        const workspaceIds = membershipSnapshot.docs.map(doc => (doc.data() as UserWorkspaceMembership).workspaceId);
-        if (workspaceIds.length > 0) {
-          const fetchedWorkspaces: UserWorkspace[] = [];
-          for (const wsId of workspaceIds) {
-            const workspaceDocRef = doc(db, "workspaces", wsId);
-            const workspaceDocSnap = await getDoc(workspaceDocRef);
-            if (workspaceDocSnap.exists()) {
-              fetchedWorkspaces.push({ id: workspaceDocSnap.id, ...workspaceDocSnap.data() } as UserWorkspace);
-            }
-          }
-          setUserWorkspaces(fetchedWorkspaces);
-          if (fetchedWorkspaces.length > 0 && !activeWorkspace) {
-            setActiveWorkspace(fetchedWorkspaces[0]);
-          } else if (fetchedWorkspaces.length > 0 && activeWorkspace && !fetchedWorkspaces.find(ws => ws.id === activeWorkspace.id)) {
-            // If current active workspace is no longer in the list, default to first
-            setActiveWorkspace(fetchedWorkspaces[0]);
-          }
-        } else {
-          setUserWorkspaces([]);
-          setActiveWorkspace(null); // No workspaces means no active one
-          console.warn("User has no workspace memberships.");
-        }
-        setIsLoadingWorkspaces(false);
-      }, (error) => {
-          console.error("Error fetching user workspace memberships: ", error);
-          setErrorMessage("Could not load your workspace memberships.");
-          setIsLoadingWorkspaces(false);
-      });
-
-      if(activeView === 'login' || activeView === 'signup') setActiveView('dashboard');
-
-      return () => { unsubscribeMemberships(); };
-    } else if (!authLoading) { 
-      setActiveView('login');
-      setActiveWorkspace(null);
-      setUserWorkspaces([]);
-      setIsLoadingWorkspaces(false);
-    }
-  }, [currentUser, authLoading]);
 
   useEffect(() => {
     if (!stripePromise.current && STRIPE_PUBLISHABLE_KEY) {
@@ -544,7 +332,7 @@ const AIPlayLearnStudioApp: React.FC = () => {
 
 
   const renderActiveView = () => {
-    if (authLoading || isLoadingWorkspacesFromCtx || isLoadingTaxonomies || isLoadingProfile) return <div className="flex items-center justify-center h-screen"><Loader2 size={48} className="animate-spin text-purple-600" /> <p className="ml-3 text-lg text-purple-700">{authLoading ? 'Authenticating...' : 'Loading Studio Data...'}</p></div>;
+    if (authLoading || isLoadingWorkspaces || isLoadingTaxonomies || isLoadingProfile) return <div className="flex items-center justify-center h-screen"><Loader2 size={48} className="animate-spin text-purple-600" /> <p className="ml-3 text-lg text-purple-700">{authLoading ? 'Authenticating...' : 'Loading Studio Data...'}</p></div>;
     if (!currentUser && activeView !== 'login' && activeView !== 'signup' && activeView !== 'clientEditPage') {
         setActiveView('login');
         return <Login setActiveView={setActiveView} setAppInfoMessage={setInfoMessage} />;
@@ -571,12 +359,12 @@ const AIPlayLearnStudioApp: React.FC = () => {
       case 'categories': return <TaxonomiesManagerView title="Categories" items={categories} collectionName="workshopCategories" {...{activeWorkspace, setIsLoading, setErrorMessage, setInfoMessage}} />;
       case 'tags': return <TaxonomiesManagerView title="Tags" items={tags} collectionName="workshopTags" {...{activeWorkspace, setIsLoading, setErrorMessage, setInfoMessage}} />;
       case 'visualStyles': return <TaxonomiesManagerView title="Visual Styles" items={visualStyles} collectionName="visualStyles" {...{activeWorkspace, setIsLoading, setErrorMessage, setInfoMessage}} />;
-      case 'upgradeToPremium': return <UpgradeReasonContext.Provider value={upgradeReason}><RenderUpgradeToPremiumView /></UpgradeReasonContext.Provider>;
-      case 'adminPanel': return <Suspense fallback={<Loader2 className="animate-spin" />}><AdminPanelLazy /></Suspense>;
-      case 'productPipeline': return <Suspense fallback={<Loader2 className="animate-spin" />}><ProductPipelineEngineLazy onProductCreationInitiated={(id,name)=>{ setActiveView('adminPanel'); setInfoMessage(`New product '${name}' (ID: ${id}) pipeline started.`) }} aiRef={aiRef} allProjects={projects} /></Suspense>;
+      case 'upgradeToPremium': return <UpgradeReasonContext.Provider value={upgradeReason}><RenderUpgradeToPremiumView stripePromise={stripePromise} /></UpgradeReasonContext.Provider>;
+      case 'adminPanel': return <Suspense fallback={<div className="flex items-center justify-center h-full"><Loader2 className="animate-spin" /></div>}><AdminPanelLazy /></Suspense>;
+      case 'productPipeline': return <Suspense fallback={<div className="flex items-center justify-center h-full"><Loader2 className="animate-spin" /></div>}><ProductPipelineEngineLazy onProductCreationInitiated={(id,name)=>{ setActiveView('adminPanel'); setInfoMessage(`New product '${name}' (ID: ${id}) pipeline started.`) }} allProjects={projects} /></Suspense>;
       case 'workspaces': return <WorkspacesView {...{userWorkspaces, activeWorkspace, isLoadingWorkspaces, setActiveWorkspace, setShowCreateWorkspaceModal}} />;
       case 'liteColoringPage': return <Suspense fallback={<Loader2 className="animate-spin" />}>
-                                          <LiteColoringPageGeneratorLazy 
+                                          <LiteColoringPageGeneratorLazy
                                             aiRef={aiRef} 
                                             userProfile={userProfile} 
                                             infoMessage={infoMessage}
@@ -706,7 +494,7 @@ const AIPlayLearnStudioApp: React.FC = () => {
   if (activeView === 'clientEditPage' && activeClientAccessKey) {
      return <Suspense fallback={<div className="flex items-center justify-center h-screen"><Loader2 size={48} className="animate-spin text-purple-600" /></div>}><ClientEditPageLazy accessKey={activeClientAccessKey} /></Suspense>;
   }
-  if ((activeView === 'login' || activeView === 'signup') && !authLoading && !currentUser) {
+  if ((activeView === 'login' || activeView === 'signup') && !authLoading && !currentUser) { // If not logged in, only show login/signup
     return renderActiveView(); 
   }
   if (authLoading || isLoadingWorkspacesFromCtx || isLoadingTaxonomies || isLoadingProfile) { 
@@ -719,7 +507,7 @@ const AIPlayLearnStudioApp: React.FC = () => {
   if (currentUser && !activeWorkspace && userWorkspaces.length > 0 && !isLoadingWorkspaces) { 
       setActiveWorkspace(userWorkspaces[0]); 
       return <div className="flex items-center justify-center h-screen"><Loader2 size={48} className="animate-spin text-purple-600" /><p className="ml-3 text-lg text-purple-700">Initializing Workspace...</p></div>;
-  }
+  } 
   if (currentUser && userWorkspaces.length === 0 && !isLoadingWorkspaces && activeView !== 'workspaces' && !showCreateWorkspaceModal) {
     return (
         <div className="flex flex-col items-center justify-center h-screen p-4">
@@ -940,22 +728,6 @@ const AIPlayLearnStudioApp: React.FC = () => {
             </div>
           </Modal>
         )}
-    </div>
-  );
-};
-
-interface ModalProps { title: string; children: ReactNode; onClose: () => void; size?: 'sm' | 'md' | 'lg' | 'xl'; }
-const Modal: React.FC<ModalProps> = ({ title, children, onClose, size = 'md' }) => {
-  const sizeClasses = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg', xl: 'max-w-xl' };
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 backdrop-blur-sm p-4" aria-modal="true" role="dialog">
-      <div className={`bg-white rounded-xl shadow-2xl w-full ${sizeClasses[size]} border border-purple-300`}>
-        <div className="flex justify-between items-center p-4 border-b border-purple-200">
-          <h3 className="text-xl font-semibold text-purple-700">{title}</h3>
-          <button onClick={onClose} className="text-stone-400 hover:text-stone-600 transition-colors"><X size={24}/></button>
-        </div>
-        <div className="p-5">{children}</div>
-      </div>
     </div>
   );
 };

@@ -258,3 +258,5 @@ export interface ComponentTypeDefinition {
     onConfigChange: (field: string, value: any) => void
   ) => ReactNode;
 }
+
+export type ActiveView = 'dashboard' | 'createProject' | 'editProject' | 'globalSettings' | 'categories' | 'tags' | 'visualStyles' | 'adminPanel' | 'upgradeToPremium' | 'clientEditPage' | 'productPipeline' | 'login' | 'signup' | 'workspaces' | 'liteColoringPage' | 'liteMemoryGame' | 'pricing';

@@ -5,6 +5,14 @@
 import React from 'react';
 import type { ComponentTypeDefinition } from './types';
 
+// --- Application-wide Constants ---
+
+export const MAX_FREE_PROJECTS = 3;
+export const MAX_FREE_AI_GENERATIONS_PER_MONTH = 10;
+
+export const STRIPE_PUBLISHABLE_KEY = 'pk_live_UedMu6sSCe4NRmJrYsPW275L';
+export const STRIPE_PREMIUM_PRICE_ID_PLACEHOLDER = 'price_YOUR_STRIPE_PREMIUM_PRICE_ID_HERE'; // User must replace this
+
 export const AVAILABLE_COMPONENT_TYPES: ComponentTypeDefinition[] = [
   {
     id: 'coloringPage',
