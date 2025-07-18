@@ -4,42 +4,52 @@
  */
 
 import { useState, useEffect } from 'react';
-import { collection, query, onSnapshot, orderBy, where } from 'firebase/firestore';
+import {
+  collection,
+  query,
+  where,
+  onSnapshot,
+  orderBy,
+  doc,
+  updateDoc,
+} from 'firebase/firestore';
 import { db } from '../firebase';
-import type { Project, UserWorkspace } from '../types';
+import { Project, UserWorkspace } from '../types';
 
-export const useProjects = (activeWorkspace: UserWorkspace | null) => {
+/**
+ * Custom hook to manage fetching and deleting projects for a given workspace.
+ * @param activeWorkspace The currently active user workspace.
+ * @returns An object containing projects, loading state, and a delete function.
+ */
+export function useProjects(activeWorkspace: UserWorkspace | null) {
   const [projects, setProjects] = useState<Project[]>([]);
-  const [isLoadingProjects, setIsLoadingProjects] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     if (!activeWorkspace) {
       setProjects([]);
-      setIsLoadingProjects(false);
+      setIsLoading(false);
       return;
     }
 
-    setIsLoadingProjects(true);
+    setIsLoading(true);
     const projectsRef = collection(db, "workspaces", activeWorkspace.id, "projects");
-    
-    // This query fetches all projects that are not archived.
     const q = query(projectsRef, where("status", "!=", "archived"), orderBy("status"), orderBy("updatedDate", "desc"));
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const fetchedProjects = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-      })) as Project[];
-      
+      const fetchedProjects = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Project[];
       setProjects(fetchedProjects);
-      setIsLoadingProjects(false);
-    }, (error) => {
-      console.error("Error fetching projects:", error);
-      setIsLoadingProjects(false);
+      setIsLoading(false);
     });
 
     return () => unsubscribe();
   }, [activeWorkspace]);
 
-  return { projects, isLoadingProjects, setProjects };
-};
+  const deleteProject = async (projectId: string) => {
+    if (!activeWorkspace) throw new Error("No active workspace to delete project from.");
+    const projectRef = doc(db, "workspaces", activeWorkspace.id, "projects", projectId);
+    await updateDoc(projectRef, { status: 'archived' });
+  };
+
+  return { projects, isLoading, deleteProject };
+}

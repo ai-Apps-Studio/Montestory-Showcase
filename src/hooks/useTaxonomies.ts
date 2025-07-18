@@ -2,50 +2,65 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import { useState, useEffect } from 'react';
-import { collection, query, onSnapshot, orderBy } from 'firebase/firestore';
-import { db } from '../firebase';
-import type { UserWorkspace, WorkshopCategory, WorkshopTag, VisualStyle } from '../types';
 
-export const useTaxonomies = (activeWorkspace: UserWorkspace | null) => {
-  const [categories, setCategories] = useState<WorkshopCategory[]>([]);
-  const [tags, setTags] = useState<WorkshopTag[]>([]);
-  const [visualStyles, setVisualStyles] = useState<VisualStyle[]>([]);
-  const [selectedVisualStyle, setSelectedVisualStyle] = useState<VisualStyle | null>(null);
+import { useState, useEffect } from 'react';
+import {
+  collection,
+  query,
+  onSnapshot,
+  orderBy,
+} from 'firebase/firestore';
+import { db } from '../firebase';
+import { Category, Tag, VisualStyle, UserWorkspace } from '../types';
+import { initialWorkshopCategoriesGlobal, initialVisualStylesGlobal } from './useGlobalAppSettings';
+
+/**
+ * Custom hook to manage fetching taxonomies (categories, tags, visual styles) for a workspace.
+ * @param activeWorkspace The currently active user workspace.
+ * @returns An object containing categories, tags, visual styles, and loading state.
+ */
+export function useTaxonomies(activeWorkspace: UserWorkspace | null) {
+  const [categories, setCategories] = useState<Category[]>(initialWorkshopCategoriesGlobal);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [visualStyles, setVisualStyles] = useState<VisualStyle[]>(initialVisualStylesGlobal);
+  const [selectedVisualStyle, setSelectedVisualStyle] = useState<VisualStyle>(initialVisualStylesGlobal[0]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     if (!activeWorkspace) {
-      setCategories([]);
+      // Reset to global defaults if no workspace is active
+      setCategories(initialWorkshopCategoriesGlobal);
       setTags([]);
-      setVisualStyles([]);
-      setSelectedVisualStyle(null);
+      setVisualStyles(initialVisualStylesGlobal);
+      setSelectedVisualStyle(initialVisualStylesGlobal[0]);
       setIsLoading(false);
       return;
     }
 
     setIsLoading(true);
-    const categoriesRef = collection(db, "workspaces", activeWorkspace.id, "workshopCategories");
-    const unsubscribeCategories = onSnapshot(query(categoriesRef, orderBy("name")), (snapshot) => {
-        setCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as WorkshopCategory)));
-    }, (error) => console.error("Error fetching categories:", error));
 
-    const tagsRef = collection(db, "workspaces", activeWorkspace.id, "workshopTags");
-    const unsubscribeTags = onSnapshot(query(tagsRef, orderBy("name")), (snapshot) => {
-        setTags(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as WorkshopTag)));
-    }, (error) => console.error("Error fetching tags:", error));
+    const taxonomies = [
+      { name: 'categories', setter: setCategories, initial: initialWorkshopCategoriesGlobal },
+      { name: 'tags', setter: setTags, initial: [] },
+      { name: 'visual_styles', setter: setVisualStyles, initial: initialVisualStylesGlobal },
+    ];
 
-    const visualStylesRef = collection(db, "workspaces", activeWorkspace.id, "visualStyles");
-    const unsubscribeVisualStyles = onSnapshot(query(visualStylesRef, orderBy("name")), (snapshot) => {
-        const styles = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as VisualStyle));
-        setVisualStyles(styles);
-        const defaultStyle = styles.find(s => s.isDefault) || styles[0] || null;
-        setSelectedVisualStyle(defaultStyle);
-        setIsLoading(false); 
-    }, (error) => { console.error("Error fetching visual styles:", error); setIsLoading(false); });
-    
-    return () => { unsubscribeCategories(); unsubscribeTags(); unsubscribeVisualStyles(); };
+    const unsubscribes = taxonomies.map(({ name, setter, initial }) => {
+      const q = query(collection(db, 'workspaces', activeWorkspace.id, name), orderBy('name', 'asc'));
+      return onSnapshot(q, (snapshot) => {
+        const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any));
+        setter(items.length > 0 ? items : initial);
+      }, (error) => {
+        console.error(`Error fetching ${name}:`, error);
+        setter(initial); // Revert to initial on error
+      });
+    });
+
+    setIsLoading(false); // Set loading to false after setting up listeners
+
+    // Cleanup all listeners on unmount or when workspace changes
+    return () => unsubscribes.forEach(unsub => unsub());
   }, [activeWorkspace]);
 
   return { categories, tags, visualStyles, selectedVisualStyle, setSelectedVisualStyle, isLoading };
-};
+}

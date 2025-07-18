@@ -4,57 +4,66 @@
  */
 
 import { useState, useEffect } from 'react';
-import { collection, query, where, onSnapshot, doc, getDoc } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
 import { db } from '../firebase';
-import type { User } from 'firebase/auth';
-import type { UserWorkspace, UserWorkspaceMembership } from '../types';
-import { useAppContext } from '../contexts/AppContext';
+import { UserProfile, UserWorkspace } from '../types';
 
-export const useWorkspaces = (currentUser: User | null) => {
-  const { activeWorkspace, setActiveWorkspace, setErrorMessage } = useAppContext();
-  const [userWorkspaces, setUserWorkspaces] = useState<UserWorkspace[]>([]);
-  const [isLoadingWorkspaces, setIsLoadingWorkspaces] = useState(true);
+/**
+ * Custom hook to manage fetching and setting user workspaces.
+ * It listens to real-time updates from Firestore.
+ * @param userProfile The profile of the currently authenticated user.
+ * @returns An object containing workspaces, the active workspace, setters, and loading state.
+ */
+export function useWorkspaces(userProfile: UserProfile | null) {
+  const [workspaces, setWorkspaces] = useState<UserWorkspace[]>([]);
+  const [activeWorkspace, setActiveWorkspace] = useState<UserWorkspace | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (currentUser) {
-      setIsLoadingWorkspaces(true);
-      const membershipsQuery = query(collection(db, "workspace_members"), where("userId", "==", currentUser.uid));
-      const unsubscribe = onSnapshot(membershipsQuery, async (membershipSnapshot) => {
-        const workspaceIds = membershipSnapshot.docs.map(doc => (doc.data() as UserWorkspaceMembership).workspaceId);
-        
-        if (workspaceIds.length > 0) {
-          const fetchedWorkspaces: UserWorkspace[] = [];
-          for (const wsId of workspaceIds) {
-            try {
-              const workspaceDocRef = doc(db, "workspaces", wsId);
-              const workspaceDocSnap = await getDoc(workspaceDocRef);
-              if (workspaceDocSnap.exists()) {
-                fetchedWorkspaces.push({ id: workspaceDocSnap.id, ...workspaceDocSnap.data() } as UserWorkspace);
-              }
-            } catch (error) {
-              console.error(`Error fetching workspace ${wsId}:`, error);
-            }
-          }
-          setUserWorkspaces(fetchedWorkspaces);
-          if (fetchedWorkspaces.length > 0 && !activeWorkspace) {
-            setActiveWorkspace(fetchedWorkspaces[0]);
-          } else if (fetchedWorkspaces.length > 0 && activeWorkspace && !fetchedWorkspaces.find(ws => ws.id === activeWorkspace.id)) {
-            setActiveWorkspace(fetchedWorkspaces[0]);
-          }
-        } else {
-          setUserWorkspaces([]);
-          setActiveWorkspace(null);
-        }
-        setIsLoadingWorkspaces(false);
-      }, (error) => {
-          console.error("Error fetching user workspace memberships: ", error);
-          setErrorMessage("Could not load your workspace memberships.");
-          setIsLoadingWorkspaces(false);
-      });
-
-      return () => unsubscribe();
+    // If there is no user, clear workspaces and stop loading.
+    if (!userProfile?.uid) {
+      setWorkspaces([]);
+      setActiveWorkspace(null);
+      setIsLoading(false);
+      return;
     }
-  }, [currentUser, activeWorkspace, setActiveWorkspace, setErrorMessage]);
 
-  return { userWorkspaces, isLoadingWorkspaces, setUserWorkspaces };
-};
+    setIsLoading(true);
+    const workspacesRef = collection(db, 'workspaces');
+    const q = query(
+      workspacesRef,
+      where('member_uids', 'array-contains', userProfile.uid),
+      orderBy('created_at', 'asc')
+    );
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const fetchedWorkspaces = snapshot.docs.map(doc => doc.data() as UserWorkspace);
+      setWorkspaces(fetchedWorkspaces);
+
+      // Set the first workspace as active if no active one is set or if the current one was deleted.
+      setActiveWorkspace(currentActive => {
+        const currentActiveExists = fetchedWorkspaces.some(ws => ws.id === currentActive?.id);
+        if (currentActive && currentActiveExists) {
+          return currentActive;
+        }
+        return fetchedWorkspaces[0] || null;
+      });
+      
+      setIsLoading(false);
+    }, (error) => {
+      console.error("Error fetching workspaces:", error);
+      setIsLoading(false);
+    });
+
+    // Clean up the listener when the component unmounts or the user changes.
+    return () => unsubscribe();
+  }, [userProfile?.uid]); // Only re-run the effect if the user ID changes.
+
+  return {
+    workspaces,
+    activeWorkspace,
+    setUserWorkspaces: setWorkspaces,
+    setActiveWorkspace,
+    isLoading,
+  };
+}
