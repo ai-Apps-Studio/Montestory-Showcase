@@ -22,7 +22,7 @@ import { Login } from './src/components/Login';
 import { SignUp } from './src/components/SignUp';
 import { InfoBar } from './src/components/InfoBar';
 import { ErrorBar } from './src/components/ErrorBar';
-import { Project, ActiveView } from './src/types';
+import { Project, ActiveView, Template } from './src/types';
 import { Loader2 } from 'lucide-react';
 
 function AIPlayLearnStudioApp() {
@@ -30,6 +30,7 @@ function AIPlayLearnStudioApp() {
     currentProject,
     setCurrentProject,
     currentTemplate,
+    setCurrentTemplate,
     activeView,
     setActiveView,
     infoMessage,

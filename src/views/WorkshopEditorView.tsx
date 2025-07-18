@@ -4,16 +4,16 @@
  */
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import ReactQuill from 'react-quill';
-import 'react-quill/dist/quill.snow.css';
-import { Project, WorkshopComponent, AVAILABLE_COMPONENT_TYPES, UserWorkspace, QuizQuestion, QuizContent, QuizOption } from '../types';
+import { Project, WorkshopComponent, AVAILABLE_COMPONENT_TYPES, UserWorkspace, QuizContent } from '../types';
 import { useAppContext } from '../contexts/AppContext';
-import { ChevronLeft, GripVertical, Plus, Trash2, Image as ImageIcon, UploadCloud, CheckSquare, X, AlertTriangle, Eye, Copy, Download, Search, Send } from 'lucide-react';
+import { ChevronLeft, GripVertical, Plus, Trash2, Image as ImageIcon, UploadCloud, Eye, Copy, Download, Send } from 'lucide-react';
 import { useStorage } from '../hooks/useStorage';
 import { ImageGalleryModal } from '../components/ImageGalleryModal';
-import { Modal } from '../components/Modal';
 import { PublishTemplateModal } from '../components/PublishTemplateModal';
 import { DragDropContext, Droppable, Draggable, DropResult } from 'react-beautiful-dnd';
+import { TextSectionEditor } from '../components/editors/TextSectionEditor';
+import { ImageComponentEditor } from '../components/editors/ImageComponentEditor';
+import { QuizEditor } from '../components/editors/QuizEditor';
 
 interface WorkshopEditorViewProps {
   project: Project;
@@ -29,14 +29,7 @@ export const WorkshopEditorView: React.FC<WorkshopEditorViewProps> = ({ project 
   const [editingImageComponentId, setEditingImageComponentId] = useState<string | null>(null);
   const [recentlyDeletedComponent, setRecentlyDeletedComponent] = useState<{ component: WorkshopComponent; index: number; timeoutId: NodeJS.Timeout } | null>(null);
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
-  const [findReplaceState, setFindReplaceState] = useState<{
-    componentId: string;
-    findTerm: string;
-    replaceTerm: string;
-    matches: number[];
-    currentIndex: number;
-  } | null>(null);
-  const quillRefs = useRef<{ [key: string]: ReactQuill | null }>({});  const { uploadFile, progress, url: newImageUrl, isLoading: isUploading, error: uploadError } = useStorage();
+  const { uploadFile, progress, url: newImageUrl, isLoading: isUploading, error: uploadError } = useStorage();
 
   // Sincronizează starea locală când prop-ul `project` se schimbă
   useEffect(() => {
@@ -51,27 +44,6 @@ export const WorkshopEditorView: React.FC<WorkshopEditorViewProps> = ({ project 
   useEffect(() => {
     return () => recentlyDeletedComponent && clearTimeout(recentlyDeletedComponent.timeoutId);
   }, [recentlyDeletedComponent]);
-
-  const quizValidationErrors = useMemo(() => {
-    const errors: { [questionId: string]: string[] } = {};
-    editableProject.components?.forEach(component => {
-      if (component.type === 'Quiz' && typeof component.content === 'object' && component.content && 'questions' in component.content) {
-        component.content.questions.forEach(question => {
-          const questionErrors: string[] = [];
-          if (question.options.length < 2) {
-            questionErrors.push('At least 2 options are required.');
-          }
-          if (question.correctOptionId === null) {
-            questionErrors.push('A correct answer must be selected.');
-          }
-          if (questionErrors.length > 0) {
-            errors[question.id] = questionErrors;
-          }
-        });
-      }
-    });
-    return errors;
-  }, [editableProject.components]);
 
   const handleUploadClick = () => {
     fileInputRef.current?.click();
@@ -107,87 +79,6 @@ export const WorkshopEditorView: React.FC<WorkshopEditorViewProps> = ({ project 
     setSaveStatus('saving');
   };
 
-  const handleFindTermChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!findReplaceState) return;
-    const findTerm = e.target.value;
-    setFindReplaceState(prev => ({ ...prev!, findTerm }));
-
-    const quill = quillRefs.current[findReplaceState.componentId]?.getEditor();
-    if (!quill) return;
-
-    quill.formatText(0, quill.getLength(), 'background', false); // Clear previous highlights
-
-    if (!findTerm) {
-      setFindReplaceState(prev => ({ ...prev!, matches: [], currentIndex: -1 }));
-      return;
-    }
-
-    const text = quill.getText();
-    const matches = [];
-    const regex = new RegExp(findTerm, 'gi');
-    let match;
-    while ((match = regex.exec(text)) !== null) {
-      matches.push(match.index);
-    }
-    
-    matches.forEach(index => {
-      quill.formatText(index, findTerm.length, 'background', 'rgba(250, 204, 21, 0.5)'); // Highlight all matches
-    });
-
-    setFindReplaceState(prev => ({ ...prev!, matches, currentIndex: matches.length > 0 ? 0 : -1 }));
-    if (matches.length > 0) {
-      quill.setSelection(matches[0], findTerm.length);
-      quill.focus();
-    }
-  };
-
-  const handleReplace = () => {
-    if (!findReplaceState || findReplaceState.currentIndex === -1) return;
-    const { componentId, findTerm, replaceTerm, matches, currentIndex } = findReplaceState;
-    const quill = quillRefs.current[componentId]?.getEditor();
-    if (!quill) return;
-
-    const matchIndex = matches[currentIndex];
-    quill.deleteText(matchIndex, findTerm.length);
-    quill.insertText(matchIndex, replaceTerm);
-    
-    // Manually trigger a change event to update the main state and autosave
-    handleComponentContentChange(componentId, quill.root.innerHTML);
-
-    // Re-run find to update matches on the new content
-    // This is a simplified approach; a more complex one would jump to the "next" logical match.
-    handleFindTermChange({ target: { value: findTerm } } as React.ChangeEvent<HTMLInputElement>);
-  };
-
-  const handleReplaceAll = () => {
-    if (!findReplaceState || findReplaceState.matches.length === 0) return;
-    const { componentId, findTerm, replaceTerm, matches } = findReplaceState;
-    const quill = quillRefs.current[componentId]?.getEditor();
-    if (!quill) return;
-
-    // Iterate backwards to avoid index shifting issues
-    [...matches].reverse().forEach(index => {
-      quill.deleteText(index, findTerm.length);
-      quill.insertText(index, replaceTerm);
-    });
-    handleComponentContentChange(componentId, quill.root.innerHTML);
-    setFindReplaceState(null); // Close the bar after completion
-  };
-  const toggleFindReplace = (componentId: string) => {
-    if (findReplaceState?.componentId === componentId) {
-      const quill = quillRefs.current[componentId]?.getEditor();
-      quill?.formatText(0, quill.getLength(), 'background', false); // Clear highlights on close
-      setFindReplaceState(null);
-    } else {
-      setFindReplaceState({
-        componentId,
-        findTerm: '',
-        replaceTerm: '',
-        matches: [],
-        currentIndex: -1,
-      });
-    }
-  };
   const handleStatusChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newStatus = e.target.value as 'draft' | 'published';
     if (!project.id) return;
@@ -331,116 +222,12 @@ export const WorkshopEditorView: React.FC<WorkshopEditorViewProps> = ({ project 
     setSaveStatus('saving');
   };
 
-  const handleAddQuestion = (componentId: string) => {
-    const newQuestion: QuizQuestion = {
-      id: `q-${Date.now()}-${Math.random()}`,
-      questionText: 'New Question',
-      options: [],
-      correctOptionId: null,
-    };
-
+  const handleQuizContentChange = (componentId: string, newContent: QuizContent) => {
     setEditableProject(prev => ({
       ...prev,
-      components: prev.components?.map(c => {
-        if (c.id === componentId && typeof c.content === 'object' && c.content && 'questions' in c.content) {
-          const newContent = { ...c.content, questions: [...c.content.questions, newQuestion] };
-          return { ...c, content: newContent as QuizContent };
-        }
-        return c;
-      }) || []
-    }));
-    setSaveStatus('saving');
-  };
-
-  const handleQuizChange = (componentId: string, questionId: string, updates: Partial<QuizQuestion>) => {
-    setEditableProject(prev => ({
-      ...prev,
-      components: prev.components?.map(c => {
-        if (c.id === componentId && typeof c.content === 'object' && c.content && 'questions' in c.content) {
-          const newQuestions = c.content.questions.map(q => q.id === questionId ? { ...q, ...updates } : q);
-          return { ...c, content: { ...c.content, questions: newQuestions } };
-        }
-        return c;
-      }) || []
-    }));
-    setSaveStatus('saving');
-  };
-
-  const handleOptionChange = (componentId: string, questionId: string, optionId: string, newText: string) => {
-    setEditableProject(prev => ({
-      ...prev,
-      components: prev.components?.map(c => {
-        if (c.id === componentId && typeof c.content === 'object' && c.content && 'questions' in c.content) {
-          const newQuestions = c.content.questions.map(q => {
-            if (q.id === questionId) {
-              const newOptions = q.options.map(o => o.id === optionId ? { ...o, text: newText } : o);
-              return { ...q, options: newOptions };
-            }
-            return q;
-          });
-          return { ...c, content: { ...c.content, questions: newQuestions } };
-        }
-        return c;
-      }) || []
-    }));
-    setSaveStatus('saving');
-  };
-
-  const handleAddOption = (componentId: string, questionId: string) => {
-    const newOption: QuizOption = {
-      id: `opt-${Date.now()}-${Math.random()}`,
-      text: 'New Option'
-    };
-    setEditableProject(prev => ({
-      ...prev,
-      components: prev.components?.map(c => {
-        if (c.id === componentId && typeof c.content === 'object' && c.content && 'questions' in c.content) {
-          const newQuestions = c.content.questions.map(q => {
-            if (q.id === questionId) {
-              return { ...q, options: [...q.options, newOption] };
-            }
-            return q;
-          });
-          return { ...c, content: { ...c.content, questions: newQuestions } };
-        }
-        return c;
-      }) || []
-    }));
-    setSaveStatus('saving');
-  };
-
-  const handleDeleteQuestion = (componentId: string, questionId: string) => {
-    setEditableProject(prev => ({
-      ...prev,
-      components: prev.components?.map(c => {
-        if (c.id === componentId && typeof c.content === 'object' && c.content && 'questions' in c.content) {
-          const newQuestions = c.content.questions.filter(q => q.id !== questionId);
-          return { ...c, content: { ...c.content, questions: newQuestions } };
-        }
-        return c;
-      }) || []
-    }));
-    setSaveStatus('saving');
-  };
-
-  const handleDeleteOption = (componentId: string, questionId: string, optionId: string) => {
-     setEditableProject(prev => ({
-      ...prev,
-      components: prev.components?.map(c => {
-        if (c.id === componentId && typeof c.content === 'object' && c.content && 'questions' in c.content) {
-          const newQuestions = c.content.questions.map(q => {
-            if (q.id === questionId) {
-              const newOptions = q.options.filter(o => o.id !== optionId);
-              // If the deleted option was the correct one, reset it
-              const correctOptionStillExists = newOptions.some(o => o.id === q.correctOptionId);
-              return { ...q, options: newOptions, correctOptionId: correctOptionStillExists ? q.correctOptionId : null };
-            }
-            return q;
-          });
-          return { ...c, content: { ...c.content, questions: newQuestions } };
-        }
-        return c;
-      }) || []
+      components: prev.components?.map(c =>
+        c.id === componentId ? { ...c, content: newContent } : c
+      ) || []
     }));
     setSaveStatus('saving');
   };
@@ -646,11 +433,6 @@ export const WorkshopEditorView: React.FC<WorkshopEditorViewProps> = ({ project 
                                 </select>
                               </div>
                               <div className="flex items-center gap-3 ml-auto flex-shrink-0">
-                              {component.type === 'TextSection' && (
-                                  <button onClick={() => toggleFindReplace(component.id)} className="text-stone-400 hover:text-purple-600 transition-colors" aria-label="Find and Replace">
-                                    <Search size={16} />
-                                  </button>
-                                )}
                                 <button onClick={() => handleDuplicateComponent(component.id)} className="text-stone-400 hover:text-purple-600 transition-colors" aria-label="Duplicate component">
                                   <Copy size={16} />
                                 </button>
@@ -659,100 +441,11 @@ export const WorkshopEditorView: React.FC<WorkshopEditorViewProps> = ({ project 
                                 </button>
                               </div>
                             </div>
-                            {component.type === 'TextSection' && (
-                                <div className="bg-white relative">
-                                <ReactQuill
-                                     ref={el => quillRefs.current[component.id] = el}
-                                    <ReactQuill
-                                        theme="snow"
-                                        value={component.content}
-                                        onChange={(content) => handleComponentContentChange(component.id, content)}
-                                        modules={{ toolbar: [
-                                            [{ 'header': [1, 2, false] }],
-                                            ['bold', 'italic', 'underline','strike'],
-                                            [{'list': 'ordered'}, {'list': 'bullet'}],
-                                            ['link', 'clean']
-                                        ]}}
-                                    />
-                                    {findReplaceState?.componentId === component.id && (
-                                      <div className="absolute bottom-0 left-0 right-0 bg-stone-100 p-2 border-t border-stone-200 flex items-center gap-2 text-sm z-10 animate-fade-in-up-short">
-                                        <input type="text" placeholder="Find" value={findReplaceState.findTerm} onChange={handleFindTermChange} className="form-input text-sm py-1 px-2 w-40" />
-                                        <span className="text-xs text-stone-500 w-20">{findReplaceState.matches.length > 0 ? `${findReplaceState.currentIndex + 1} of ${findReplaceState.matches.length}` : '0 matches'}</span>
-                                        <input type="text" placeholder="Replace" value={findReplaceState.replaceTerm} onChange={(e) => setFindReplaceState(prev => ({...prev!, replaceTerm: e.target.value}))} className="form-input text-sm py-1 px-2 w-40" />
-                                        <button onClick={handleReplace} className="px-3 py-1 bg-white border border-stone-300 rounded-md hover:bg-stone-50">Replace</button>
-                                        <button onClick={handleReplaceAll} className="px-3 py-1 bg-white border border-stone-300 rounded-md hover:bg-stone-50">All</button>
-                                        <button onClick={() => toggleFindReplace(component.id)} className="ml-auto text-stone-500 hover:text-stone-800">
-                                          <X size={18} />
-                                        </button>
-                                      </div>
-                                    )}
-                                </div>
-                            )}
+                            {component.type === 'TextSection' && <TextSectionEditor component={component} onContentChange={handleComponentContentChange} />}
                             {component.type === 'Image' && (
-                                <div className="p-4 bg-white">
-                                    <div className="aspect-video w-full bg-stone-200 rounded-md flex items-center justify-center relative border-2 border-dashed border-stone-300">
-                                        {component.content && typeof component.content === 'string' && component.content.startsWith('http') ? (
-                                            <img src={component.content} alt={component.title} className="object-contain w-full h-full" />
-                                        ) : (
-                                            <ImageIcon size={48} className="text-stone-400" />
-                                        )}
-                                        <button onClick={() => { setEditingImageComponentId(component.id); setIsGalleryOpen(true); }} className="absolute top-2 right-2 px-3 py-1.5 bg-white text-stone-800 text-sm font-medium rounded-md shadow-md hover:bg-stone-100 transition-colors">Select Image</button>
-                                    </div>
-                                </div>
+                                <ImageComponentEditor component={component} onSelectImage={() => { setEditingImageComponentId(component.id); setIsGalleryOpen(true); }} />
                             )}
-                            {component.type === 'Quiz' && (
-                              <div className="p-4 bg-white">
-                                {typeof component.content === 'object' && component.content && 'questions' in component.content && Array.isArray(component.content.questions) ? (
-                                  <Droppable droppableId={component.id} type="question">
-                                    {(provided) => (
-                                      <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-4">
-                                        {component.content.questions.map((question, qIndex) => {
-                                          const validationErrors = quizValidationErrors[question.id];
-                                          return (
-                                            <Draggable key={question.id} draggableId={question.id} index={qIndex}>
-                                              {(provided, snapshot) => (
-                                                <div ref={provided.innerRef} {...provided.draggableProps} className={`p-3 bg-stone-100 rounded-md border relative group ${validationErrors ? 'border-amber-400 bg-amber-50' : 'border-stone-200'} ${snapshot.isDragging ? 'shadow-md' : ''}`}>
-                                                  <div className="flex items-start">
-                                                    <div {...provided.dragHandleProps} className="text-stone-400 hover:text-stone-600 pr-3 pt-1 cursor-grab active:cursor-grabbing"><GripVertical size={18} /></div>
-                                                    <div className="flex-grow">
-                                                      <button onClick={() => handleDeleteQuestion(component.id, question.id)} className="absolute top-2 right-2 text-stone-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity" aria-label="Delete question"><X size={16} /></button>
-                                                      <div className="flex items-center gap-2">
-                                                        <span className="font-semibold">{qIndex + 1}.</span>
-                                                        <input type="text" value={question.questionText} onChange={(e) => handleQuizChange(component.id, question.id, { questionText: e.target.value })} className="font-semibold bg-transparent focus:outline-none focus:ring-0 border-b border-transparent hover:border-stone-300 focus:border-purple-500 w-full p-0" />
-                                                        {validationErrors && (
-                                                          <div className="relative group/tooltip ml-auto flex-shrink-0">
-                                                            <AlertTriangle className="text-amber-500" size={18} />
-                                                            <div className="absolute bottom-full mb-2 -right-1/2 translate-x-1/2 w-64 bg-stone-800 text-white text-xs rounded py-2 px-3 opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-10 shadow-lg">
-                                                              <ul className="list-disc list-inside space-y-1">{validationErrors.map(e => <li key={e}>{e}</li>)}</ul>
-                                                            </div>
-                                                          </div>
-                                                        )}
-                                                      </div>
-                                                      <div className="pl-6 mt-2 space-y-1">
-                                                        {question.options.map((option, oIndex) => (
-                                                          <div key={option.id} className="flex items-center gap-2 group/option">
-                                                            <input type="radio" name={`q_${question.id}`} checked={question.correctOptionId === option.id} onChange={() => handleQuizChange(component.id, question.id, { correctOptionId: option.id })} className="form-radio h-4 w-4 text-purple-600 focus:ring-purple-500" />
-                                                            <input type="text" value={option.text} onChange={(e) => handleOptionChange(component.id, question.id, option.id, e.target.value)} className="text-sm text-stone-700 bg-transparent focus:outline-none focus:ring-0 border-b border-transparent hover:border-stone-300 focus:border-purple-500 w-full p-0" />
-                                                            <button onClick={() => handleDeleteOption(component.id, question.id, option.id)} className="text-stone-400 hover:text-red-600 opacity-0 group-hover/option:opacity-100 transition-opacity" aria-label="Delete option"><X size={14} /></button>
-                                                          </div>
-                                                        ))}
-                                                        <button onClick={() => handleAddOption(component.id, question.id)} className="mt-2 flex items-center gap-1 text-sm text-purple-600 hover:text-purple-800 font-medium"><Plus size={14} /> Add Option</button>
-                                                      </div>
-                                                    </div>
-                                                  </div>
-                                                </div>
-                                              )}
-                                            </Draggable>
-                                          );
-                                        })}
-                                        {provided.placeholder}
-                                      </div>
-                                    )}
-                                  </Droppable>
-                                  <button onClick={() => handleAddQuestion(component.id)} className="mt-4 flex items-center gap-2 px-3 py-1.5 bg-stone-200 text-stone-800 text-sm font-medium rounded-md hover:bg-stone-300 transition-colors"><Plus size={16} />Add Question</button>
-                                ) : <p className="text-stone-500">Initializing quiz...</p>}
-                              </div>
-                            )}
+                            {component.type === 'Quiz' && <QuizEditor component={component} onQuizChange={handleQuizContentChange} />}
                           </div>
                         )}
                       </Draggable>
