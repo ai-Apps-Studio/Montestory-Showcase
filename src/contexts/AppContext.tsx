@@ -33,6 +33,7 @@ interface AppContextType {
   isLoadingTaxonomies: boolean;
   appSettings: AppSettings;
   currentProject: Project | null;
+  currentTemplate: Template | null;
   activeView: ActiveView;
   isGiftModeActive: boolean;
   isLoading: boolean;
@@ -45,6 +46,7 @@ interface AppContextType {
   setSelectedVisualStyle: (style: VisualStyle) => void;
   handleSaveGlobalSettings: (settings: AppSettings) => void;
   setCurrentProject: (project: Project | null) => void;
+  setCurrentTemplate: (template: Template | null) => void;
   setActiveView: (view: ActiveView) => void;
   setIsGiftModeActive: (active: boolean) => void;
   setIsLoading: (loading: boolean) => void;
@@ -53,6 +55,7 @@ interface AppContextType {
   handleDeleteProject: (projectId: string) => Promise<void>;
   handleUndoDelete: () => Promise<void>;
   createProject: (projectData: Omit<Project, 'id' | 'createdDate' | 'updatedDate' | 'status' | 'ownerId'>) => Promise<void>;
+  createProjectFromTemplate: (template: Template) => Promise<void>;
   publishProjectAsTemplate: (project: Project, templateData: { description: string; price: number; }) => Promise<string>;
   updateProject: (projectId: string, data: Partial<Project>) => Promise<void>;
   generatePdf: (content: string) => Promise<void>;
@@ -86,6 +89,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [appSettings, setAppSettings] = useGlobalAppSettings();
 
   const [currentProject, setCurrentProject] = useState<Project | null>(null);
+  const [currentTemplate, setCurrentTemplate] = useState<Template | null>(null);
   const [activeView, setActiveView] = useState<ActiveView>('dashboard');
   const [isGiftModeActive, setIsGiftModeActive] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -200,6 +204,38 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return templateRef.id;
   };
 
+  const createProjectFromTemplate = async (template: Template) => {
+    if (!currentUser || !activeWorkspace) {
+      setErrorMessage("You must be logged in and have an active workspace to use a template.");
+      return;
+    }
+
+    // 1. Prepare project data from the template, excluding template-specific fields
+    const {
+      id,
+      creatorId,
+      creatorName,
+      originalProjectId,
+      status,
+      createdAt,
+      numberOfUses,
+      averageRating,
+      price,
+      ...projectData
+    } = template;
+
+    projectData.title = `${projectData.title} (from Template)`;
+
+    // 2. Call the existing createProject function which handles navigation and feedback
+    await createProject(projectData);
+
+    // 3. Increment the usage counter on the template in the background
+    const templateRef = doc(db, "templates", template.id);
+    await updateDoc(templateRef, {
+      numberOfUses: increment(1)
+    }).catch(err => console.error("Failed to increment template usage count:", err)); // Non-critical error
+  };
+
   const generatePdf = async (content: string) => {
     setInfoMessage("PDF generation is a placeholder.");
     const doc = new jsPDF();
@@ -225,6 +261,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     isLoadingTaxonomies,
     appSettings,
     currentProject,
+    currentTemplate,
     activeView,
     isGiftModeActive,
     isLoading,
@@ -235,6 +272,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setSelectedVisualStyle,
     handleSaveGlobalSettings,
     setCurrentProject,
+    setCurrentTemplate,
     setActiveView,
     setIsGiftModeActive,
     setIsLoading,
@@ -243,6 +281,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     handleDeleteProject,
     handleUndoDelete,
     createProject,
+    createProjectFromTemplate,
     publishProjectAsTemplate,
     updateProject,
     generatePdf,
