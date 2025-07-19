@@ -33,6 +33,15 @@ service cloud.firestore {
                     && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100;
     }
 
+    // User profile documents
+    match /users/{userId} {
+      // A user can create their own profile document.
+      allow create: if request.auth != null && request.auth.uid == userId;
+
+      // A user can read and update their own profile document.
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+    }
+
     // Add rules for other collections here...
 
   }
