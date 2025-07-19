@@ -21,6 +21,7 @@ import { WorkspacesView } from './src/views/WorkspacesView';
 import { Login } from './src/components/Login';
 import { SignUp } from './src/components/SignUp';
 import { InfoBar } from './src/components/InfoBar';
+import { GeminiCanvasView } from './src/views/GeminiCanvasView';
 import { ErrorBar } from './src/components/ErrorBar';
 import { Project, ActiveView, Template } from './src/types';
 import { Loader2 } from 'lucide-react';
@@ -53,10 +54,9 @@ function AIPlayLearnStudioApp() {
       case 'dashboard':
         return <DashboardView />;
       case 'create-project':
-        return <CreateProjectView />;
-      case 'workshop-editor':
-        if (currentProject) return <WorkshopEditorView project={currentProject} />;
-        return <DashboardView />; // Fallback
+        return <CreateProjectView onProjectCreated={handleProjectSelect} />;
+      case 'workshop-editor': // This view now represents the main creative interface
+        return <GeminiCanvasView />;
       case 'project-preview':
         if (currentProject) return <ProjectPreviewView project={currentProject} />;
         return <DashboardView />; // Fallback
