@@ -6,7 +6,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import { WorkshopEditorView } from './WorkshopEditorView';
-import { Send, MessageSquare, LayoutTemplate, Trash2, Sparkles, Pencil, RefreshCw, Square, ThumbsUp, ThumbsDown, Search, X, Copy, Pin, PinOff, Link as LinkIcon } from 'lucide-react';
+import { Send, MessageSquare, LayoutTemplate, Trash2, Sparkles, Pencil, RefreshCw, Square, ThumbsUp, ThumbsDown, Search, X, Copy, Pin, PinOff, Link as LinkIcon, Cpu } from 'lucide-react';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { app } from '../firebaseConfig';
 import { getFirestore, collection, addDoc, query, orderBy, getDocs, Timestamp, serverTimestamp, doc, deleteDoc, updateDoc } from 'firebase/firestore';
@@ -18,6 +18,7 @@ interface ChatMessage {
   text: string;
   timestamp?: Timestamp;
   feedback?: 'like' | 'dislike' | null;
+  tokenCount?: number;
   isPinned?: boolean;
 }
 
@@ -174,7 +175,7 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ project }) => {
     }
   }, [isHistoryLoading]); // Run only once after history is loaded
 
-  const getSparkyResponse = async (prompt: string): Promise<string> => {
+  const getSparkyResponse = async (prompt: string): Promise<{ text: string; tokenCount: number }> => {
     try {
       const functions = getFunctions(app);
       const askSparkySimpleCallable = httpsCallable(functions, 'askSparkySimple');
@@ -185,11 +186,11 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ project }) => {
           description: project.description,
         },
       });
-      const data = response.data as { text: string };
-      return data.text;
+      const data = response.data as { text: string; tokenCount: number };
+      return { text: data.text, tokenCount: data.tokenCount || 0 };
     } catch (error) {
       console.error("Error calling Firebase Function:", error);
-      return "Sorry, I couldn't connect to the backend. Please check the console for errors.";
+      return { text: "Sorry, I couldn't connect to the backend. Please check the console for errors.", tokenCount: 0 };
     }
   };
 
@@ -338,12 +339,13 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ project }) => {
         )
     );
 
-    const newSparkyResponseText = await getSparkyResponse(originalPrompt);
+    const { text: newSparkyResponseText, tokenCount: newTokenCount } = await getSparkyResponse(originalPrompt);
 
     streamTextIntoMessage(messageToRegenerate.id, newSparkyResponseText, () => {
         const db = getFirestore(app);
         const messageRef = doc(db, 'projects', project.id, 'conversation', messageToRegenerate.id!);
-        updateDoc(messageRef, { text: newSparkyResponseText }).catch(err => console.error("Failed to update regenerated message in DB", err));
+        // Also update the token count for the regenerated message
+        updateDoc(messageRef, { text: newSparkyResponseText, tokenCount: newTokenCount }).catch(err => console.error("Failed to update regenerated message in DB", err));
         setIsLoading(false);
     });
   };
@@ -357,10 +359,10 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ project }) => {
     setConversation(prev => [...prev, userMessage]);
     saveMessage({ author: 'user', text: trimmedInput });
 
-    const sparkyResponseText = await getSparkyResponse(trimmedInput);
+    const { text: sparkyResponseText, tokenCount } = await getSparkyResponse(trimmedInput);
     
     // Create the document in Firestore first to get a real ID
-    const sparkyMessageId = await saveMessage({ author: 'sparky', text: '...' });
+    const sparkyMessageId = await saveMessage({ author: 'sparky', text: '...', tokenCount });
     if (!sparkyMessageId) {
       console.error("Failed to create placeholder message in Firestore.");
       setIsLoading(false);
@@ -372,13 +374,14 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ project }) => {
       author: 'sparky',
       text: '',
       timestamp: Timestamp.now(),
+      tokenCount: tokenCount,
     };
     setConversation(prev => [...prev, sparkyMessagePlaceholder]);
 
     streamTextIntoMessage(sparkyMessageId, sparkyResponseText, () => {
       const db = getFirestore(app);
       const messageRef = doc(db, 'projects', project.id, 'conversation', sparkyMessageId);
-      updateDoc(messageRef, { text: sparkyResponseText }).catch(err => console.error("Failed to update final message in DB", err));
+      updateDoc(messageRef, { text: sparkyResponseText, tokenCount: tokenCount }).catch(err => console.error("Failed to update final message in DB", err));
       setIsLoading(false);
     });
   };
@@ -464,6 +467,12 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ project }) => {
                       <p className="text-sm font-normal whitespace-pre-wrap">
                         <HighlightMatches text={msg.text} query={searchQuery} />
                       </p>
+                      {msg.author === 'sparky' && msg.tokenCount && msg.tokenCount > 0 && (
+                        <span className="text-xs text-stone-500 mt-2 pt-2 border-t border-stone-200 flex items-center gap-1.5">
+                          <Cpu size={12} />
+                          {msg.tokenCount} Tokens
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>

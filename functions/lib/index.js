@@ -40,19 +40,70 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.askSparkySimple = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const logger = __importStar(require("firebase-functions/logger"));
+const aiplatform_1 = require("@google-cloud/aiplatform");
+// Inițializarea Vertex AI. SDK-ul va folosi automat ID-ul proiectului
+// și locația din mediul în care rulează funcția.
+const vertex_ai = new aiplatform_1.VertexAI({
+    project: process.env.GCLOUD_PROJECT,
+    location: "us-central1",
+});
+// Numele modelului de utilizat, conform planului strategic.
+// Asigurați-vă că acest model este disponibil în proiectul dumneavoastră Vertex AI.
+const model = "gemini-2.5-flash";
+const generativeModel = vertex_ai.getGenerativeModel({
+    model: model,
+    generationConfig: {
+        maxOutputTokens: 2048,
+        temperature: 0.5, // Un echilibru bun între creativitate și consecvență
+        topP: 0.95,
+    },
+});
 /**
- * A simple callable function to test the frontend-backend connection.
- * It receives a prompt and returns a confirmation message.
+ * O funcție apelabilă care primește un prompt și returnează un răspuns real de la Gemini.
  */
-exports.askSparkySimple = (0, https_1.onCall)((request) => {
-    // For now, we are not checking auth to keep the test simple.
-    const prompt = request.data.prompt;
-    logger.info(`Received prompt for askSparkySimple: "${prompt}"`, { structuredData: true });
-    if (!prompt || typeof prompt !== "string") {
-        logger.error("Function called without a valid 'prompt' argument.");
-        throw new https_1.HttpsError("invalid-argument", "The function must be called with a 'prompt' string argument.");
+exports.askSparkySimple = (0, https_1.onCall)(async (request) => {
+    // 1. Verificarea Autentificării
+    if (!request.auth) {
+        logger.error("Funcție apelată de un utilizator neautentificat.");
+        throw new https_1.HttpsError("unauthenticated", "Trebuie să fiți autentificat pentru a apela această funcție.");
     }
-    const responseText = `I am a real backend function! I received your prompt: "${prompt}". Next, I'll be connected to the Gemini API.`;
-    return { text: responseText };
+    // 2. Validarea Datelor de Intrare
+    const userPrompt = request.data.prompt;
+    const projectContext = request.data.projectContext;
+    logger.info(`Prompt primit de la utilizatorul ${request.auth.uid}: "${userPrompt}"`, { structuredData: true, projectContext });
+    if (!userPrompt || typeof userPrompt !== "string") {
+        logger.error("Funcție apelată fără un argument 'prompt' valid.");
+        throw new https_1.HttpsError("invalid-argument", "Funcția trebuie apelată cu un argument 'prompt' de tip string.");
+    }
+    // 3. Construirea Prompt-ului Final cu Context
+    const finalPrompt = `
+    You are Sparky, a helpful AI assistant for creating educational materials.
+    The user is working on a specific project. Use the following context to inform your response.
+
+    Project Context:
+    - Title: ${projectContext?.title || 'Untitled Project'}
+    - Description: ${projectContext?.description || 'No description provided.'}
+
+    ---
+
+    User's Request:
+    ${userPrompt}
+  `;
+    // 4. Apelarea API-ului Gemini
+    try {
+        const resp = await generativeModel.generateContent(finalPrompt);
+        const contentResponse = resp.response;
+        if (!contentResponse?.candidates?.[0]?.content?.parts?.[0]?.text) {
+            logger.error("Răspunsul de la API-ul Gemini este invalid sau gol.", { response: contentResponse });
+            throw new https_1.HttpsError("internal", "Modelul AI nu a furnizat un răspuns valid.");
+        }
+        const responseText = contentResponse.candidates[0].content.parts[0].text;
+        logger.info(`Răspuns generat cu succes pentru utilizatorul ${request.auth.uid}.`);
+        return { text: responseText };
+    }
+    catch (error) {
+        logger.error("Eroare la apelarea API-ului Gemini:", error);
+        throw new https_1.HttpsError("internal", "A apărut o eroare la comunicarea cu modelul AI.");
+    }
 });
 //# sourceMappingURL=index.js.map
