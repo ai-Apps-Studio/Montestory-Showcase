@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import { AppProvider, useAppContext } from './src/contexts/AppContext';
@@ -25,6 +25,8 @@ import { GeminiCanvasView } from './src/views/GeminiCanvasView';
 import { ErrorBar } from './src/components/ErrorBar';
 import { Project, ActiveView, Template } from './src/types';
 import { Loader2 } from 'lucide-react';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from './src/firebase';
 
 function AIPlayLearnStudioApp() {
   const {
@@ -38,11 +40,34 @@ function AIPlayLearnStudioApp() {
     setInfoMessage,
     errorMessage,
     setErrorMessage,
+    isLoading,
+    setIsLoading,
   } = useAppContext();
 
-  const handleProjectSelect = (project: Project) => {
+  const handleProjectSelect = useCallback((project: Project) => {
     setCurrentProject(project);
     setActiveView('workshop-editor');
+  }, [setCurrentProject, setActiveView]);
+
+  // Handle direct links to projects
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const projectId = urlParams.get('projectId');
+    if (projectId && !currentProject) {
+      setIsLoading(true);
+      const projectRef = doc(db, 'projects', projectId);
+      getDoc(projectRef).then(docSnap => {
+        if (docSnap.exists()) {
+          handleProjectSelect({ id: docSnap.id, ...docSnap.data() } as Project);
+        } else {
+          setErrorMessage("Project from link not found.");
+        }
+      }).finally(() => setIsLoading(false));
+    }
+  }, [currentProject, handleProjectSelect, setErrorMessage, setIsLoading]);
+
+  const handleViewChange = (view: ActiveView) => {
+    setActiveView(view);
   };
 
   const handleViewChange = (view: ActiveView) => {
@@ -87,7 +112,7 @@ function AIPlayLearnStudioApp() {
         {infoMessage && <InfoBar message={infoMessage} onDismiss={() => setInfoMessage(null)} />}
         {errorMessage && <ErrorBar message={errorMessage} onDismiss={() => setErrorMessage(null)} />}
         <div className="flex-1 overflow-y-auto">
-          {renderActiveView()}
+          {isLoading ? <div className="flex justify-center items-center h-full"><Loader2 className="animate-spin text-purple-500" size={48} /></div> : renderActiveView()}
         </div>
       </main>
     </div>
