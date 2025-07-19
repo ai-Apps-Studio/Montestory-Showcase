@@ -14,19 +14,37 @@ import { ActiveView } from './src/types';
 import { Loader2 } from 'lucide-react';
 import { AuthenticatedApp } from './src/AuthenticatedApp';
 
-function App() {
+function UnauthenticatedApp() {
   const { activeView } = useAppState();
   const { setActiveView, setInfoMessage } = useAppDispatch();
+
+  if (activeView === 'signup') {
+    return <SignUp setActiveView={setActiveView} setAppInfoMessage={setInfoMessage} />;
+  }
+  return <Login setActiveView={setActiveView} />;
+}
+
+function App() {
+  const { activeView } = useAppState();
+  const { setActiveView } = useAppDispatch();
   const { currentUser, isLoading: isAuthLoading } = useAuth();
 
-  // Gestionează schimbările de vizualizare la modificarea stării de autentificare
+  // Handles view changes based on authentication state changes.
   useEffect(() => {
-    if (!isAuthLoading && !currentUser) {
-      // Dacă utilizatorul se deloghează sau nu a fost niciodată logat, afișează pagina de login
-      setActiveView('login');
-    } else if (!isAuthLoading && currentUser && (activeView === 'login' || activeView === 'signup')) {
-      // Dacă utilizatorul tocmai s-a logat sau pagina s-a reîncărcat, comută la dashboard
+    if (isAuthLoading) {
+      return; // Wait until authentication status is resolved
+    }
+
+    // If a user is logged in but the view is still on a public page,
+    // redirect them to the dashboard. This handles fresh logins and page reloads.
+    if (currentUser && (activeView === 'login' || activeView === 'signup')) {
       setActiveView('dashboard');
+    }
+
+    // If no user is logged in but the view is on a private page,
+    // redirect them to the login screen. This handles logouts.
+    if (!currentUser && activeView !== 'login' && activeView !== 'signup') {
+      setActiveView('login');
     }
   }, [currentUser, isAuthLoading, activeView, setActiveView]);
 
@@ -38,14 +56,7 @@ function App() {
     );
   }
 
-  if (!currentUser) {
-    if (activeView === 'signup') {
-      return <SignUp setActiveView={setActiveView} setAppInfoMessage={setInfoMessage} />;
-    }
-    return <Login setActiveView={setActiveView} />;
-  }
-
-  return <AuthenticatedApp />;
+  return currentUser ? <AuthenticatedApp /> : <UnauthenticatedApp />;
 }
 
 const rootElement = document.getElementById('root');

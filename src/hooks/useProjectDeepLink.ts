@@ -6,9 +6,9 @@
 import { useEffect } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
-import { useAppContext } from '../contexts/AppContext';
 import { db } from '../firebase';
 import { Project } from '../types';
+import { useAppDispatch, useAppState } from '../contexts/AppContext';
 
 /**
  * A custom hook to handle deep-linking to a specific project from a URL query parameter.
@@ -16,41 +16,41 @@ import { Project } from '../types';
  * and sets it as the current project in the app context.
  */
 export function useProjectDeepLink() {
-  const {
-    currentProject,
-    setCurrentProject,
-    setActiveView,
-    setErrorMessage,
-    setIsLoading,
-  } = useAppContext();
+  const { currentProject } = useAppState();
+  const { setCurrentProject, setActiveView, setErrorMessage, setIsLoading } =
+    useAppDispatch();
   const { currentUser } = useAuth();
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const projectId = urlParams.get('projectId');
 
-    // Only run if a projectId is in the URL, a user is logged in,
-    // and no project is currently active (to avoid re-fetching).
-    if (projectId && currentUser && !currentProject) {
-      setIsLoading(true);
-      const projectRef = doc(db, 'projects', projectId);
-
-      getDoc(projectRef)
-        .then(docSnap => {
-          if (docSnap.exists()) {
-            setCurrentProject({ id: docSnap.id, ...docSnap.data() } as Project);
-            setActiveView('workshop-editor');
-          } else {
-            setErrorMessage("Project from link not found.");
-          }
-        })
-        .catch(error => {
-            console.error("Error fetching deep-linked project:", error);
-            setErrorMessage("Error loading project from link.");
-        })
-        .finally(() => {
-          setIsLoading(false);
-        });
+    // Guard clause: Only run if a projectId is in the URL, a user is logged in,
+    // and no project is currently active (to avoid re-fetching on navigation).
+    if (!projectId || !currentUser || currentProject) {
+      return;
     }
-  }, [currentUser, currentProject, setCurrentProject, setActiveView, setErrorMessage, setIsLoading]);
+
+    const loadProjectFromLink = async () => {
+      setIsLoading(true);
+      try {
+        const projectRef = doc(db, 'projects', projectId);
+        const docSnap = await getDoc(projectRef);
+
+        if (docSnap.exists()) {
+          setCurrentProject({ id: docSnap.id, ...docSnap.data() } as Project);
+          setActiveView('workshop-editor');
+        } else {
+          setErrorMessage('Project from link not found.');
+        }
+      } catch (error) {
+        console.error('Error fetching deep-linked project:', error);
+        setErrorMessage('Error loading project from link.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadProjectFromLink();
+  }, [currentUser, currentProject, setActiveView, setCurrentProject, setErrorMessage, setIsLoading]);
 }

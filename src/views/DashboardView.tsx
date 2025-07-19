@@ -1,45 +1,99 @@
---- a/home/user/sparky-studio-work/src/views/DashboardView.tsx
-+++ b/home/user/sparky-studio-work/src/views/DashboardView.tsx
-@@ -1,22 +1,16 @@
- /**
-  * @license
-  * SPDX-License-Identifier: Apache-2.0
-  */
- import React from 'react';
- import { Loader2, Edit3, Trash2 } from 'lucide-react';
--import { Project } from '../types';
- import { AVAILABLE_MODULES } from '../modules';
-+import { useAppContext } from '../contexts/AppContext';
- 
--interface DashboardViewProps {
--  projects: Project[];
--  isLoading: boolean;
--  setCurrentProject: (project: Project) => void;
--  setActiveView: (view: ActiveView) => void;
--  handleDeleteProject: (projectId: string) => void;
--}
--
--export const DashboardView: React.FC<DashboardViewProps> = ({ projects, isLoading, setCurrentProject, setActiveView, handleDeleteProject }) => (
--  <div className="p-6">
-+export const DashboardView: React.FC = () => {
-+  const { projects, isLoadingProjects, setCurrentProject, setActiveView, handleDeleteProject } = useAppContext();
-+  return (
-+    <div className="p-6">
-     <h2 className="text-3xl font-bold text-purple-700 mb-6">Dashboard</h2>
--    {isLoading && <Loader2 className="animate-spin mb-4" />}
-+    {isLoadingProjects && <Loader2 className="animate-spin mb-4" />}
-     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-       {projects.map(project => (
-         <div key={project.id} className="bg-white p-5 rounded-lg shadow-lg border border-purple-200 hover:shadow-xl transition-shadow">
-@@ -28,8 +22,9 @@
-           </div>
-         </div>
-       ))}
--      {projects.length === 0 && !isLoading && <p className="text-stone-600 col-span-full">No projects yet. Get started by creating one!</p>}
-+      {projects.length === 0 && !isLoadingProjects && <p className="text-stone-600 col-span-full">No projects yet. Get started by creating one!</p>}
-     </div>
-   </div>
--);
-+  );
-+};
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
+import React, { useState, useEffect, memo } from 'react';
+import { collection, query, where, onSnapshot, orderBy, limit } from 'firebase/firestore';
+import { useAuth } from '../contexts/AuthContext';
+import { db } from '../firebase';
+import { Project } from '../types';
+import { Loader2, FileText } from 'lucide-react';
+
+/**
+ * A memoized component for the main dashboard view.
+ * It fetches and displays a summary of recent user activity.
+ */
+const DashboardViewComponent = () => {
+  const { currentUser } = useAuth();
+  const [recentProjects, setRecentProjects] = useState<Project[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!currentUser) {
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
+    // Query to get the 5 most recent projects for the current user
+    const q = query(
+      collection(db, 'projects'),
+      where('ownerId', '==', currentUser.uid),
+      orderBy('createdAt', 'desc'),
+      limit(5)
+    );
+
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const projectsData: Project[] = [];
+      querySnapshot.forEach((doc) => {
+        projectsData.push({ id: doc.id, ...doc.data() } as Project);
+      });
+      setRecentProjects(projectsData);
+      setIsLoading(false);
+      setError(null);
+    }, (err) => {
+      console.error("Error fetching recent projects:", err);
+      setError("Failed to load recent projects.");
+      setIsLoading(false);
+    });
+
+    // Cleanup subscription on component unmount
+    return () => unsubscribe();
+  }, [currentUser]);
+
+  const renderContent = () => {
+    if (isLoading) {
+      return <div className="flex justify-center items-center p-8"><Loader2 className="animate-spin text-purple-500" size={32} /></div>;
+    }
+
+    if (error) {
+      return <div className="text-red-500 bg-red-100 p-4 rounded-md">{error}</div>;
+    }
+
+    if (recentProjects.length === 0) {
+      return (
+        <div className="text-center text-stone-500 p-8 bg-white rounded-lg shadow-sm">
+          <h2 className="text-xl font-semibold text-stone-700 mb-2">Welcome to Sparky Studio!</h2>
+          <p>You don't have any projects yet. Click "New Project" in the sidebar to get started.</p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="bg-white p-6 rounded-lg shadow-sm space-y-4">
+        <h2 className="text-xl font-semibold text-stone-700">Recent Projects</h2>
+        <ul className="space-y-2">
+          {recentProjects.map(project => (
+            <li key={project.id} className="flex items-center p-2 hover:bg-stone-50 rounded-md transition-colors">
+              <FileText className="h-5 w-5 mr-3 text-stone-400" />
+              <span className="text-stone-800 font-medium">{project.name}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  };
+
+  return (
+    <div className="p-8 max-w-4xl mx-auto">
+      <h1 className="text-3xl font-bold text-stone-800 mb-6">
+        Welcome back, {currentUser?.displayName || 'User'}!
+      </h1>
+      {renderContent()}
+    </div>
+  );
+};
+
+export const DashboardView = memo(DashboardViewComponent);
