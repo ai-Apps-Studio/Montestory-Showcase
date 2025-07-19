@@ -70,10 +70,6 @@ function AIPlayLearnStudioApp() {
     setActiveView(view);
   };
 
-  const handleViewChange = (view: ActiveView) => {
-    setActiveView(view);
-  };
-
   const renderActiveView = () => {
     switch (activeView) {
       case 'dashboard':

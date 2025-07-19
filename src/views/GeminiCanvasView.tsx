@@ -8,7 +8,7 @@ import { useAppContext } from '../contexts/AppContext';
 import { WorkshopEditorView } from './WorkshopEditorView';
 import { Send, MessageSquare, LayoutTemplate, Trash2, Sparkles, Pencil, RefreshCw, Square, ThumbsUp, ThumbsDown, Search, X, Copy, Pin, PinOff, Link as LinkIcon, Cpu } from 'lucide-react';
 import { getFunctions, httpsCallable } from 'firebase/functions';
-import { app } from '../firebaseConfig';
+import { app } from '../firebase';
 import { getFirestore, collection, addDoc, query, orderBy, getDocs, Timestamp, serverTimestamp, doc, deleteDoc, updateDoc } from 'firebase/firestore';
 import type { Project } from '../types';
 
@@ -262,6 +262,25 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ project }) => {
       }
 
       setIsLoading(false);
+    }
+  };
+
+  const handleFeedback = async (messageId: string, feedback: 'like' | 'dislike') => {
+    if (!project.id || !messageId) return;
+
+    const message = conversation.find(msg => msg.id === messageId);
+    if (message?.feedback) return; // Prevent re-submitting feedback
+
+    const db = getFirestore(app);
+    const messageRef = doc(db, 'projects', project.id, 'conversation', messageId);
+
+    try {
+      await updateDoc(messageRef, { feedback });
+      setConversation(prev =>
+        prev.map(msg => (msg.id === messageId ? { ...msg, feedback } : msg))
+      );
+    } catch (error) {
+      console.error("Error saving feedback:", error);
     }
   };
 
