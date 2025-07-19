@@ -4,7 +4,7 @@
  */
 
 import React, { memo } from 'react';
-import { useAppContext } from '../contexts/AppContext';
+import { useAppState } from '../contexts/AppContext';
 import { Project } from '../types';
 import { CreateProjectView } from '../views/CreateProjectView';
 import { DashboardView } from '../views/DashboardView';
@@ -24,7 +24,7 @@ interface AppRouterProps {
  * Renders the active view based on the `activeView` state from AppContext.
  */
 const AppRouterComponent = ({ onProjectCreated }: AppRouterProps) => {
-  const { activeView, currentProject, currentTemplate } = useAppContext();
+  const { activeView, currentProject, currentTemplate } = useAppState();
 
   switch (activeView) {
     case 'dashboard':

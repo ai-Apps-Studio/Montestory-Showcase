@@ -8,21 +8,19 @@ import { Loader2 } from 'lucide-react';
 import { AppSidebar } from './components/AppSidebar';
 import { ErrorBar } from './components/ErrorBar';
 import { InfoBar } from './components/InfoBar';
-import { useAppContext } from './contexts/AppContext';
+import { useAppState, useAppDispatch } from './contexts/AppContext';
 import { ActiveView, Project } from './types';
 import { useProjectDeepLink } from './hooks/useProjectDeepLink';
 import { AppRouter } from './components/AppRouter';
 
 export function AuthenticatedApp() {
+  const { infoMessage, errorMessage, isLoading } = useAppState();
   const {
     setCurrentProject,
     setActiveView,
-    infoMessage,
     setInfoMessage,
-    errorMessage,
     setErrorMessage,
-    isLoading,
-  } = useAppContext();
+  } = useAppDispatch();
 
   // Handle deep links to projects from URL
   useProjectDeepLink();

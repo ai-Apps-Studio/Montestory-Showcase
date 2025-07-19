@@ -6,7 +6,7 @@
 import React, { useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
-import { AppProvider, useAppContext } from './src/contexts/AppContext';
+import { AppProvider, useAppState, useAppDispatch } from './src/contexts/AppContext';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import { Login } from './src/components/Login';
 import { SignUp } from './src/components/SignUp';
@@ -15,11 +15,8 @@ import { Loader2 } from 'lucide-react';
 import { AuthenticatedApp } from './src/AuthenticatedApp';
 
 function App() {
-  const {
-    activeView,
-    setActiveView,
-    setInfoMessage,
-  } = useAppContext();
+  const { activeView } = useAppState();
+  const { setActiveView, setInfoMessage } = useAppDispatch();
   const { currentUser, isLoading: isAuthLoading } = useAuth();
 
   // Gestionează schimbările de vizualizare la modificarea stării de autentificare
