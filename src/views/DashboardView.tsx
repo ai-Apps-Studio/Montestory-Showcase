@@ -9,6 +9,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { db } from '../firebase';
 import { Project } from '../types';
 import { Loader2, FileText } from 'lucide-react';
+import { StatefulView } from '../components/ui/StatefulView';
 import { Card } from '../components/ui/Card';
 
 /**
@@ -54,45 +55,34 @@ const DashboardViewComponent = () => {
     return () => unsubscribe();
   }, [currentUser]);
 
-  const renderContent = () => {
-    if (isLoading) {
-      return <div className="flex justify-center items-center p-8"><Loader2 className="animate-spin text-purple-500" size={32} /></div>;
-    }
-
-    if (error) {
-      return <div className="text-red-500 bg-red-100 p-4 rounded-md">{error}</div>;
-    }
-
-    if (recentProjects.length === 0) {
-      return (
-        <Card className="text-center text-stone-500 p-8">
-          <h2 className="text-xl font-semibold text-stone-700 mb-2">Welcome to Sparky Studio!</h2>
-          <p>You don't have any projects yet. Click "New Project" in the sidebar to get started.</p>
-        </Card>
-      );
-    }
-
-    return (
-      <Card className="p-6 space-y-4">
-        <h2 className="text-xl font-semibold text-stone-700">Recent Projects</h2>
-        <ul className="space-y-2">
-          {recentProjects.map(project => (
-            <li key={project.id} className="flex items-center p-2 hover:bg-stone-50 rounded-md transition-colors">
-              <FileText className="h-5 w-5 mr-3 text-stone-400" />
-              <span className="text-stone-800 font-medium">{project.name}</span>
-            </li>
-          ))}
-        </ul>
-      </Card>
-    );
-  };
-
   return (
     <div className="p-8 max-w-4xl mx-auto">
       <h1 className="text-3xl font-bold text-stone-800 mb-6">
         Welcome back, {currentUser?.displayName || 'User'}!
       </h1>
-      {renderContent()}
+      <StatefulView
+        isLoading={isLoading}
+        error={error}
+        data={recentProjects}
+        emptyContent={
+          <Card className="text-center text-stone-500 p-8">
+            <h2 className="text-xl font-semibold text-stone-700 mb-2">Welcome to Sparky Studio!</h2>
+            <p>You don't have any projects yet. Click "New Project" in the sidebar to get started.</p>
+          </Card>
+        }
+      >
+        <Card className="p-6 space-y-4">
+          <h2 className="text-xl font-semibold text-stone-700">Recent Projects</h2>
+          <ul className="space-y-2">
+            {recentProjects.map(project => (
+              <li key={project.id} className="flex items-center p-2 hover:bg-stone-50 rounded-md transition-colors">
+                <FileText className="h-5 w-5 mr-3 text-stone-400" />
+                <span className="text-stone-800 font-medium">{project.name}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </StatefulView>
     </div>
   );
 };

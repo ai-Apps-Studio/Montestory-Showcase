@@ -7,6 +7,8 @@ import React, { useState, useEffect, memo, useMemo } from 'react';
 import { Loader2, Wand2, AlertTriangle } from 'lucide-react';
 import { useAppState } from '../contexts/AppContext';
 import { Input } from '../components/ui/Input';
+import { getFunctions, httpsCallable } from 'firebase/functions';
+import { StatefulView } from '../components/ui/StatefulView';
 import P5CardPreviewCanvas, { SuggestedItemForP5 } from '../../components/P5CardPreviewCanvas';
 
 // A simple debounce hook. In a real app, this might come from a utility library.
@@ -24,8 +26,8 @@ const useDebounce = <T,>(value: T, delay: number): T => {
 };
 
 /**
- * A hypothetical hook to encapsulate Gemini API logic.
- * This would contain the actual `fetch` call to your backend/cloud function.
+ * A hook to securely call the `generateContent` Firebase Function.
+ * It handles loading, error, and data states.
  */
 const useGeminiApi = (prompt: string) => {
   const [data, setData] = useState<SuggestedItemForP5[] | null>(null);
@@ -42,22 +44,19 @@ const useGeminiApi = (prompt: string) => {
       setIsGenerating(true);
       setError(null);
       try {
-        // In a real app, you would call your backend here, which then calls the Gemini API.
-        // This is a mocked response for demonstration.
-        console.log(`Fetching content for prompt: "${prompt}"`);
-        await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate network delay
+        // Get a reference to the callable function
+        const functions = getFunctions();
+        const generateContent = httpsCallable(functions, 'generateContent');
 
-        // Mocked data structure
-        const mockData: SuggestedItemForP5[] = Array.from({ length: 10 }, (_, i) => ({
-          id: `item-${i}`,
-          imageUrl: `https://picsum.photos/seed/${prompt.replace(/\s/g, '')}${i}/200/300`,
-          userLabel: `${prompt} #${i + 1}`,
-        }));
+        // Call the function. The Firebase SDK automatically handles passing
+        // the user's authentication token.
+        const result = await generateContent({ prompt });
 
-        setData(mockData);
+        // The data is on the `data` property of the result
+        setData((result.data as any).data);
       } catch (err) {
-        console.error("Error generating content:", err);
-        setError("Failed to generate content. Please try again.");
+        console.error("Error calling Firebase Function:", err);
+        setError(err.message || "Failed to generate content. Please try again.");
       } finally {
         setIsGenerating(false);
       }
@@ -83,37 +82,6 @@ const GeminiCanvasViewComponent = () => {
 
   const { data: generatedItems, isGenerating, error } = useGeminiApi(effectivePrompt);
 
-  const renderCanvasContent = () => {
-    if (isGenerating && !generatedItems) {
-      return (
-        <div className="flex flex-col items-center justify-center h-full text-stone-500">
-          <Loader2 className="animate-spin mb-4" size={48} />
-          <p>Generating ideas...</p>
-        </div>
-      );
-    }
-
-    if (error) {
-      return (
-        <div className="flex flex-col items-center justify-center h-full text-red-500">
-          <AlertTriangle className="mb-4" size={48} />
-          <p>{error}</p>
-        </div>
-      );
-    }
-
-    if (!generatedItems) {
-      return (
-        <div className="flex flex-col items-center justify-center h-full text-stone-400">
-          <Wand2 className="mb-4" size={48} />
-          <p>Start typing in the prompt box to generate creative content.</p>
-        </div>
-      );
-    }
-
-    return <P5CardPreviewCanvas items={generatedItems} />;
-  };
-
   return (
     <div className="flex flex-col h-full">
       <header className="p-4 border-b border-stone-200 bg-white">
@@ -130,7 +98,25 @@ const GeminiCanvasViewComponent = () => {
         </div>
       </header>
       <main className="flex-1 bg-stone-50 overflow-auto relative">
-        {renderCanvasContent()}
+        <StatefulView
+          isLoading={isGenerating}
+          error={error}
+          data={generatedItems}
+          loadingContent={
+            <div className="flex flex-col items-center justify-center h-full text-stone-500">
+              <Loader2 className="animate-spin mb-4" size={48} />
+              <p>Generating ideas...</p>
+            </div>
+          }
+          emptyContent={
+            <div className="flex flex-col items-center justify-center h-full text-stone-400">
+              <Wand2 className="mb-4" size={48} />
+              <p>Start typing in the prompt box to generate creative content.</p>
+            </div>
+          }
+        >
+          {generatedItems && <P5CardPreviewCanvas items={generatedItems} />}
+        </StatefulView>
       </main>
     </div>
   );

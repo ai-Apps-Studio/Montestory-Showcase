@@ -1,8 +1,39 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+
+    // Helper function to validate the schema of a new project document.
+    function isNewProject(data) {
+      let requiredKeys = ['name', 'ownerId', 'createdAt'];
+      return data.keys().hasAll(requiredKeys) && data.keys().hasOnly(requiredKeys)
+          && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+          && data.ownerId == request.auth.uid;
     }
+
+    match /projects/{projectId} {
+      // A user must be authenticated to perform any action.
+      // The user's UID must match the ownerId on the document for read, update, and delete.
+      function isOwner() {
+        return request.auth != null && request.auth.uid == resource.data.ownerId;
+      }
+
+      // Allow read and delete only for the document owner.
+      allow read, delete: if isOwner();
+
+      // Allow creation if the user is authenticated and the new document has a valid schema.
+      allow create: if request.auth != null && isNewProject(request.resource.data)
+                    && request.resource.data.createdAt == request.time;
+
+      // Allow update only for the owner, and only for specific fields.
+      allow update: if isOwner()
+                    // Only the 'name' field can be changed.
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+                    // The new name must be a valid non-empty string.
+                    && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100;
+    }
+
+    // Add rules for other collections here...
+
   }
 }

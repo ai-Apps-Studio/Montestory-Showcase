@@ -9,6 +9,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { db } from '../firebase';
 import { Project } from '../types';
 import { ProjectListItem } from './ProjectListItem';
+import { StatefulView } from './ui/StatefulView';
 import { Loader2 } from 'lucide-react';
 
 interface ProjectListProps {
@@ -58,26 +59,25 @@ const ProjectListComponent = ({ onProjectSelect }: ProjectListProps) => {
     return () => unsubscribe();
   }, [currentUser]);
 
-  if (isLoading) {
-    return <div className="flex justify-center items-center p-4"><Loader2 className="animate-spin" size={20} /></div>;
-  }
-
-  if (error) {
-    return <div className="text-red-400 text-sm p-2">{error}</div>;
-  }
-
   return (
-    <div className="flex flex-col space-y-1">
-      {projects.map(project => (
-        // By using a memoized ProjectListItem, we ensure that only the items
-        // that change will re-render, not the entire list.
-        <ProjectListItem
-          key={project.id}
-          project={project}
-          onSelect={onProjectSelect}
-        />
-      ))}
-    </div>
+    <StatefulView
+      isLoading={isLoading}
+      error={error}
+      data={projects}
+      loadingContent={<div className="flex justify-center items-center p-4"><Loader2 className="animate-spin" size={20} /></div>}
+      errorContent={(err) => <div className="text-red-400 text-sm p-2">{err}</div>}
+      emptyContent={<div className="text-stone-400 text-sm p-2">No projects found.</div>}
+    >
+      <div className="flex flex-col space-y-1">
+        {projects.map(project => (
+          <ProjectListItem
+            key={project.id}
+            project={project}
+            onSelect={onProjectSelect}
+          />
+        ))}
+      </div>
+    </StatefulView>
   );
 };
 

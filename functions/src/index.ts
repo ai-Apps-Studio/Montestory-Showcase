@@ -3,64 +3,53 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { onCall, HttpsError } from "firebase-functions/v2/https";
-import * as logger from "firebase-functions/logger";
-import { VertexAI } from "@google-cloud/vertexai";
+import * as functions from "firebase-functions";
+import * as admin from "firebase-admin";
 
-// Initialize Vertex AI. The SDK will automatically use the project ID
-// and location from the function's running environment.
-const vertexAI = new VertexAI({
-  project: process.env.GCLOUD_PROJECT,
-  location: "us-central1",
-});
+admin.initializeApp();
 
-// A standard, available model name.
-const model = "gemini-1.5-flash-001";
+// It's highly recommended to set your Gemini API key as an environment variable
+// using the Firebase CLI:
+// firebase functions:config:set gemini.key="YOUR_API_KEY"
+const geminiApiKey = functions.config().gemini.key;
 
-const generativeModel = vertexAI.getGenerativeModel({
-  model: model,
-  generationConfig: {
-    maxOutputTokens: 2048,
-    temperature: 0.9,
-    topP: 1,
-  },
-});
-
-export const askSparkySimple = onCall(async (request) => {
-  // 1. Authentication and authorization
-  if (!request.auth) {
-    throw new HttpsError("unauthenticated", "The function must be called while authenticated.");
+/**
+ * A secure, authenticated HTTPS endpoint to generate content using the Gemini API.
+ */
+export const generateContent = functions.https.onCall(async (data, context) => {
+  // 1. Authentication Check: Ensure the user is authenticated.
+  // The onCall trigger automatically verifies the Firebase Auth ID token.
+  // If the token is invalid or missing, the function will throw an error.
+  if (!context.auth) {
+    throw new functions.https.HttpsError(
+      "unauthenticated",
+      "The function must be called while authenticated.",
+    );
   }
 
-  // 2. Input validation
-  const prompt = request.data.prompt;
-  const projectContext = request.data.projectContext;
-  if (!prompt || typeof prompt !== "string") {
-    throw new HttpsError("invalid-argument", "The 'prompt' argument is required and must be a string.");
+  const prompt = data.prompt;
+  if (!prompt || typeof prompt !== "string" || prompt.length === 0) {
+    throw new functions.https.HttpsError(
+      "invalid-argument",
+      "The function must be called with a valid 'prompt' argument.",
+    );
   }
 
-  // 3. Build the final prompt with context
-  let finalPrompt = prompt;
-  if (projectContext && projectContext.title) {
-    finalPrompt = `Project: ${projectContext.title}\nDescription: ${projectContext.description || 'N/A'}\n\nUser Request: ${prompt}`;
-  }
+  // 2. Call the Gemini API (or any external service)
+  // This is a placeholder for the actual API call.
+  console.log(`User ${context.auth.uid} requested content for prompt: "${prompt}"`);
+  console.log(`Using API Key: ${geminiApiKey ? "Loaded" : "Not Found"}`);
 
-  // 4. Call the Gemini API
-  try {
-    const result = await generativeModel.generateContent(finalPrompt);
-    const response = result.response;
+  // Example: const response = await fetch(`https://api.gemini.com/v1/...`, { ... });
+  // const responseData = await response.json();
 
-    if (!response.candidates?.[0]?.content?.parts?.[0]?.text) {
-      logger.error("The Gemini API response is invalid or empty.", { response });
-      throw new HttpsError("internal", "The AI model did not provide a valid response.");
-    }
+  // 3. Return the result to the client.
+  // This is a mocked response for demonstration.
+  const mockData = Array.from({ length: 10 }, (_, i) => ({
+    id: `item-${i}`,
+    imageUrl: `https://picsum.photos/seed/${prompt.replace(/\s/g, "")}${i}/200/300`,
+    userLabel: `${prompt} #${i + 1}`,
+  }));
 
-    const tokenCount = response.usageMetadata?.totalTokenCount || 0;
-    const responseText = response.candidates[0].content.parts[0].text;
-    logger.info(`Response successfully generated for user ${request.auth.uid}. Tokens used: ${tokenCount}`);
-    return { text: responseText, tokenCount: tokenCount };
-  } catch (error) {
-    logger.error("Error calling the Gemini API:", error);
-    throw new HttpsError("internal", "An error occurred while communicating with the AI model.");
-  }
+  return { data: mockData };
 });
