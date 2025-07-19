@@ -9,6 +9,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { db } from '../firebase';
 import { Project } from '../types';
 import { Loader2, FileText } from 'lucide-react';
+import { Card } from '../components/ui/Card';
 
 /**
  * A memoized component for the main dashboard view.
@@ -64,15 +65,15 @@ const DashboardViewComponent = () => {
 
     if (recentProjects.length === 0) {
       return (
-        <div className="text-center text-stone-500 p-8 bg-white rounded-lg shadow-sm">
+        <Card className="text-center text-stone-500 p-8">
           <h2 className="text-xl font-semibold text-stone-700 mb-2">Welcome to Sparky Studio!</h2>
           <p>You don't have any projects yet. Click "New Project" in the sidebar to get started.</p>
-        </div>
+        </Card>
       );
     }
 
     return (
-      <div className="bg-white p-6 rounded-lg shadow-sm space-y-4">
+      <Card className="p-6 space-y-4">
         <h2 className="text-xl font-semibold text-stone-700">Recent Projects</h2>
         <ul className="space-y-2">
           {recentProjects.map(project => (
@@ -82,7 +83,7 @@ const DashboardViewComponent = () => {
             </li>
           ))}
         </ul>
-      </div>
+      </Card>
     );
   };
 
