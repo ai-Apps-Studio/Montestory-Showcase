@@ -1,40 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import './App.css'
 
 function App() {
-  const [message, setMessage] = useState('Connecting to the backend...');
   const [seedStatus, setSeedStatus] = useState('');
   const [exportStatus, setExportStatus] = useState(''); // State for export status
-
-  useEffect(() => {
-    const fetchWithRetry = async (retries = 5, delay = 1000) => {
-      for (let i = 0; i < retries; i++) {
-        try {
-           // Add `cache: 'no-cache'` to prevent the browser from returning a 304 Not Modified
-          // response, which has no body and causes `response.json()` to fail.
-          const response = await fetch('/api/helloSparky', { cache: 'no-cache' });
-          if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-          }
-          // If we get a successful response, parse it and update state
-          const data = await response.json();
-          setMessage(data.message);
-          return; // Exit the function successfully
-        } catch (error) {
-          console.log(`Attempt ${i + 1} failed. Retrying in ${delay / 1000}s...`);
-          // Wait for the specified delay before the next attempt
-          await new Promise(res => setTimeout(res, delay));
-          // Increase delay for the next retry (exponential backoff)
-          delay *= 2;
-        }
-      }
-      // If all retries fail, set the final error message
-      console.error("Error calling helloSparky function after multiple retries.");
-      setMessage('Could not connect to the backend. Please ensure you have run `nix-shell` in the terminal before starting the server.');
-    };
-
-    fetchWithRetry();
-  }, []); // The empty array ensures this effect runs only once
 
   // A generic handler for making API calls to our functions
   const createApiCallHandler = (
@@ -93,8 +62,7 @@ function App() {
   return (
     <div className="App">
       <header className="App-header">
-        <h1>Welcome to Sparky Studio!</h1>
-        <p><strong>Message from Backend:</strong> {message}</p>        
+        <h1>Welcome to Sparky Studio!</h1>       
         <div className="DevTools">
           <h2>Developer Tools</h2>
           <div className="DevTools-actions">
