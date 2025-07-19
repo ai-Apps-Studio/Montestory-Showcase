@@ -38,7 +38,7 @@ function App() {
     // If a user is logged in but the view is still on a public page,
     // redirect them to the dashboard. This handles fresh logins and page reloads.
     if (currentUser && (activeView === 'login' || activeView === 'signup')) {
-      setActiveView('dashboard');
+      setActiveView('welcome');
     }
 
     // If no user is logged in but the view is on a private page,

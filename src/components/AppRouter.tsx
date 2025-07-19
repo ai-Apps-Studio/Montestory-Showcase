@@ -7,6 +7,7 @@ import React, { memo } from 'react';
 import { useAppState } from '../contexts/AppContext';
 import { Project } from '../types';
 import { CreateProjectView } from '../views/CreateProjectView';
+import { WelcomeView } from '../views/WelcomeView';
 import { DashboardView } from '../views/DashboardView';
 import { GeminiCanvasView } from '../views/GeminiCanvasView';
 import { GlobalSettingsView } from '../views/GlobalSettingsView';
@@ -27,6 +28,8 @@ const AppRouterComponent = ({ onProjectCreated }: AppRouterProps) => {
   const { activeView, currentProject, currentTemplate } = useAppState();
 
   switch (activeView) {
+    case 'welcome':
+      return <WelcomeView />;
     case 'dashboard':
       return <DashboardView />;
     case 'create-project':
