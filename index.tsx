@@ -28,7 +28,7 @@ import { Loader2 } from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from './src/firebase';
 
-function AIPlayLearnStudioApp() {
+function App() {
   const {
     currentProject,
     setCurrentProject,
@@ -43,28 +43,59 @@ function AIPlayLearnStudioApp() {
     isLoading,
     setIsLoading,
   } = useAppContext();
+  const { currentUser, isLoading: isAuthLoading } = useAuth();
 
-  const handleProjectSelect = useCallback((project: Project) => {
-    setCurrentProject(project);
-    setActiveView('workshop-editor');
-  }, [setCurrentProject, setActiveView]);
+  // Gestionează schimbările de vizualizare la modificarea stării de autentificare
+  useEffect(() => {
+    if (!isAuthLoading && !currentUser) {
+      // Dacă utilizatorul se deloghează sau nu a fost niciodată logat, afișează pagina de login
+      setActiveView('login');
+    } else if (!isAuthLoading && currentUser && (activeView === 'login' || activeView === 'signup')) {
+      // Dacă utilizatorul tocmai s-a logat sau pagina s-a reîncărcat, comută la dashboard
+      setActiveView('dashboard');
+    }
+  }, [currentUser, isAuthLoading, activeView, setActiveView]);
 
-  // Handle direct links to projects
+  // Gestionează linkurile directe către un proiect
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const projectId = urlParams.get('projectId');
-    if (projectId && !currentProject) {
+    // Rulează doar dacă există un projectId în URL și suntem logați
+    if (projectId && currentUser && !currentProject) {
       setIsLoading(true);
       const projectRef = doc(db, 'projects', projectId);
       getDoc(projectRef).then(docSnap => {
         if (docSnap.exists()) {
-          handleProjectSelect({ id: docSnap.id, ...docSnap.data() } as Project);
+          setCurrentProject({ id: docSnap.id, ...docSnap.data() } as Project);
+          setActiveView('workshop-editor');
         } else {
           setErrorMessage("Project from link not found.");
         }
       }).finally(() => setIsLoading(false));
     }
-  }, [currentProject, handleProjectSelect, setErrorMessage, setIsLoading]);
+  }, [currentUser, currentProject, setCurrentProject, setActiveView, setErrorMessage, setIsLoading]);
+
+  if (isAuthLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-stone-100">
+        <Loader2 size={48} className="animate-spin text-purple-600" />
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    if (activeView === 'signup') {
+      return <SignUp setActiveView={setActiveView} setAppInfoMessage={setInfoMessage} />;
+    }
+    return <Login setActiveView={setActiveView} />;
+  }
+
+  // ---- De aici, este interfața principală a aplicației pentru utilizatorii logați ----
+
+  const handleProjectSelect = useCallback((project: Project) => {
+    setCurrentProject(project);
+    setActiveView('workshop-editor');
+  }, [setCurrentProject, setActiveView]);
 
   const handleViewChange = (view: ActiveView) => {
     setActiveView(view);
@@ -93,6 +124,8 @@ function AIPlayLearnStudioApp() {
       case 'workspaces':
         return <WorkspacesView />;
       default:
+        // Nu afișa login/signup aici, sunt gestionate mai sus
+        if (activeView === 'login' || activeView === 'signup') return null;
         return <DashboardView />;
     }
   };
@@ -115,40 +148,6 @@ function AIPlayLearnStudioApp() {
   );
 }
 
-function App() {
-  const { currentUser, isLoading: isAuthLoading } = useAuth();
-  const [activeView, setActiveView] = useState<ActiveView>('login');
-
-  useEffect(() => {
-    if (currentUser) {
-      setActiveView('dashboard');
-    } else {
-      setActiveView('login');
-    }
-  }, [currentUser]);
-
-  if (isAuthLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-100">
-        <Loader2 size={48} className="animate-spin text-purple-600" />
-      </div>
-    );
-  }
-
-  if (!currentUser) {
-    if (activeView === 'signup') {
-      return <SignUp setActiveView={setActiveView} setAppInfoMessage={() => {}} />;
-    }
-    return <Login setActiveView={setActiveView} />;
-  }
-
-  return (
-    <AppProvider>
-      <AIPlayLearnStudioApp />
-    </AppProvider>
-  );
-}
-
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Failed to find the root element');
 const root = ReactDOM.createRoot(rootElement);
@@ -156,7 +155,9 @@ const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
     <AuthProvider>
-      <App />
+      <AppProvider>
+        <App />
+      </AppProvider>
     </AuthProvider>
   </React.StrictMode>
 );

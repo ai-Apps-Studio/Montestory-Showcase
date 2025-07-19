@@ -6,10 +6,10 @@
 import React, { useState, useMemo } from 'react';
 import { Plus, LayoutDashboard, Settings, Folder, Trash2, BookOpen, Palette, Tag as TagIcon, Users, Sun, Moon, Gift, Loader2, Search, X, LayoutGrid } from 'lucide-react';
 import { useAppContext } from '../contexts/AppContext';
-import { Project } from '../types';
+import { Project, ActiveView } from '../types';
 
 interface AppSidebarProps {
-  onViewChange: (view: string) => void;
+  onViewChange: (view: ActiveView) => void;
   onProjectSelect: (project: Project) => void;
   onNewProject: () => void;
 }
