@@ -3,54 +3,18 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { Timestamp } from 'firebase/firestore';
-
-// Core Data Structures
-export interface Project {
-  id: string;
-  title: string;
-  description: string;
-  status: 'draft' | 'published';
-  ownerId: string;
-  workspaceId: string;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-  categoryId?: string;
-  tagIds?: string[];
-}
-
-export interface Template {
-  id: string;
-  name: string;
-  slug: string;
-  description: string;
-  // other template fields...
-}
-
-export interface TaxonomyItem {
-  id: string;
-  name:string;
-  slug?: string;
-  prompt?: string;
-  isDefault?: boolean;
-}
-
-// User and Workspace
+// Represents a user within the application, mapping from Firebase Auth.
 export interface User {
   uid: string;
   email: string | null;
   displayName: string | null;
 }
 
-export interface UserWorkspace {
-  id: string;
-  name: string;
-  ownerId: string;
-}
-
-
-// Application State
+// Defines the possible views/pages in the application for routing.
 export type ActiveView =
+  | 'login'
+  | 'signup'
+  | 'welcome'
   | 'dashboard'
   | 'create-project'
   | 'workshop-editor'
@@ -59,15 +23,61 @@ export type ActiveView =
   | 'template-detail'
   | 'settings'
   | 'taxonomies'
-  | 'workspaces'
-  | 'login'
-  | 'signup';
+  | 'workspaces';
 
-export interface AppSettings {
-  theme: 'light' | 'dark';
+// Represents a single option in a quiz question.
+export interface QuizOption {
+  id: string;
+  text: string;
+  isCorrect?: boolean;
 }
 
-// This is a placeholder, it will be used by other components later.
-export interface UserSettings {
-  // User-specific settings will go here
+// Represents a single question in a quiz.
+export interface QuizQuestion {
+  id: string;
+  questionText: string;
+  options: QuizOption[];
+}
+
+// The structure for the 'content' field when a component is a Quiz.
+export interface QuizContent {
+  questions: QuizQuestion[];
+}
+
+// Represents a generic component within a project (e.g., a text block, an image, a quiz).
+export interface ProjectComponent {
+  id: string;
+  type: 'TextSection' | 'Image' | 'Quiz';
+  title: string;
+  content: string | QuizContent;
+}
+
+// Represents a user-created project.
+export interface Project {
+  id: string;
+  name: string;
+  title: string;
+  description: string;
+  ownerId: string;
+  createdAt: any; // Firestore serverTimestamp
+  coverImageUrl?: string;
+  components?: ProjectComponent[];
+}
+
+// Represents a template available in the showcase.
+export interface Template {
+  id: string;
+  title: string;
+  description: string;
+  creatorName: string;
+  averageRating: number;
+  price: number;
+  coverImageUrl?: string;
+  baseComponents?: ProjectComponent[];
+}
+
+// Represents the global application settings.
+export interface AppSettings {
+  apiKey: string;
+  brandName: string;
 }
