@@ -12,10 +12,11 @@ import { ProjectList } from './ProjectList';
 interface AppSidebarProps {
   onViewChange: (view: ActiveView) => void;
   onProjectSelect: (project: Project) => void;
+  onProjectDelete: (projectId: string) => void;
   onNewProject: () => void;
 }
 
-export function AppSidebar({ onViewChange, onProjectSelect, onNewProject }: AppSidebarProps) {
+export function AppSidebar({ onViewChange, onProjectSelect, onProjectDelete, onNewProject }: AppSidebarProps) {
   const { logout, idTokenResult } = useAuth();
   const isAdmin = idTokenResult?.claims.admin;
 
@@ -34,7 +35,7 @@ export function AppSidebar({ onViewChange, onProjectSelect, onNewProject }: AppS
           </button>
         )}
         <div className="border-t border-stone-200 my-4"></div>
-        <ProjectList onProjectSelect={onProjectSelect} />
+        <ProjectList onProjectSelect={onProjectSelect} onProjectDelete={onProjectDelete} />
       </nav>
       <div className="mt-auto">
         <button onClick={logout} className="w-full text-left flex items-center gap-3 px-2 py-2 text-sm font-medium text-gray-700 rounded-md hover:bg-red-100 hover:text-red-900">

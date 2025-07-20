@@ -14,7 +14,7 @@ import { useProjectDeepLink } from './hooks/useProjectDeepLink';
 import { AppRouter } from './components/AppRouter';
 
 export function AuthenticatedApp() {
-  const { infoMessage, errorMessage, isLoading } = useAppState();
+  const { infoMessage, errorMessage, isLoading, currentProject } = useAppState();
   const {
     setCurrentProject,
     setActiveView,
@@ -29,6 +29,15 @@ export function AuthenticatedApp() {
     setCurrentProject(project);
     setActiveView('workshop-editor');
   }, [setCurrentProject, setActiveView]);
+
+  const handleProjectDelete = useCallback((deletedProjectId: string) => {
+    // If the currently viewed project is the one being deleted,
+    // clear it from the state and return to the main studio view.
+    if (currentProject?.id === deletedProjectId) {
+      setCurrentProject(null);
+      setActiveView('studio');
+    }
+  }, [currentProject, setCurrentProject, setActiveView]);
 
   const handleViewChange = useCallback((view: ActiveView) => {
     setActiveView(view);
@@ -51,6 +60,7 @@ export function AuthenticatedApp() {
       <AppSidebar
         onViewChange={handleViewChange}
         onProjectSelect={handleProjectSelect}
+        onProjectDelete={handleProjectDelete}
         onNewProject={handleNewProject}
       />
       <main className="flex-1 flex flex-col overflow-hidden">
