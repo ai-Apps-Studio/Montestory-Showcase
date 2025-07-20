@@ -24,7 +24,7 @@ export function useUserProjects() {
     const projectsQuery = query(
       collection(db, 'projects'),
       where('ownerId', '==', currentUser.uid),
-      orderBy('createdAt', 'desc')
+      orderBy('order', 'asc') // Sort by the new 'order' field
     );
 
     const unsubscribe = onSnapshot(projectsQuery, (querySnapshot) => {

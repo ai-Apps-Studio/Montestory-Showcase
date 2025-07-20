@@ -99,14 +99,22 @@ export const createProject = functions.https.onCall(async (data, context) => {
   try {
     const blueprint = JSON.parse(blueprintText);
 
+    // Get the count of existing projects to set the order for the new one.
+    const projectsQuery = db.collection('projects').where('ownerId', '==', context.auth.uid);
+    const userProjectsSnap = await projectsQuery.get();
+    const newOrder = userProjectsSnap.size; // size will be the next index (0-based)
+
     const newProjectData = {
       ...blueprint,
       ownerId: context.auth.uid,
       originalPrompt: originalPrompt,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      // Add the order field to place new projects at the end of the list.
+      order: newOrder,
     };
 
     const projectRef = await db.collection('projects').add(newProjectData);
+
 
     // Return the complete project data, including the new ID.
     return { ...newProjectData, id: projectRef.id };
@@ -117,5 +125,174 @@ export const createProject = functions.https.onCall(async (data, context) => {
       throw new functions.https.HttpsError("invalid-argument", "The blueprint text was not valid JSON.");
     }
     throw new functions.https.HttpsError("internal", "Failed to create project.");
+  }
+});
+/**
+ * A callable function to securely delete a user's project.
+ * It verifies that the calling user is the owner of the project before deletion.
+ */
+export const deleteProject = functions.https.onCall(async (data, context) => {
+  // 1. Ensure the user is authenticated.
+  if (!context.auth) {
+    throw new functions.https.HttpsError(
+      "unauthenticated",
+      "The function must be called while authenticated."
+    );
+  }
+
+  const { projectId } = data;
+  if (!projectId || typeof projectId !== 'string') {
+    throw new functions.https.HttpsError(
+      "invalid-argument",
+      "The function must be called with a 'projectId'."
+    );
+  }
+
+  const projectRef = db.collection('projects').doc(projectId);
+
+  try {
+    const doc = await projectRef.get();
+
+    if (!doc.exists) {
+      throw new functions.https.HttpsError("not-found", "Project not found.");
+    }
+
+    // 2. Security Check: Verify ownership.
+    if (doc.data()?.ownerId !== context.auth.uid) {
+      throw new functions.https.HttpsError(
+        "permission-denied",
+        "You do not have permission to delete this project."
+      );
+    }
+
+    // 3. Delete the document.
+    await projectRef.delete();
+
+    return { success: true, message: "Project deleted successfully." };
+
+  } catch (error) {
+    console.error("Error deleting project:", error);
+    if (error instanceof functions.https.HttpsError) {
+        throw error;
+    }
+    throw new functions.https.HttpsError("internal", "Failed to delete project.");
+  }
+});
+
+/**
+ * A callable function to securely update a project's title.
+ * It verifies that the calling user is the owner of the project before updating.
+ */
+export const updateProjectTitle = functions.https.onCall(async (data, context) => {
+  // 1. Ensure the user is authenticated.
+  if (!context.auth) {
+    throw new functions.https.HttpsError(
+      "unauthenticated",
+      "The function must be called while authenticated."
+    );
+  }
+
+  const { projectId, newTitle } = data;
+  if (!projectId || typeof projectId !== 'string' || !newTitle || typeof newTitle !== 'string') {
+    throw new functions.https.HttpsError(
+      "invalid-argument",
+      "The function must be called with a 'projectId' and 'newTitle'."
+    );
+  }
+
+  const projectRef = db.collection('projects').doc(projectId);
+
+  try {
+    const doc = await projectRef.get();
+
+    if (!doc.exists) {
+      throw new functions.https.HttpsError("not-found", "Project not found.");
+    }
+
+    // 2. Security Check: Verify ownership.
+    if (doc.data()?.ownerId !== context.auth.uid) {
+      throw new functions.https.HttpsError("permission-denied", "You do not have permission to edit this project.");
+    }
+
+    // 3. Update the document.
+    await projectRef.update({ guideTitle: newTitle });
+
+    return { success: true, message: "Project title updated successfully." };
+  } catch (error) {
+    console.error("Error updating project title:", error);
+    if (error instanceof functions.https.HttpsError) {
+      throw error;
+    }
+    throw new functions.https.HttpsError("internal", "Failed to update project title.");
+  }
+});
+
+/**
+ * A callable function to securely duplicate a user's project.
+ * It verifies ownership, creates a copy with a new title and order, and returns the new project.
+ */
+export const duplicateProject = functions.https.onCall(async (data, context) => {
+  // 1. Ensure the user is authenticated.
+  if (!context.auth) {
+    throw new functions.https.HttpsError(
+      "unauthenticated",
+      "The function must be called while authenticated."
+    );
+  }
+
+  const { projectId } = data;
+  if (!projectId || typeof projectId !== 'string') {
+    throw new functions.https.HttpsError(
+      "invalid-argument",
+      "The function must be called with a 'projectId'."
+    );
+  }
+
+  const projectRef = db.collection('projects').doc(projectId);
+
+  try {
+    const originalDoc = await projectRef.get();
+
+    if (!originalDoc.exists) {
+      throw new functions.https.HttpsError("not-found", "Project to duplicate not found.");
+    }
+
+    const originalData = originalDoc.data();
+
+    // 2. Security Check: Verify ownership.
+    if (originalData?.ownerId !== context.auth.uid) {
+      throw new functions.https.HttpsError(
+        "permission-denied",
+        "You do not have permission to duplicate this project."
+      );
+    }
+
+    // 3. Get the highest current order value to place the new project at the end.
+    const projectsQuery = db.collection('projects')
+      .where('ownerId', '==', context.auth.uid)
+      .orderBy('order', 'desc')
+      .limit(1);
+    const lastProjectSnap = await projectsQuery.get();
+    const lastOrder = lastProjectSnap.docs[0]?.data().order ?? -1;
+
+    // 4. Prepare new project data
+    const newProjectData = {
+      ...originalData,
+      guideTitle: `${originalData?.guideTitle || 'Untitled'} (Copy)`,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      order: lastOrder + 1, // Place it at the end
+    };
+
+    // 5. Create the new document
+    const newProjectRef = await db.collection('projects').add(newProjectData);
+
+    return { ...newProjectData, id: newProjectRef.id };
+
+  } catch (error) {
+    console.error("Error duplicating project:", error);
+    if (error instanceof functions.https.HttpsError) {
+        throw error;
+    }
+    throw new functions.https.HttpsError("internal", "Failed to duplicate project.");
   }
 });
