@@ -37,58 +37,40 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.askSparkySimple = void 0;
-const https_1 = require("firebase-functions/v2/https");
-const logger = __importStar(require("firebase-functions/logger"));
-const vertexai_1 = require("@google-cloud/vertexai");
-// Initialize Vertex AI. The SDK will automatically use the project ID
-// and location from the function's running environment.
-const vertexAI = new vertexai_1.VertexAI({
-    project: process.env.GCLOUD_PROJECT,
-    location: "us-central1",
-});
-// A standard, available model name.
-const model = "gemini-1.5-flash-001";
-const generativeModel = vertexAI.getGenerativeModel({
-    model: model,
-    generationConfig: {
-        maxOutputTokens: 2048,
-        temperature: 0.9,
-        topP: 1,
-    },
-});
-exports.askSparkySimple = (0, https_1.onCall)(async (request) => {
-    // 1. Authentication and authorization
+exports.generateContent = exports.dailyDataCollector = exports.seedGoldenExamples = void 0;
+const functions = __importStar(require("firebase-functions"));
+const admin = __importStar(require("firebase-admin"));
+const admin_1 = require("./admin");
+Object.defineProperty(exports, "seedGoldenExamples", { enumerable: true, get: function () { return admin_1.seedGoldenExamples; } });
+Object.defineProperty(exports, "dailyDataCollector", { enumerable: true, get: function () { return admin_1.dailyDataCollector; } });
+admin.initializeApp();
+/**
+ * A secure, authenticated HTTPS endpoint to generate content using the Gemini API.
+ */
+exports.generateContent = functions.https.onCall(async (request) => {
+    // 1. Authentication Check
     if (!request.auth) {
-        throw new https_1.HttpsError("unauthenticated", "The function must be called while authenticated.");
+        throw new functions.https.HttpsError("unauthenticated", "The function must be called while authenticated.");
     }
-    // 2. Input validation
+    // 2. Safely get the API key inside the function
+    const geminiApiKey = functions.config().vertexai?.api_key;
+    if (!geminiApiKey) {
+        console.error("FATAL: Vertex AI API key is not configured. Run 'firebase functions:config:set vertexai.api_key=\"YOUR_API_KEY\"'");
+        throw new functions.https.HttpsError("internal", "The server is missing a required configuration.");
+    }
     const prompt = request.data.prompt;
-    const projectContext = request.data.projectContext;
-    if (!prompt || typeof prompt !== "string") {
-        throw new https_1.HttpsError("invalid-argument", "The 'prompt' argument is required and must be a string.");
+    if (!prompt || typeof prompt !== "string" || prompt.length === 0) {
+        throw new functions.https.HttpsError("invalid-argument", "The function must be called with a valid 'prompt' argument.");
     }
-    // 3. Build the final prompt with context
-    let finalPrompt = prompt;
-    if (projectContext && projectContext.title) {
-        finalPrompt = `Project: ${projectContext.title}\nDescription: ${projectContext.description || 'N/A'}\n\nUser Request: ${prompt}`;
-    }
-    // 4. Call the Gemini API
-    try {
-        const result = await generativeModel.generateContent(finalPrompt);
-        const response = result.response;
-        if (!response.candidates?.[0]?.content?.parts?.[0]?.text) {
-            logger.error("The Gemini API response is invalid or empty.", { response });
-            throw new https_1.HttpsError("internal", "The AI model did not provide a valid response.");
-        }
-        const tokenCount = response.usageMetadata?.totalTokenCount || 0;
-        const responseText = response.candidates[0].content.parts[0].text;
-        logger.info(`Response successfully generated for user ${request.auth.uid}. Tokens used: ${tokenCount}`);
-        return { text: responseText, tokenCount: tokenCount };
-    }
-    catch (error) {
-        logger.error("Error calling the Gemini API:", error);
-        throw new https_1.HttpsError("internal", "An error occurred while communicating with the AI model.");
-    }
+    // 3. Call the Gemini API
+    console.log(`User ${request.auth.uid} requested content for prompt: "${prompt}"`);
+    console.log(`Using API Key: ${geminiApiKey ? "Loaded" : "Not Found"}`);
+    // For now, return a mock response.
+    return {
+        data: [
+            { id: "1", imageUrl: "https://via.placeholder.com/150", userLabel: "Generated Image 1" },
+            { id: "2", imageUrl: "https://via.placeholder.com/150", userLabel: "Generated Image 2" },
+        ],
+    };
 });
 //# sourceMappingURL=index.js.map

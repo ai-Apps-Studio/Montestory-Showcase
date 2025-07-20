@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect, memo } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import { db } from '../firebase';
 import { AppSettings } from '../types';
 import { useAppDispatch } from '../contexts/AppContext';
@@ -18,6 +19,7 @@ const GlobalSettingsViewComponent = () => {
   const [settings, setSettings] = useState<AppSettings>({ apiKey: '', brandName: '' });
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSeeding, setIsSeeding] = useState(false);
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -52,6 +54,24 @@ const GlobalSettingsViewComponent = () => {
     }
   };
 
+  const handleSeedData = async () => {
+    if (!window.confirm('Are you sure you want to seed the database with golden examples? This action is irreversible.')) {
+      return;
+    }
+    setIsSeeding(true);
+    try {
+      const functions = getFunctions();
+      const seedGoldenExamples = httpsCallable(functions, 'seedGoldenExamples');
+      await seedGoldenExamples();
+      setInfoMessage('Successfully seeded the database with golden examples.');
+    } catch (error: any) {
+      console.error("Error seeding data:", error);
+      setErrorMessage(error.message || 'Failed to seed data.');
+    } finally {
+      setIsSeeding(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex justify-center items-center p-8">
@@ -63,7 +83,7 @@ const GlobalSettingsViewComponent = () => {
   return (
     <div className="p-8 max-w-2xl mx-auto">
       <h1 className="text-3xl font-bold text-stone-800 mb-6">Global Settings</h1>
-      <Card className="p-8">
+      <Card className="p-8 mb-8">
         <div className="space-y-4">
           <div>
             <label htmlFor="brandName" className="block text-stone-700 font-semibold mb-2">
@@ -74,7 +94,7 @@ const GlobalSettingsViewComponent = () => {
               id="brandName"
               value={settings.brandName}
               onChange={(e) => setSettings(prev => ({ ...prev, brandName: e.target.value }))}
-              disabled={isSaving}
+              disabled={isSaving || isSeeding}
             />
           </div>
           <div>
@@ -87,16 +107,27 @@ const GlobalSettingsViewComponent = () => {
               value={settings.apiKey}
               onChange={(e) => setSettings(prev => ({ ...prev, apiKey: e.target.value }))}
               placeholder="Enter your Google AI Studio API Key"
-              disabled={isSaving}
+              disabled={isSaving || isSeeding}
             />
             <p className="text-sm text-stone-500 mt-1">
               This key is stored securely and is not exposed to the client.
             </p>
           </div>
           <div className="flex justify-end pt-4">
-            <Button onClick={handleSave} isLoading={isSaving} className="w-auto">
+            <Button onClick={handleSave} isLoading={isSaving} disabled={isSeeding} className="w-auto">
               {isSaving ? 'Saving...' : 'Save Settings'}
             </Button>
+          </div>
+        </div>
+      </Card>
+
+      <h2 className="text-2xl font-bold text-stone-800 mb-4">Developer Actions</h2>
+      <Card className="p-8">
+        <div className="space-y-4">
+          <div>
+            <h3 className="font-semibold text-stone-700">Seed Golden Examples</h3>
+            <p className="text-sm text-stone-500 mb-2">Populate the 'projects' and 'templates' collections with the initial high-quality examples from `training_data.jsonl`.</p>
+            <Button onClick={handleSeedData} isLoading={isSeeding} disabled={isSaving} className="w-auto">Seed Database</Button>
           </div>
         </div>
       </Card>

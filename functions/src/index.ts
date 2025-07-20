@@ -5,29 +5,33 @@
 
 import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
+import { seedGoldenExamples, dailyDataCollector } from "./admin";
 
 admin.initializeApp();
 
-// It's highly recommended to set your Gemini API key as an environment variable
-// using the Firebase CLI:
-// firebase functions:config:set gemini.key="YOUR_API_KEY"
-const geminiApiKey = functions.config().gemini.key;
+// Export the functions for deployment
+export { seedGoldenExamples, dailyDataCollector };
 
 /**
  * A secure, authenticated HTTPS endpoint to generate content using the Gemini API.
  */
-export const generateContent = functions.https.onCall(async (data, context) => {
-  // 1. Authentication Check: Ensure the user is authenticated.
-  // The onCall trigger automatically verifies the Firebase Auth ID token.
-  // If the token is invalid or missing, the function will throw an error.
-  if (!context.auth) {
+export const generateContent = functions.https.onCall(async (request) => {
+  // 1. Authentication Check
+  if (!request.auth) {
     throw new functions.https.HttpsError(
       "unauthenticated",
       "The function must be called while authenticated.",
     );
   }
 
-  const prompt = data.prompt;
+  // 2. Safely get the API key inside the function
+  const geminiApiKey = functions.config().vertexai?.api_key;
+  if (!geminiApiKey) {
+    console.error("FATAL: Vertex AI API key is not configured. Run 'firebase functions:config:set vertexai.api_key=\"YOUR_API_KEY\"'");
+    throw new functions.https.HttpsError("internal", "The server is missing a required configuration.");
+  }
+  
+  const prompt = request.data.prompt;
   if (!prompt || typeof prompt !== "string" || prompt.length === 0) {
     throw new functions.https.HttpsError(
       "invalid-argument",
@@ -35,21 +39,15 @@ export const generateContent = functions.https.onCall(async (data, context) => {
     );
   }
 
-  // 2. Call the Gemini API (or any external service)
-  // This is a placeholder for the actual API call.
-  console.log(`User ${context.auth.uid} requested content for prompt: "${prompt}"`);
+  // 3. Call the Gemini API
+  console.log(`User ${request.auth.uid} requested content for prompt: "${prompt}"`);
   console.log(`Using API Key: ${geminiApiKey ? "Loaded" : "Not Found"}`);
 
-  // Example: const response = await fetch(`https://api.gemini.com/v1/...`, { ... });
-  // const responseData = await response.json();
-
-  // 3. Return the result to the client.
-  // This is a mocked response for demonstration.
-  const mockData = Array.from({ length: 10 }, (_, i) => ({
-    id: `item-${i}`,
-    imageUrl: `https://picsum.photos/seed/${prompt.replace(/\s/g, "")}${i}/200/300`,
-    userLabel: `${prompt} #${i + 1}`,
-  }));
-
-  return { data: mockData };
+  // For now, return a mock response.
+  return {
+    data: [
+      { id: "1", imageUrl: "https://via.placeholder.com/150", userLabel: "Generated Image 1" },
+      { id: "2", imageUrl: "https://via.placeholder.com/150", userLabel: "Generated Image 2" },
+    ],
+  };
 });

@@ -4,10 +4,10 @@
   "description": "Main package for the Sparky Studio Firebase project.",
   "type": "module",
   "scripts": {
-    "deploy": "firebase deploy",
+    "deploy": "npx firebase deploy",
     "build": "vite build",
-    "deploy:full": "npm run build && firebase deploy",
-    "dev:emulators": "firebase emulators:start",
+    "deploy:full": "npm run build && npx firebase deploy",
+    "dev:emulators": "npx firebase emulators:start",
     "dev:vite": "vite --host",
     "predev": "(cd functions && npm run build)",
     "dev": "concurrently -k -s first \"npm:dev:emulators\" \"npm:dev:vite\"",
@@ -15,8 +15,8 @@
     "lighthouse:test": "lighthouse http://localhost:4173 --output-path=./lighthouse-report.html --only-categories=performance,accessibility,best-practices,seo --view --chrome-flags='--headless=new --no-sandbox --disable-dev-shm-usage'",
     "preview": "npm run build && vite preview",
     "test": "jest",
-    "deploy:functions": "firebase deploy --only functions",
-    "deploy:maintenance": "firebase deploy --only functions:dailyMaintenance,functions:runExportNow"
+    "deploy:functions": "npx firebase deploy --only functions",
+    "deploy:maintenance": "npx firebase deploy --only functions:dailyMaintenance,functions:runExportNow"
   },
   "dependencies": {
     "@google/genai": "^1.10.0",
@@ -35,6 +35,7 @@
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
     "@vitejs/plugin-react": "^4.2.0",
+    "firebase-admin": "^12.2.0",
     "concurrently": "^8.2.2",
     "firebase-tools": "latest",
     "jest": "^29.7.0",
