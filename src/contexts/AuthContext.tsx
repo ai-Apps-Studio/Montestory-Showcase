@@ -4,13 +4,22 @@
  */
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
+import { 
+  onAuthStateChanged, 
+  User as FirebaseUser,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut
+} from 'firebase/auth';
 import { auth } from '../firebase';
 import { User } from '../types';
 
 interface AuthContextType {
   currentUser: User | null;
   isLoading: boolean;
+  signUp: (email: string, password: string) => Promise<FirebaseUser>;
+  login: (email: string, password: string) => Promise<FirebaseUser>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -39,7 +48,21 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return () => unsubscribe();
   }, []);
 
-  const value = { currentUser, isLoading };
+  const signUp = async (email: string, password: string): Promise<FirebaseUser> => {
+    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+    return userCredential.user;
+  };
+
+  const login = async (email: string, password: string): Promise<FirebaseUser> => {
+    const userCredential = await signInWithEmailAndPassword(auth, email, password);
+    return userCredential.user;
+  };
+
+  const logout = (): Promise<void> => {
+    return signOut(auth);
+  };
+
+  const value = { currentUser, isLoading, signUp, login, logout };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

@@ -7,9 +7,9 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
-import { getStorage, connectStorageEmulator } from 'firebase/storage';
 
-// !!! IMPORTANT: Replace with your actual Firebase project configuration from the Firebase console
+// IMPORTANT: Replace with your actual Firebase project configuration
+// You can find this in your Firebase project settings.
 const firebaseConfig = {
   apiKey: "AIzaSyCI2rSrUrbzzpoJ16wH6wDlkohzWwo2iqc",
   authDomain: "ai-play-learn-app.firebaseapp.com",
@@ -19,19 +19,20 @@ const firebaseConfig = {
   appId: "1:173830137578:web:f1c7316ead9ae3c81fd993"
 };
 
-// Initialize Firebase
-export const app = initializeApp(firebaseConfig);
+const app = initializeApp(firebaseConfig);
 
-export const auth = getAuth(app);
-export const db = getFirestore(app);
-export const functions = getFunctions(app, "us-central1"); // Specify region
-export const storage = getStorage(app);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const functions = getFunctions(app);
 
-// This is the KEY: Vite exposes its dev status in `import.meta.env.DEV`
-if (import.meta.env.DEV) {
-  console.log("DEV mode: Connecting to Firebase Emulators");
-  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-  connectFirestoreEmulator(db, '127.0.0.1', 8080);
-  connectFunctionsEmulator(functions, '127.0.0.1', 5001);
-  connectStorageEmulator(storage, '127.0.0.1', 9199);
+// This logic ensures we connect to the correct services in each environment
+const isStudioPreview = !!import.meta.env.FIREBASE_STUDIO_PREVIEW_URL;
+
+if (import.meta.env.DEV && !isStudioPreview) {
+  // In local development (e.g., on your own machine), connect to all emulators.
+  connectAuthEmulator(auth, 'http://localhost:9099');
+  connectFirestoreEmulator(db, 'localhost', 8080);
+  connectFunctionsEmulator(functions, 'localhost', 5001);
 }
+
+export { app, auth, db, functions };

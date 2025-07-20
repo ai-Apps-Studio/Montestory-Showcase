@@ -5,13 +5,12 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
-    // When running the dev server, we want to proxy API requests to the functions emulator.
-    // This is the same behavior that firebase.json provides for the hosting emulator.
+    // This is the crucial part that connects the frontend dev server
+    // to the Firebase Functions emulator.
     proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:5001/ai-play-learn-app/us-central1',
+      '/ai-play-learn-app/us-central1': {
+        target: 'http://127.0.0.1:5001',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },
   },

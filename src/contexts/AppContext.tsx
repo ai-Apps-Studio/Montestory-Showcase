@@ -81,3 +81,10 @@ export const useAppDispatch = () => {
   if (context === undefined) throw new Error('useAppDispatch must be used within an AppProvider');
   return context;
 };
+
+// Custom hook to consume both state and dispatch for convenience.
+export const useAppContext = () => {
+  const state = useAppState();
+  const dispatch = useAppDispatch();
+  return { ...state, ...dispatch };
+};
