@@ -16,7 +16,7 @@ import { Loader2 } from 'lucide-react';
 
 const GlobalSettingsViewComponent = () => {
   const { setInfoMessage, setErrorMessage } = useAppDispatch();
-  const [settings, setSettings] = useState<AppSettings>({ apiKey: '', brandName: '' });
+  const [settings, setSettings] = useState<AppSettings>({ apiKey: '', brandName: '', tunedModelEndpoint: '' });
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
@@ -61,7 +61,8 @@ const GlobalSettingsViewComponent = () => {
     setIsSeeding(true);
     try {
       const functions = getFunctions();
-      const seedGoldenExamples = httpsCallable(functions, 'seedGoldenExamples');
+      // Call the function in the 'sparky-tuner' codebase by prefixing the function name.
+      const seedGoldenExamples = httpsCallable(functions, 'sparky-tuner-seedGoldenExamples');
       await seedGoldenExamples();
       setInfoMessage('Successfully seeded the database with golden examples.');
     } catch (error: any) {
@@ -112,6 +113,20 @@ const GlobalSettingsViewComponent = () => {
             <p className="text-sm text-stone-500 mt-1">
               This key is stored securely and is not exposed to the client.
             </p>
+          </div>
+          <div>
+            <label htmlFor="tunedModelEndpoint" className="block text-stone-700 font-semibold mb-2">
+              Fine-Tuned Model Endpoint (Optional)
+            </label>
+            <Input
+              type="text"
+              id="tunedModelEndpoint"
+              value={settings.tunedModelEndpoint || ''}
+              onChange={(e) => setSettings(prev => ({ ...prev, tunedModelEndpoint: e.target.value }))}
+              placeholder="e.g., projects/your-id/locations/us-central1/endpoints/12345"
+              disabled={isSaving || isSeeding}
+            />
+            <p className="text-sm text-stone-500 mt-1">Leave blank to use the default Gemini model.</p>
           </div>
           <div className="flex justify-end pt-4">
             <Button onClick={handleSave} isLoading={isSaving} disabled={isSeeding} className="w-auto">

@@ -80,4 +80,5 @@ export interface Template {
 export interface AppSettings {
   apiKey: string;
   brandName: string;
+  tunedModelEndpoint?: string; // Full resource name, e.g., projects/your-project/locations/us-central1/endpoints/12345
 }
