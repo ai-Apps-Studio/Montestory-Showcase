@@ -39,8 +39,10 @@ export const dailyDataCollector = onSchedule("every 24 hours", async (event) => 
       const data = doc.data();
       if (data.prompt && data.completion) {
         const trainingExample = {
-          input_text: data.prompt,
-          output_text: data.completion,
+          messages: [
+            { author: "user", content: data.prompt },
+            { author: "model", content: data.completion },
+          ],
         };
         jsonlContent += JSON.stringify(trainingExample) + '\n';
         docsToUpdate.push(doc.ref);
@@ -66,7 +68,6 @@ export const dailyDataCollector = onSchedule("every 24 hours", async (event) => 
     await batch.commit();
     console.log(`Marked ${docsToUpdate.length} candidates as exported.`);
 
-    return;
   } catch (error) {
     console.error('Error exporting tuning data:', error);
     // For scheduled functions, it's better to log the error and return
@@ -128,7 +129,37 @@ export const seedGoldenExamples = onCall({
     const ADMIN_USER_NAME = request.auth.token.name || 'Sparky Admin';
 
     console.log(`Starting seeding process for user ${ADMIN_USER_ID}`);
+/**
+ * Updates the application's active model endpoint in Firestore.
+ *
+ * In a real-world automated pipeline, this function would be triggered by a
+ * Pub/Sub message sent from the completed Vertex AI Pipeline job.
+ * For now, it's a callable function an admin can trigger manually or from a script.
+ */
+export const updateActiveModelEndpoint = onCall(async (request) => {
+  // For a callable function, we restrict it to admins.
+  if (!request.auth?.token.admin) {
+      throw new HttpsError(
+          "permission-denied",
+          "Only an administrator can perform this action."
+      );
+  }
 
+  const { newModelEndpoint } = request.data;
+  if (!newModelEndpoint || typeof newModelEndpoint !== 'string' || !newModelEndpoint.startsWith('projects/')) {
+      throw new HttpsError(
+          "invalid-argument",
+          "The function must be called with a valid 'newModelEndpoint' string."
+      );
+  }
+
+  console.log(`MANUAL/AUTOMATED UPDATE: Setting active model to: ${newModelEndpoint}`);
+
+  const configRef = db.doc('config/app_settings');
+  await configRef.set({ tunedModelEndpoint: newModelEndpoint }, { merge: true });
+  
+  return { success: true, message: "Model endpoint updated successfully." };
+});
     const file = storage.bucket(BUCKET_NAME).file(TRAINING_DATA_PATH);
     const [exists] = await file.exists();
     if (!exists) {
@@ -145,7 +176,8 @@ export const seedGoldenExamples = onCall({
         try {
             lineCount++;
             const trainingExample = JSON.parse(line);
-            const projectBlueprint = JSON.parse(trainingExample.output_text);
+            // The new format has the blueprint inside messages[1].content
+            const projectBlueprint = JSON.parse(trainingExample.messages[1].content);
 
             const projectRef = db.collection('projects').doc();
             batch.set(projectRef, {

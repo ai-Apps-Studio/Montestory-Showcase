@@ -68,8 +68,10 @@ exports.dailyDataCollector = (0, scheduler_1.onSchedule)("every 24 hours", async
             const data = doc.data();
             if (data.prompt && data.completion) {
                 const trainingExample = {
-                    input_text: data.prompt,
-                    output_text: data.completion,
+                    messages: [
+                        { author: "user", content: data.prompt },
+                        { author: "model", content: data.completion },
+                    ],
                 };
                 jsonlContent += JSON.stringify(trainingExample) + '\n';
                 docsToUpdate.push(doc.ref);
@@ -90,7 +92,6 @@ exports.dailyDataCollector = (0, scheduler_1.onSchedule)("every 24 hours", async
         });
         await batch.commit();
         console.log(`Marked ${docsToUpdate.length} candidates as exported.`);
-        return;
     }
     catch (error) {
         console.error('Error exporting tuning data:', error);
@@ -157,7 +158,8 @@ exports.seedGoldenExamples = (0, https_1.onCall)({
         try {
             lineCount++;
             const trainingExample = JSON.parse(line);
-            const projectBlueprint = JSON.parse(trainingExample.output_text);
+            // The new format has the blueprint inside messages[1].content
+            const projectBlueprint = JSON.parse(trainingExample.messages[1].content);
             const projectRef = db.collection('projects').doc();
             batch.set(projectRef, {
                 ...projectBlueprint,

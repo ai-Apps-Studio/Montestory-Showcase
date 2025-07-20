@@ -17,7 +17,7 @@ const db = admin.firestore();
  * It dynamically uses a fine-tuned model if one is specified in the app settings,
  * otherwise it falls back to the base Gemini model.
  */
-export const generateContent = functions.https.onCall(async (request) => {
+export const generateContent = functions.https.onCall(async (data, context) => {
   if (!request.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'The function must be called while authenticated.');
   }
@@ -34,16 +34,25 @@ export const generateContent = functions.https.onCall(async (request) => {
     if (!settings?.apiKey) {
       throw new functions.https.HttpsError('failed-precondition', 'API key is not configured in settings.');
     }
-
     const vertex_ai = new VertexAI({ project: process.env.GCLOUD_PROJECT, location: 'us-central1' });
+// Înlocuiți cu ID-ul real al modelului dumneavoastră din consola Vertex AI
+const model = 'projects/173830137578/locations/us-central1/models/4943214062969290752@1';
+// --- LOGICA FLEXIBILĂ ---
+  // 1. Citim configurația din Firestore
+  const configRef = db.doc('config/app_settings');
+  const configSnap = await configRef.get();
+  const tunedModelEndpoint = configSnap.data()?.tunedModelEndpoint;
 
-    const baseModel = 'gemini-1.5-flash-001';
+  // 2. Alegem modelul: cel antrenat dacă există, altfel cel de bază
+  const modelToUse = tunedModelEndpoint || 'gemini-1.5-flash-001';
+  functions.logger.info(`Using model: ${modelToUse}`);
+  // 3. Inițializăm modelul generativ cu ID-ul corect
+  const generativeModel = vertex_ai.getGenerativeModel({ model: modelToUse });
+    const baseModel = 'gemini-2.5-flash';
     const tunedModelEndpoint = settings.tunedModelEndpoint;
     const modelToUse = tunedModelEndpoint || baseModel;
 
     console.log(`Using model: ${modelToUse}`);
-
-    const generativeModel = vertex_ai.getGenerativeModel({ model: modelToUse });
     const result = await generativeModel.generateContent(prompt);
     const response = result.response;
     const text = response.candidates?.[0]?.content?.parts?.[0]?.text;
