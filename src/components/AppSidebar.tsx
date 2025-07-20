@@ -3,12 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { memo } from 'react';
-import { PlusCircle, Settings, LayoutDashboard, Rocket, LogOut } from 'lucide-react';
-import { ProjectList } from './ProjectList';
-import { Project, ActiveView } from '../types';
+import React from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { Button } from './ui/Button';
+import { ActiveView, Project } from '../types';
+import { LayoutDashboard, Shield, LogOut } from 'lucide-react';
+import { ProjectList } from './ProjectList';
 
 interface AppSidebarProps {
   onViewChange: (view: ActiveView) => void;
@@ -16,51 +15,33 @@ interface AppSidebarProps {
   onNewProject: () => void;
 }
 
-const AppSidebarComponent = ({ onViewChange, onProjectSelect, onNewProject }: AppSidebarProps) => {
-  const { logout } = useAuth();
+export function AppSidebar({ onViewChange, onProjectSelect, onNewProject }: AppSidebarProps) {
+  const { logout, idTokenResult } = useAuth();
+  const isAdmin = idTokenResult?.claims.admin;
 
   return (
-    <aside className="w-64 bg-stone-800 text-stone-200 flex flex-col p-4 space-y-6">
-      <div className="flex-shrink-0">
-        <h1 className="text-2xl font-bold text-white">Sparky Studio</h1>
-      </div>
-
-      <div className="flex-shrink-0">
-        <Button onClick={onNewProject} className="w-full flex items-center justify-center gap-2">
-          <PlusCircle size={18} />
-          New Project
-        </Button>
-      </div>
-
-      <nav className="flex-1 flex flex-col space-y-2 overflow-y-auto">
-        <h2 className="text-xs font-semibold text-stone-400 uppercase tracking-wider mt-4 mb-2">Main</h2>
-        <button onClick={() => onViewChange('dashboard')} className="flex items-center gap-3 p-2 rounded-md hover:bg-stone-700 transition-colors text-left w-full">
+    <aside className="w-64 bg-stone-50 border-r border-stone-200 flex flex-col p-4">
+      <div className="font-bold text-xl text-purple-700 mb-8">Sparky Studio</div>
+      <nav className="flex-1 space-y-2">
+        <button onClick={() => onViewChange('studio')} className="w-full text-left flex items-center gap-3 px-2 py-2 text-sm font-medium text-gray-700 rounded-md hover:bg-purple-100 hover:text-purple-900">
           <LayoutDashboard size={18} />
-          <span>Dashboard</span>
+          Studio
         </button>
-        <button onClick={() => onViewChange('showcase')} className="flex items-center gap-3 p-2 rounded-md hover:bg-stone-700 transition-colors text-left w-full">
-          <Rocket size={18} />
-          <span>Showcase</span>
-        </button>
-        
-        <h2 className="text-xs font-semibold text-stone-400 uppercase tracking-wider mt-4 mb-2">Projects</h2>
-        <div className="flex-1 overflow-y-auto -mr-2 pr-2">
-            <ProjectList onProjectSelect={onProjectSelect} />
-        </div>
+        {isAdmin && (
+          <button onClick={() => onViewChange('admin')} className="w-full text-left flex items-center gap-3 px-2 py-2 text-sm font-medium text-gray-700 rounded-md hover:bg-purple-100 hover:text-purple-900">
+            <Shield size={18} />
+            Admin Panel
+          </button>
+        )}
+        <div className="border-t border-stone-200 my-4"></div>
+        <ProjectList onProjectSelect={onProjectSelect} />
       </nav>
-
-      <div className="flex-shrink-0 border-t border-stone-700 pt-4 space-y-2">
-        <button onClick={() => onViewChange('settings')} className="w-full flex items-center gap-3 p-2 rounded-md hover:bg-stone-700 transition-colors text-left">
-          <Settings size={18} />
-          <span>Settings</span>
-        </button>
-        <button onClick={logout} className="w-full flex items-center gap-3 p-2 rounded-md hover:bg-stone-700 transition-colors text-left">
+      <div className="mt-auto">
+        <button onClick={logout} className="w-full text-left flex items-center gap-3 px-2 py-2 text-sm font-medium text-gray-700 rounded-md hover:bg-red-100 hover:text-red-900">
           <LogOut size={18} />
-          <span>Log Out</span>
+          Logout
         </button>
       </div>
     </aside>
   );
-};
-
-export const AppSidebar = memo(AppSidebarComponent);
+}

@@ -10,9 +10,12 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 const functions = getFunctions();
 const askSparky = httpsCallable<{ prompt: string }, { text: string }>(functions, 'generateContent');
 
-export function SparkyPlayground() {
+interface SparkyPlaygroundProps {
+  onBlueprintGenerated: (blueprintText: string, originalPrompt: string) => void;
+}
+
+export function SparkyPlayground({ onBlueprintGenerated }: SparkyPlaygroundProps) {
   const [prompt, setPrompt] = useState('');
-  const [response, setResponse] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,11 +25,11 @@ export function SparkyPlayground() {
 
     setIsLoading(true);
     setError(null);
-    setResponse('');
 
     try {
       const result = await askSparky({ prompt });
-      setResponse(result.data.text);
+      // Trimitem blueprint-ul și prompt-ul original către componenta părinte
+      onBlueprintGenerated(result.data.text, prompt);
     } catch (err: any) {
       console.error("Error calling 'askSparky' function:", err);
       setError(err.message || 'An unknown error occurred.');
@@ -36,7 +39,7 @@ export function SparkyPlayground() {
   };
 
   return (
-    <div className="p-4">
+    <div>
       <h2 className="text-2xl font-bold mb-4">Sparky Super-Creator Playground</h2>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <textarea
@@ -50,8 +53,6 @@ export function SparkyPlayground() {
           {isLoading ? 'Thinking...' : 'Ask Sparky'}
         </button>
       </form>
-
-      {response && <div className="mt-4 p-4 bg-gray-100 rounded-md"><pre className="whitespace-pre-wrap">{response}</pre></div>}
       {error && <p className="mt-4 text-red-600">Error: {error}</p>}
     </div>
   );

@@ -3,82 +3,39 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, memo, useCallback } from 'react';
-import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
-import { useAuth } from '../contexts/AuthContext';
-import { db } from '../firebase';
+import React from 'react';
+import { useUserProjects } from '../hooks/useUserProjects';
 import { Project } from '../types';
-import { ProjectListItem } from './ProjectListItem';
-import { StatefulView } from './ui/StatefulView';
-import { Loader2 } from 'lucide-react';
+import { Loader2, AlertCircle, Folder } from 'lucide-react';
 
 interface ProjectListProps {
   onProjectSelect: (project: Project) => void;
 }
 
-/**
- * Fetches and displays a real-time list of the current user's projects.
- * This component is memoized to prevent re-renders from its parent.
- */
-const ProjectListComponent = ({ onProjectSelect }: ProjectListProps) => {
-  const { currentUser } = useAuth();
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export function ProjectList({ onProjectSelect }: ProjectListProps) {
+  const { projects, isLoading, error } = useUserProjects();
 
-  useEffect(() => {
-    if (!currentUser) {
-      setIsLoading(false);
-      return;
-    }
+  if (isLoading) {
+    return <div className="flex justify-center p-4"><Loader2 className="animate-spin text-gray-400" /></div>;
+  }
 
-    setIsLoading(true);
-    const q = query(
-      collection(db, 'projects'),
-      where('ownerId', '==', currentUser.uid),
-      orderBy('createdAt', 'desc')
-    );
-
-    // onSnapshot provides real-time updates. The returned function
-    // unsubscribes from the listener.
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const projectsData: Project[] = [];
-      querySnapshot.forEach((doc) => {
-        projectsData.push({ id: doc.id, ...doc.data() } as Project);
-      });
-      setProjects(projectsData);
-      setIsLoading(false);
-      setError(null);
-    }, (err) => {
-      console.error("Error fetching projects:", err);
-      setError("Failed to load projects.");
-      setIsLoading(false);
-    });
-
-    // Cleanup subscription on component unmount
-    return () => unsubscribe();
-  }, [currentUser]);
+  if (error) {
+    return <div className="p-2 text-xs text-red-600 flex items-center gap-2"><AlertCircle size={16} /> {error}</div>;
+  }
 
   return (
-    <StatefulView
-      isLoading={isLoading}
-      error={error}
-      data={projects}
-      loadingContent={<div className="flex justify-center items-center p-4"><Loader2 className="animate-spin" size={20} /></div>}
-      errorContent={(err) => <div className="text-red-400 text-sm p-2">{err}</div>}
-      emptyContent={<div className="text-stone-400 text-sm p-2">No projects found.</div>}
-    >
-      <div className="flex flex-col space-y-1">
-        {projects.map(project => (
-          <ProjectListItem
-            key={project.id}
-            project={project}
-            onSelect={onProjectSelect}
-          />
-        ))}
+    <div className="mt-4">
+      <h3 className="px-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">My Projects</h3>
+      <div className="mt-2 space-y-1">
+        {projects.length > 0 ? (
+          projects.map(project => (
+            <button key={project.id} onClick={() => onProjectSelect(project)} className="w-full text-left flex items-center gap-3 px-2 py-2 text-sm font-medium text-gray-700 rounded-md hover:bg-purple-100 hover:text-purple-900 focus:outline-none focus:bg-purple-100">
+              <Folder size={16} className="flex-shrink-0" />
+              <span className="truncate">{project.guideTitle || 'Untitled Project'}</span>
+            </button>
+          ))
+        ) : (<p className="px-2 py-2 text-sm text-gray-500">No projects yet.</p>)}
       </div>
-    </StatefulView>
+    </div>
   );
-};
-
-export const ProjectList = memo(ProjectListComponent);
+}
