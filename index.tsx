@@ -3,15 +3,16 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
-import { AppProvider, useAppState, useAppDispatch } from './src/contexts/AppContext';
+import { AppProvider, useAppState } from './src/contexts/AppContext';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import { Loader2 } from 'lucide-react';
 import { AuthenticatedApp } from './src/AuthenticatedApp';
 import { LoginContainer } from './src/components/containers/LoginContainer';
 import { SignUpContainer } from './src/components/containers/SignUpContainer';
+import { useRouteGuard } from './src/hooks/useRouteGuard';
 
 function UnauthenticatedApp() {
   const { activeView } = useAppState();
@@ -23,31 +24,8 @@ function UnauthenticatedApp() {
 }
 
 function App() {
-  const { activeView } = useAppState();
-  const { setActiveView } = useAppDispatch();
   const { currentUser, isLoading: isAuthLoading } = useAuth();
-
-  // Handles view changes based on authentication state changes.
-  useEffect(() => {
-    if (isAuthLoading) {
-      return; // Wait until authentication status is resolved
-    }
-
-    const publicViews = ['login', 'signup'];
-    const isPublicView = publicViews.includes(activeView);
-
-    // If a user is logged in but the view is still on a public page,
-    // redirect them to the dashboard. This handles fresh logins and page reloads.
-    if (currentUser && isPublicView) {
-      setActiveView('studio');
-    }
-
-    // If no user is logged in but the view is on a private page,
-    // redirect them to the login screen. This handles logouts.
-    if (!currentUser && !isPublicView) {
-      setActiveView('login');
-    }
-  }, [currentUser, isAuthLoading, activeView, setActiveView]);
+  useRouteGuard();
 
   if (isAuthLoading) {
     return (
