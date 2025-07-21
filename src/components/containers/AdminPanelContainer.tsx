@@ -5,12 +5,12 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { collection, getDocs, doc, updateDoc, query, orderBy, getDoc } from 'firebase/firestore';
-import { db, functions } from '../../firebase';
+import { db } from '../../firebase';
 import type { UserProfile } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
 import AdminPanel from '../common/AdminPanel';
 import { useAppDispatch } from '../../contexts/AppContext';
-import { httpsCallable } from 'firebase/functions';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 
 /**
  * This is a "container" component. Its sole purpose is to manage the logic,
@@ -88,14 +88,18 @@ export const AdminPanelContainer: React.FC = () => {
   };
 
   // Memoize the callable function to avoid re-creation on every render
-  const updateModelFunction = useMemo(() => httpsCallable(functions, 'sparky-tuner-updateactivemodelendpoint'), []);
-  const seedDataFunction = useMemo(() => httpsCallable(functions, 'sparky-tuner-seedgoldenexamples'), []);
+  // Explicitly define the region for the functions to remove any ambiguity.
+  // This is a critical fix for ensuring auth context is passed correctly.
+  const functionsInRegion = useMemo(() => getFunctions(undefined, 'us-central1'), []);
+
+  // Firebase normalizes callable function names to all lowercase.
+  const updateModelFunction = useMemo(() => httpsCallable(functionsInRegion, 'sparky-tuner-updateactivemodelendpoint'), [functionsInRegion]);
+  const seedDataFunction = useMemo(() => httpsCallable(functionsInRegion, 'sparky-tuner-seedgoldenexamples'), [functionsInRegion]);
 
   const handleUpdateModel = async (newEndpoint: string): Promise<boolean> => {
     setIsModelLoading(true);
     setInfoMessage("Updating model endpoint...");
     try {
-      // The function name needs to match the deployed function, including the codebase prefix
       await updateModelFunction({ newEndpoint });
       await fetchModelEndpoint(); // Re-fetch to confirm
       setInfoMessage("Model endpoint updated successfully!");

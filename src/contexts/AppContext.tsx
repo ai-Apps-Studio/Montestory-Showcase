@@ -9,6 +9,7 @@ import { Project, Template, ActiveView } from '../types';
 // The shape of our application state
 interface AppState {
   currentProject: Project | null;
+  activeProjectId: string | null;
   currentTemplate: Template | null;
   activeView: ActiveView;
   infoMessage: string | null;
@@ -19,6 +20,7 @@ interface AppState {
 // The shape of our state update functions
 interface AppDispatch {
   setCurrentProject: (project: Project | null) => void;
+  setActiveProjectId: (id: string | null) => void;
   setCurrentTemplate: (template: Template | null) => void;
   setActiveView: (view: ActiveView) => void;
   setInfoMessage: (message: string | null) => void;
@@ -33,6 +35,7 @@ const AppDispatchContext = createContext<AppDispatch | undefined>(undefined);
 // The main provider component that holds the state logic
 export const AppProvider = ({ children }: { children: ReactNode }) => {
   const [currentProject, setCurrentProject] = useState<Project | null>(null);
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [currentTemplate, setCurrentTemplate] = useState<Template | null>(null);
   const [activeView, setActiveView] = useState<ActiveView>('login');
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
@@ -42,16 +45,18 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   // Memoize the state object to prevent re-renders if state values are the same
   const state: AppState = useMemo(() => ({
     currentProject,
+    activeProjectId,
     currentTemplate,
     activeView,
     infoMessage,
     errorMessage,
     isLoading,
-  }), [currentProject, currentTemplate, activeView, infoMessage, errorMessage, isLoading]);
+  }), [currentProject, activeProjectId, currentTemplate, activeView, infoMessage, errorMessage, isLoading]);
 
   // Memoize the dispatch object. It's stable and will never change.
   const dispatch: AppDispatch = useMemo(() => ({
     setCurrentProject,
+    setActiveProjectId,
     setCurrentTemplate,
     setActiveView,
     setInfoMessage,

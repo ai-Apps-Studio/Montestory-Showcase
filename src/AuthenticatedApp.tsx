@@ -7,17 +7,9 @@ import React from 'react';
 import { useAppState, useAppDispatch } from './contexts/AppContext';
 import { AppSidebar } from './components/AppSidebar';
 import { AdminPanelContainer } from './components/containers/AdminPanelContainer';
+import { ProjectListContainer } from './components/containers/ProjectListContainer';
+import { CreateProjectContainer } from './components/containers/CreateProjectContainer';
 import { AlertCircle, Info, XCircle } from 'lucide-react';
-
-/**
- * A placeholder for the main studio view.
- */
-const StudioView: React.FC = () => (
-  <div className="p-8">
-    <h1 className="text-3xl font-bold">Welcome to the Studio</h1>
-    <p className="text-slate-600">Your creative workspace.</p>
-  </div>
-);
 
 /**
  * The main component rendered when a user is authenticated.
@@ -32,9 +24,11 @@ export const AuthenticatedApp: React.FC = () => {
     switch (activeView) {
       case 'admin':
         return <AdminPanelContainer />;
+      case 'create-project':
+        return <CreateProjectContainer />;
       case 'studio':
       default:
-        return <StudioView />;
+        return <div className="p-4 sm:p-6 lg:p-8"><ProjectListContainer /></div>;
     }
   };
 
