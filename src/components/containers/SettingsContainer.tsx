@@ -146,17 +146,17 @@ export function SettingsContainer() {
   return (
     <AuthenticatedLayout>
       <div className="max-w-2xl mx-auto">
-        <h1 className="text-3xl font-bold text-gray-800">Settings</h1>
-        <p className="mt-2 text-gray-600">Manage your account settings here.</p>
+        <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-100">Settings</h1>
+        <p className="mt-2 text-gray-600 dark:text-gray-400">Manage your account settings here.</p>
 
-        <form onSubmit={handleProfileSave} className="mt-8 bg-white p-8 rounded-lg shadow-sm border border-stone-200">
-          <h2 className="text-xl font-semibold text-gray-700">User Profile</h2>
+        <form onSubmit={handleProfileSave} className="mt-8 bg-white dark:bg-gray-800 p-8 rounded-lg shadow-sm border border-stone-200 dark:border-gray-700">
+          <h2 className="text-xl font-semibold text-gray-700 dark:text-gray-200">User Profile</h2>
 
           <div className="mt-6 flex items-center space-x-6">
             <img
               src={currentUser?.photoURL || `https://api.dicebear.com/8.x/initials/svg?seed=${currentUser?.displayName || currentUser?.email}`}
               alt="Profile"
-              className="h-20 w-20 rounded-full bg-stone-200 object-cover ring-2 ring-white ring-offset-2 ring-offset-stone-100"
+              className="h-20 w-20 rounded-full bg-stone-200 dark:bg-gray-600 object-cover ring-2 ring-white dark:ring-gray-700 ring-offset-2 ring-offset-stone-100 dark:ring-offset-gray-800"
             />
             <div>
               <input
@@ -168,7 +168,7 @@ export function SettingsContainer() {
                 onChange={handlePictureUpload}
                 disabled={isUploadingPicture}
               />
-              <button type="button" onClick={handleUploadButtonClick} disabled={isUploadingPicture} className="inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">
+              <button type="button" onClick={handleUploadButtonClick} disabled={isUploadingPicture} className="inline-flex items-center rounded-md bg-white dark:bg-gray-700 dark:text-gray-200 px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 dark:ring-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 disabled:cursor-not-allowed disabled:opacity-50">
                 {isUploadingPicture && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {isUploadingPicture ? 'Uploading...' : 'Change Picture'}
               </button>
@@ -176,8 +176,8 @@ export function SettingsContainer() {
           </div>
 
           <div className="mt-6">
-            <label htmlFor="displayName" className="block text-sm font-medium text-gray-700">Display Name</label>
-            <input type="text" name="displayName" id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm" />
+            <label htmlFor="displayName" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Display Name</label>
+            <input type="text" name="displayName" id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md shadow-sm placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm" />
           </div>
           <div className="mt-6 flex items-center justify-end">
             <button type="submit" disabled={isSaving || !displayName.trim() || displayName === currentUser?.displayName} className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:bg-purple-300 disabled:cursor-not-allowed">
@@ -187,20 +187,20 @@ export function SettingsContainer() {
           </div>
         </form>
 
-        <form onSubmit={handlePasswordChange} className="mt-8 bg-white p-8 rounded-lg shadow-sm border border-stone-200">
-          <h2 className="text-xl font-semibold text-gray-700">Change Password</h2>
+        <form onSubmit={handlePasswordChange} className="mt-8 bg-white dark:bg-gray-800 p-8 rounded-lg shadow-sm border border-stone-200 dark:border-gray-700">
+          <h2 className="text-xl font-semibold text-gray-700 dark:text-gray-200">Change Password</h2>
           <div className="mt-6 space-y-4">
             <div>
-              <label htmlFor="currentPassword" className="block text-sm font-medium text-gray-700">Current Password</label>
-              <input type="password" name="currentPassword" id="currentPassword" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm" />
+              <label htmlFor="currentPassword" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Current Password</label>
+              <input type="password" name="currentPassword" id="currentPassword" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm" />
             </div>
             <div>
-              <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700">New Password</label>
-              <input type="password" name="newPassword" id="newPassword" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm" />
+              <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700 dark:text-gray-300">New Password</label>
+              <input type="password" name="newPassword" id="newPassword" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm" />
             </div>
             <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">Confirm New Password</label>
-              <input type="password" name="confirmPassword" id="confirmPassword" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm" />
+              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Confirm New Password</label>
+              <input type="password" name="confirmPassword" id="confirmPassword" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm" />
             </div>
           </div>
           <div className="mt-6 flex items-center justify-end">
@@ -211,15 +211,15 @@ export function SettingsContainer() {
           </div>
         </form>
 
-        <div className="mt-8 bg-red-50 p-8 rounded-lg shadow-sm border border-red-200">
-          <h2 className="text-xl font-semibold text-red-800">Danger Zone</h2>
-          <p className="mt-2 text-sm text-red-600">
+        <div className="mt-8 bg-red-50 dark:bg-red-900/20 p-8 rounded-lg shadow-sm border border-red-200 dark:border-red-500/30">
+          <h2 className="text-xl font-semibold text-red-800 dark:text-red-300">Danger Zone</h2>
+          <p className="mt-2 text-sm text-red-600 dark:text-red-400">
             Deleting your account is a permanent action. All your data, including projects and settings, will be lost forever.
           </p>
           <form onSubmit={handleDeleteAccount} className="mt-6">
             <div>
-              <label htmlFor="deletePassword" className="block text-sm font-medium text-red-700">Confirm with your password</label>
-              <input type="password" name="deletePassword" id="deletePassword" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} required className="mt-1 block w-full px-3 py-2 border border-red-300 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm" />
+              <label htmlFor="deletePassword" className="block text-sm font-medium text-red-700 dark:text-red-400">Confirm with your password</label>
+              <input type="password" name="deletePassword" id="deletePassword" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} required className="mt-1 block w-full px-3 py-2 border border-red-300 dark:border-red-500/50 dark:bg-red-900/20 dark:text-gray-200 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm" />
             </div>
             <div className="mt-6 flex items-center justify-end">
               <button type="submit" disabled={isDeleting || !deletePassword} className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:bg-red-300 disabled:cursor-not-allowed">

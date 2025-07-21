@@ -8,6 +8,7 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import { Toaster } from 'react-hot-toast';
 import { AppProvider, useAppState } from './src/contexts/AppContext';
+import { ThemeProvider } from './src/contexts/ThemeContext';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import { Loader2 } from 'lucide-react';
 import { AuthenticatedApp } from './src/AuthenticatedApp';
@@ -30,7 +31,7 @@ function App() {
 
   if (isAuthLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-stone-100">
+      <div className="min-h-screen flex items-center justify-center bg-stone-100 dark:bg-gray-900">
         <Loader2 size={48} className="animate-spin text-purple-600" />
       </div>
     );
@@ -45,11 +46,13 @@ const root = ReactDOM.createRoot(rootElement);
 
 root.render(
   <React.StrictMode>
-    <AuthProvider>
-      <AppProvider>
-        <Toaster position="bottom-center" toastOptions={{ duration: 4000 }} />
-        <App />
-      </AppProvider>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <AppProvider>
+          <Toaster position="bottom-center" toastOptions={{ duration: 4000 }} />
+          <App />
+        </AppProvider>
+      </AuthProvider>
+    </ThemeProvider>
   </React.StrictMode>
 );
