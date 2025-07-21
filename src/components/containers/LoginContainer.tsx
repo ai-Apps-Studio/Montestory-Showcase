@@ -4,8 +4,9 @@
  */
 
 import React, { useState } from 'react';
+import toast from 'react-hot-toast';
 import { useAuth } from '../../contexts/AuthContext';
-import { useAppDispatch, useAppState } from '../../contexts/AppContext';
+import { useAppDispatch } from '../../contexts/AppContext';
 import { Login } from '../common/Login';
 
 /**
@@ -16,19 +17,18 @@ import { Login } from '../common/Login';
  */
 export const LoginContainer: React.FC = () => {
   const { login } = useAuth();
-  const { errorMessage } = useAppState();
-  const { setActiveView, setErrorMessage } = useAppDispatch();
+  const { setActiveView } = useAppDispatch();
   const [isLoading, setIsLoading] = useState(false);
 
   const handleLogin = async (email: string, password: string) => {
     if (!email || !password) {
-      setErrorMessage("Please enter both email and password.");
+      toast.error("Please enter both email and password.");
       return;
     }
-    setErrorMessage(null); // Clear previous errors
     setIsLoading(true);
     try {
       await login(email, password);
+      toast.success('Logged in successfully!');
       // On successful login, the main App component's useEffect will handle
       // changing the view to 'studio'.
     } catch (err: any) {
@@ -37,14 +37,13 @@ export const LoginContainer: React.FC = () => {
       if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
         friendlyMessage = 'Invalid email or password.';
       }
-      setErrorMessage(friendlyMessage);
+      toast.error(friendlyMessage);
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleNavigateToSignUp = () => {
-    setErrorMessage(null); // Clear errors when navigating away
     setActiveView('signup');
   };
 
@@ -52,7 +51,6 @@ export const LoginContainer: React.FC = () => {
     <Login
       onLogin={handleLogin}
       isLoading={isLoading}
-      errorMessage={errorMessage}
       onNavigateToSignUp={handleNavigateToSignUp}
     />
   );

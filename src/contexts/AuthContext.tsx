@@ -14,9 +14,10 @@ import {
   updatePassword,
   EmailAuthProvider,
   reauthenticateWithCredential,
-  deleteUser
+  deleteUser,
 } from 'firebase/auth';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import { User, UserProfile } from '../types';
 
@@ -29,6 +30,7 @@ interface AuthContextType {
   updateUserProfile: (data: { displayName: string }) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   deleteAccount: (currentPassword: string) => Promise<void>;
+  uploadProfilePicture: (file: File) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -151,7 +153,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     await deleteUser(user);
   };
 
-  const value = { currentUser, isLoading, signUp, login, logout, updateUserProfile, changePassword, deleteAccount };
+  const uploadProfilePicture = async (file: File) => {
+    // This will be implemented in a future step.
+    return Promise.reject(new Error('Function not implemented.'));
+  };
+
+  const value = { currentUser, isLoading, signUp, login, logout, updateUserProfile, changePassword, deleteAccount, uploadProfilePicture };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

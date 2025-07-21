@@ -4,8 +4,9 @@
  */
 
 import React, { useState } from 'react';
+import toast from 'react-hot-toast';
 import { useAuth } from '../../contexts/AuthContext';
-import { useAppDispatch, useAppState } from '../../contexts/AppContext';
+import { useAppDispatch } from '../../contexts/AppContext';
 import { SignUp } from '../common/SignUp';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
@@ -17,12 +18,10 @@ import { db } from '../../firebase';
  */
 export const SignUpContainer: React.FC = () => {
   const { signUp } = useAuth();
-  const { errorMessage } = useAppState();
-  const { setActiveView, setErrorMessage, setInfoMessage } = useAppDispatch();
+  const { setActiveView } = useAppDispatch();
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSignUp = async (email: string, password: string) => {
-    setErrorMessage(null);
     setIsLoading(true);
     try {
       const userCredential = await signUp(email, password);
@@ -34,7 +33,7 @@ export const SignUpContainer: React.FC = () => {
         isAdmin: false,
         createdAt: serverTimestamp(),
       });
-      setInfoMessage("Account created successfully! Please log in.");
+      toast.success('Account created successfully! Please log in.');
       setActiveView('login');
     } catch (err: any) {
       let friendlyMessage = 'Failed to create an account. Please try again.';
@@ -43,14 +42,13 @@ export const SignUpContainer: React.FC = () => {
       } else if (err.code === 'auth/weak-password') {
         friendlyMessage = 'The password is too weak. Please use at least 6 characters.';
       }
-      setErrorMessage(friendlyMessage);
+      toast.error(friendlyMessage);
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleNavigateToLogin = () => {
-    setErrorMessage(null); // Clear errors when navigating away
     setActiveView('login');
   };
 
@@ -58,7 +56,6 @@ export const SignUpContainer: React.FC = () => {
     <SignUp
       onSignUp={handleSignUp}
       isLoading={isLoading}
-      errorMessage={errorMessage}
       onNavigateToLogin={handleNavigateToLogin}
     />
   );
