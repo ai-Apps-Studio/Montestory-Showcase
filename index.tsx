@@ -6,6 +6,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
+import { Toaster } from 'react-hot-toast';
 import { AppProvider, useAppState } from './src/contexts/AppContext';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import { Loader2 } from 'lucide-react';
@@ -46,6 +47,7 @@ root.render(
   <React.StrictMode>
     <AuthProvider>
       <AppProvider>
+        <Toaster position="bottom-center" toastOptions={{ duration: 4000 }} />
         <App />
       </AppProvider>
     </AuthProvider>

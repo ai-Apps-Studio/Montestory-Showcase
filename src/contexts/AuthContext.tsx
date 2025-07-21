@@ -13,7 +13,8 @@ import {
   updateProfile,
   updatePassword,
   EmailAuthProvider,
-  reauthenticateWithCredential
+  reauthenticateWithCredential,
+  deleteUser
 } from 'firebase/auth';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
@@ -27,6 +28,7 @@ interface AuthContextType {
   logout: () => Promise<void>;
   updateUserProfile: (data: { displayName: string }) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  deleteAccount: (currentPassword: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -103,7 +105,53 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return signOut(auth);
   };
 
-  const value = { currentUser, isLoading, signUp, login, logout };
+  const updateUserProfile = async (data: { displayName: string }) => {
+    const user = auth.currentUser;
+    if (!user) {
+      throw new Error("User not authenticated for profile update.");
+    }
+    // Update Firebase Auth profile for consistency
+    await updateProfile(user, data);
+
+    // Update the document in Firestore. The onSnapshot listener will then
+    // automatically update the currentUser state across the app.
+    const userProfileRef = doc(db, "users", user.uid);
+    await setDoc(userProfileRef, { displayName: data.displayName }, { merge: true });
+  };
+
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    const user = auth.currentUser;
+    if (!user || !user.email) {
+      throw new Error("User not authenticated or email not available.");
+    }
+
+    // Create a credential with the user's email and current password
+    const credential = EmailAuthProvider.credential(user.email, currentPassword);
+
+    // Re-authenticate the user to confirm their identity
+    await reauthenticateWithCredential(user, credential);
+
+    // If re-authentication is successful, update the password
+    await updatePassword(user, newPassword);
+  };
+
+  const deleteAccount = async (currentPassword: string) => {
+    const user = auth.currentUser;
+    if (!user || !user.email) {
+      throw new Error("User not authenticated or email not available.");
+    }
+
+    // Re-authenticate the user to confirm their identity before deletion
+    const credential = EmailAuthProvider.credential(user.email, currentPassword);
+    await reauthenticateWithCredential(user, credential);
+
+    // If re-authentication is successful, delete the user.
+    // Note: You might want to delete user data from Firestore as well.
+    // This can be done here or with a Firebase Function triggered on user deletion.
+    await deleteUser(user);
+  };
+
+  const value = { currentUser, isLoading, signUp, login, logout, updateUserProfile, changePassword, deleteAccount };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
