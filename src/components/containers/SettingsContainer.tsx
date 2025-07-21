@@ -145,30 +145,6 @@ export function SettingsContainer() {
 
   return (
     <AuthenticatedLayout>
-      <div className="max-w-2xl mx-auto">
-        <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-100">Settings</h1>
-        <p className="mt-2 text-gray-600 dark:text-gray-400">Manage your account settings here.</p>
-
-        <form onSubmit={handleProfileSave} className="mt-8 bg-white dark:bg-gray-800 p-8 rounded-lg shadow-sm border border-stone-200 dark:border-gray-700">
-          <h2 className="text-xl font-semibold text-gray-700 dark:text-gray-200">User Profile</h2>
-
-          <div className="mt-6 flex items-center space-x-6">
-            <img
-              src={currentUser?.photoURL || `https://api.dicebear.com/8.x/initials/svg?seed=${currentUser?.displayName || currentUser?.email}`}
-              alt="Profile"
-              className="h-20 w-20 rounded-full bg-stone-200 dark:bg-gray-600 object-cover ring-2 ring-white dark:ring-gray-700 ring-offset-2 ring-offset-stone-100 dark:ring-offset-gray-800"
-            />
-            <div>
-              <input
-                type="file"
-                ref={fileInputRef}
-                id="file-upload"
-                className="hidden"
-                accept="image/png, image/jpeg"
-                onChange={handlePictureUpload}
-                disabled={isUploadingPicture}
-              />
-              <button type="button" onClick={handleUploadButtonClick} disabled={isUploadingPicture} className="inline-flex items-center rounded-md bg-white dark:bg-gray-700 dark:text-gray-200 px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 dark:ring-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 disabled:cursor-not-allowed disabled:opacity-50">
                 {isUploadingPicture && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {isUploadingPicture ? 'Uploading...' : 'Change Picture'}
               </button>

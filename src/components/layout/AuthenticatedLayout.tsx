@@ -1,4 +1,4 @@
-npm /**
+/**
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -109,7 +109,7 @@ export function AuthenticatedLayout({ children }: { children: React.ReactNode })
           </div>
         </nav>
       </header>
-      <main className="flex-1 container mx-auto p-8">
+      <main className="flex-1 flex flex-col">
         {children}
       </main>
     </div>
