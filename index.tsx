@@ -8,20 +8,20 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import { AppProvider, useAppState, useAppDispatch } from './src/contexts/AppContext';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
-import { Login } from './src/components/Login';
 import { SignUp } from './src/components/SignUp';
-import { ActiveView } from './src/types';
 import { Loader2 } from 'lucide-react';
 import { AuthenticatedApp } from './src/AuthenticatedApp';
+import { LoginContainer } from './src/components/containers/LoginContainer';
 
 function UnauthenticatedApp() {
   const { activeView } = useAppState();
   const { setActiveView, setInfoMessage } = useAppDispatch();
 
+  // The SignUp component will be refactored next.
   if (activeView === 'signup') {
     return <SignUp setActiveView={setActiveView} setAppInfoMessage={setInfoMessage} />;
   }
-  return <Login setActiveView={setActiveView} />;
+  return <LoginContainer />;
 }
 
 function App() {
