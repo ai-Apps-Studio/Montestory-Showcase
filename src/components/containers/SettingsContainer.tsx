@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AuthenticatedLayout } from '../layout/AuthenticatedLayout';
 import { useAuth } from '../../contexts/AuthContext';
 import { Loader2 } from 'lucide-react';
@@ -13,10 +13,14 @@ import toast from 'react-hot-toast';
  * Container for the user settings page.
  */
 export function SettingsContainer() {
-  const { currentUser, updateUserProfile, changePassword, deleteAccount } = useAuth();
+  const { currentUser, updateUserProfile, changePassword, deleteAccount, uploadProfilePicture } = useAuth();
   // State for Profile Form
   const [displayName, setDisplayName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+
+  // State and Ref for Profile Picture
+  const [isUploadingPicture, setIsUploadingPicture] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // State for Password Form
   const [currentPassword, setCurrentPassword] = useState('');
@@ -111,6 +115,34 @@ export function SettingsContainer() {
     }
   };
 
+  const handlePictureUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) { // 2MB limit
+      toast.error('File is too large. Please select an image under 2MB.');
+      return;
+    }
+
+    setIsUploadingPicture(true);
+    try {
+      await uploadProfilePicture(file);
+      toast.success('Profile picture updated successfully!');
+    } catch (error) {
+      toast.error('Failed to upload profile picture. Please try again.');
+      console.error(error);
+    } finally {
+      setIsUploadingPicture(false);
+      e.target.value = ''; // Reset file input
+    }
+  };
+
+  const handleUploadButtonClick = () => {
+    fileInputRef.current?.click();
+  };
+
   return (
     <AuthenticatedLayout>
       <div className="max-w-2xl mx-auto">
@@ -119,6 +151,30 @@ export function SettingsContainer() {
 
         <form onSubmit={handleProfileSave} className="mt-8 bg-white p-8 rounded-lg shadow-sm border border-stone-200">
           <h2 className="text-xl font-semibold text-gray-700">User Profile</h2>
+
+          <div className="mt-6 flex items-center space-x-6">
+            <img
+              src={currentUser?.photoURL || `https://api.dicebear.com/8.x/initials/svg?seed=${currentUser?.displayName || currentUser?.email}`}
+              alt="Profile"
+              className="h-20 w-20 rounded-full bg-stone-200 object-cover ring-2 ring-white ring-offset-2 ring-offset-stone-100"
+            />
+            <div>
+              <input
+                type="file"
+                ref={fileInputRef}
+                id="file-upload"
+                className="hidden"
+                accept="image/png, image/jpeg"
+                onChange={handlePictureUpload}
+                disabled={isUploadingPicture}
+              />
+              <button type="button" onClick={handleUploadButtonClick} disabled={isUploadingPicture} className="inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">
+                {isUploadingPicture && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isUploadingPicture ? 'Uploading...' : 'Change Picture'}
+              </button>
+            </div>
+          </div>
+
           <div className="mt-6">
             <label htmlFor="displayName" className="block text-sm font-medium text-gray-700">Display Name</label>
             <input type="text" name="displayName" id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm" />

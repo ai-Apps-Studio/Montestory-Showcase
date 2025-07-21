@@ -12,7 +12,7 @@ import { useAppDispatch, useAppState } from '../../contexts/AppContext';
  * header with navigation and a main content area.
  */
 export function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
-  const { logout } = useAuth();
+  const { logout, currentUser } = useAuth();
   const { activeView } = useAppState();
   const { setActiveView } = useAppDispatch();
 
@@ -45,10 +45,15 @@ export function AuthenticatedLayout({ children }: { children: React.ReactNode })
                 <NavLink view="settings" label="Settings" />
               </div>
             </div>
-            <div>
+            <div className="flex items-center space-x-4">
               <button onClick={handleLogout} className="px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500">
                 Logout
               </button>
+              <img
+                src={currentUser?.photoURL || `https://api.dicebear.com/8.x/initials/svg?seed=${currentUser?.displayName || currentUser?.email}`}
+                alt="User profile"
+                className="h-9 w-9 rounded-full bg-stone-200 object-cover"
+              />
             </div>
           </div>
         </nav>
