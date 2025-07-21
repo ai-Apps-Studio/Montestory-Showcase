@@ -65,13 +65,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
               uid: firebaseUser.uid,
               email: firebaseUser.email,
               displayName: profileData?.displayName || firebaseUser.displayName,
+              photoURL: profileData?.photoURL || firebaseUser.photoURL,
               isAdmin: isAdminFromToken, // Use the secure value from the token
             };
             setCurrentUser(appUser);
             setIsLoading(false);
           }, (error) => {
             console.error("Error fetching user profile:", error);
-            setCurrentUser({ uid: firebaseUser.uid, email: firebaseUser.email, displayName: firebaseUser.displayName, isAdmin: isAdminFromToken });
+            setCurrentUser({
+              uid: firebaseUser.uid,
+              email: firebaseUser.email,
+              displayName: firebaseUser.displayName,
+              photoURL: firebaseUser.photoURL,
+              isAdmin: isAdminFromToken
+            });
             setIsLoading(false);
           });
         }, (error) => {
@@ -154,8 +161,27 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const uploadProfilePicture = async (file: File) => {
-    // This will be implemented in a future step.
-    return Promise.reject(new Error('Function not implemented.'));
+    const user = auth.currentUser;
+    if (!user) {
+      throw new Error("User not authenticated for profile picture upload.");
+    }
+
+    // 1. Create a storage reference
+    const storage = getStorage();
+    // It's good practice to include the user's UID in the path to avoid name collisions
+    const storageRef = ref(storage, `profile_pictures/${user.uid}/${file.name}`);
+
+    // 2. Upload the file
+    await uploadBytes(storageRef, file);
+
+    // 3. Get the download URL
+    const downloadURL = await getDownloadURL(storageRef);
+
+    // 4. Update the user's profile in both Firebase Auth and Firestore
+    await updateProfile(user, { photoURL: downloadURL });
+    const userProfileRef = doc(db, "users", user.uid);
+    await updateDoc(userProfileRef, { photoURL: downloadURL });
+    // The onSnapshot listener will automatically update the local currentUser state.
   };
 
   const value = { currentUser, isLoading, signUp, login, logout, updateUserProfile, changePassword, deleteAccount, uploadProfilePicture };
