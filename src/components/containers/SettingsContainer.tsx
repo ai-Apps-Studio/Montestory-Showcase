@@ -13,7 +13,7 @@ import toast from 'react-hot-toast';
  * Container for the user settings page.
  */
 export function SettingsContainer() {
-  const { currentUser, updateUserProfile, changePassword, deleteAccount, uploadProfilePicture } = useAuth();
+  const { currentUser, updateUserProfile, changePassword, deleteAccount, uploadProfilePicture, revokeAllSessions } = useAuth();
   // State for Profile Form
   const [displayName, setDisplayName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -31,6 +31,9 @@ export function SettingsContainer() {
   // State for Delete Account Form
   const [deletePassword, setDeletePassword] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // State for Revoke Sessions
+  const [isRevoking, setIsRevoking] = useState(false);
 
   useEffect(() => {
     if (currentUser?.displayName) {
@@ -112,6 +115,23 @@ export function SettingsContainer() {
       setIsDeleting(false);
       // Do not clear the password field immediately on failure,
       // so the user can see what they typed.
+    }
+  };
+
+  const handleRevokeSessions = async () => {
+    if (!window.confirm('Are you sure you want to sign out from all other devices? Your current session will remain active.')) {
+      return;
+    }
+    setIsRevoking(true);
+    try {
+      // Assumes revokeAllSessions is implemented in AuthContext
+      await revokeAllSessions();
+      toast.success('Successfully signed out from all other devices.');
+    } catch (error) {
+      toast.error('Failed to sign out from other devices. Please try again.');
+      console.error(error);
+    } finally {
+      setIsRevoking(false);
     }
   };
 
@@ -213,22 +233,39 @@ export function SettingsContainer() {
           </form>
 
           <div className="mt-8 bg-red-50 dark:bg-red-900/20 p-8 rounded-lg shadow-sm border border-red-200 dark:border-red-500/30">
-            <h2 className="text-xl font-semibold text-red-800 dark:text-red-300">Danger Zone</h2>
-            <p className="mt-2 text-sm text-red-600 dark:text-red-400">
-              Deleting your account is a permanent action. All your data, including projects and settings, will be lost forever.
-            </p>
-            <form onSubmit={handleDeleteAccount} className="mt-6">
-              <div>
-                <label htmlFor="deletePassword" className="block text-sm font-medium text-red-700 dark:text-red-400">Confirm with your password</label>
-                <input type="password" name="deletePassword" id="deletePassword" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} required className="mt-1 block w-full px-3 py-2 border border-red-300 dark:border-red-500/50 dark:bg-red-900/20 dark:text-gray-200 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm" />
-              </div>
-              <div className="mt-6 flex items-center justify-end">
-                <button type="submit" disabled={isDeleting || !deletePassword} className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:bg-red-300 disabled:cursor-not-allowed">
-                  {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  {isDeleting ? 'Deleting...' : 'Delete My Account'}
+            <h2 className="text-xl font-semibold text-red-800 dark:text-red-300">Security Actions</h2>
+
+            <div className="mt-6 pt-6 border-t border-red-300 dark:border-red-500/50">
+              <h3 className="text-lg font-medium text-red-700 dark:text-red-400">Sign Out Everywhere</h3>
+              <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+                This will sign you out of all other active sessions on other browsers and devices. Your current session will not be affected.
+              </p>
+              <div className="mt-4 flex justify-end">
+                <button type="button" onClick={handleRevokeSessions} disabled={isRevoking} className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:bg-red-300 disabled:cursor-not-allowed">
+                  {isRevoking && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isRevoking ? 'Signing out...' : 'Sign Out From All Devices'}
                 </button>
               </div>
-            </form>
+            </div>
+
+            <div className="mt-6 pt-6 border-t border-red-300 dark:border-red-500/50">
+              <h3 className="text-lg font-medium text-red-700 dark:text-red-400">Delete Account</h3>
+              <p className="mt-2 text-sm text-red-600 dark:text-red-400">
+                Deleting your account is a permanent action. All your data, including projects and settings, will be lost forever.
+              </p>
+              <form onSubmit={handleDeleteAccount} className="mt-4">
+                <div>
+                  <label htmlFor="deletePassword" className="block text-sm font-medium text-red-700 dark:text-red-400">Confirm with your password</label>
+                  <input type="password" name="deletePassword" id="deletePassword" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} required className="mt-1 block w-full px-3 py-2 border border-red-300 dark:border-red-500/50 dark:bg-red-900/20 dark:text-gray-200 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm" />
+                </div>
+                <div className="mt-6 flex items-center justify-end">
+                  <button type="submit" disabled={isDeleting || !deletePassword} className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:bg-red-300 disabled:cursor-not-allowed">
+                    {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {isDeleting ? 'Deleting...' : 'Delete My Account'}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       </div>
