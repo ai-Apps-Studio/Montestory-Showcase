@@ -1,4 +1,4 @@
-# Plan de Dezvoltare: Arhitectura Unificată pentru Web și Mobil
+hel# Plan de Dezvoltare: Arhitectura Unificată pentru Web și Mobil
 
 Acest document descrie strategia și pașii tehnici pentru a refactoriza platforma Sparky Studio, cu scopul de a partaja codul între aplicația web existentă și viitoarea aplicație mobilă.
 

@@ -17,9 +17,9 @@ import {
   reauthenticateWithCredential,
   deleteUser as firebaseDeleteUser,
 } from 'firebase/auth';
-import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { getFunctions, httpsCallable } from 'firebase/functions';
-import { app } from '../../firebase.config'; // Presupunem că aveți un fișier de configurare
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { getFunctions, httpsCallable, HttpsCallableResult } from 'firebase/functions';
+import { app } from '../firebase.config.ts'; // Path updated to resolve from within the src directory
 
 interface AuthContextType {
   currentUser: User | null;
@@ -32,6 +32,7 @@ interface AuthContextType {
   deleteAccount: (password: string) => Promise<void>;
   uploadProfilePicture: (file: File) => Promise<void>;
   revokeAllSessions: () => Promise<void>;
+  generateContent: (prompt: string) => Promise<HttpsCallableResult<{text: string}>>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -104,7 +105,27 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     await revoke();
   };
 
-  const value = { currentUser, isLoading, login, signup, logout, updateUserProfile, changePassword, deleteAccount, uploadProfilePicture, revokeAllSessions };
+  const generateContent = (prompt: string) => {
+    if (!currentUser) {
+      throw new Error('User not authenticated to generate content.');
+    }
+    const callGenerate = httpsCallable<{prompt: string}, {text: string}>(functions, 'generateContent');
+    return callGenerate({ prompt });
+  };
+
+  const value = {
+    currentUser,
+    isLoading,
+    login,
+    signup,
+    logout,
+    updateUserProfile,
+    changePassword,
+    deleteAccount,
+    uploadProfilePicture,
+    revokeAllSessions,
+    generateContent,
+  };
 
   return (
     <AuthContext.Provider value={value}>

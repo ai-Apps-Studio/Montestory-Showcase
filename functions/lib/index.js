@@ -3,14 +3,48 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.duplicateProject = exports.updateProjectTitle = exports.deleteProject = exports.createProject = exports.generateContent = void 0;
+exports.duplicateProject = exports.updateProjectTitle = exports.deleteProject = exports.createProject = exports.generateContent = exports.revokeAllUserSessions = void 0;
 // Using v2 SDK for better type safety and modern features
 const app_1 = require("firebase-admin/app");
 const firestore_1 = require("firebase-admin/firestore");
 const https_1 = require("firebase-functions/v2/https");
 const v2_1 = require("firebase-functions/v2");
 const vertexai_1 = require("@google-cloud/vertexai");
+const admin = __importStar(require("firebase-admin"));
 // Initialize Firebase Admin SDK and Firestore
 (0, app_1.initializeApp)();
 const db = (0, firestore_1.getFirestore)();
@@ -27,6 +61,25 @@ function getValidatedAuth(request) {
     }
     return request.auth;
 }
+/**
+ * A callable function that revokes all refresh tokens for the calling user.
+ * This effectively signs the user out of all devices. The user's current
+ * session (ID token) will remain valid until it expires (up to 1 hour).
+ */
+exports.revokeAllUserSessions = (0, https_1.onCall)(async (request) => {
+    const auth = getValidatedAuth(request);
+    const uid = auth.uid;
+    try {
+        // Revoke all refresh tokens for the user.
+        await admin.auth().revokeRefreshTokens(uid);
+        v2_1.logger.info(`Successfully revoked all sessions for user: ${uid}`);
+        return { success: true, message: "All sessions have been successfully revoked." };
+    }
+    catch (error) {
+        v2_1.logger.error(`Failed to revoke sessions for user: ${uid}`, error);
+        throw new https_1.HttpsError("internal", "Unable to revoke sessions. Please try again later.");
+    }
+});
 /**
  * Generates content using Vertex AI, dynamically selecting a fine-tuned model if available.
  */

@@ -6,6 +6,8 @@
 import React, { useState } from 'react';
 import { AuthenticatedLayout } from '../layout/AuthenticatedLayout';
 import { MessageSquare, LayoutDashboard } from 'lucide-react';
+import { ChatPanel } from '../studio/ChatPanel';
+import { CanvasPanel } from '../studio/CanvasPanel';
 
 /**
  * Container for the main studio/workspace view.
@@ -15,25 +17,6 @@ import { MessageSquare, LayoutDashboard } from 'lucide-react';
  */
 export function StudioContainer() {
   const [activeView, setActiveView] = useState<'chat' | 'canvas'>('chat');
-
-  // Reusable panel components for Chat and Canvas
-  const ChatPanel = () => (
-    <div className="p-4 h-full flex flex-col bg-white dark:bg-gray-800">
-      <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">Chat</h2>
-      <div className="flex-1 bg-stone-100 dark:bg-gray-700/50 rounded-lg p-4">
-        <p className="text-gray-500 dark:text-gray-400">Chat interface will be here.</p>
-      </div>
-    </div>
-  );
-
-  const CanvasPanel = () => (
-    <div className="p-4 h-full flex flex-col">
-      <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">Canvas</h2>
-      <div className="flex-1 bg-white dark:bg-gray-800 rounded-lg p-4 border border-stone-200 dark:border-gray-700">
-        <p className="text-gray-500 dark:text-gray-400">Canvas/Editor interface will be here.</p>
-      </div>
-    </div>
-  );
 
   // Reusable tab component for mobile navigation
   const MobileTab = ({ view, label, icon }: { view: 'chat' | 'canvas', label: string, icon: React.ReactNode }) => (

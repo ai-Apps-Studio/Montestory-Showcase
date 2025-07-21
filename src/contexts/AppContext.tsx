@@ -14,6 +14,7 @@ interface AppState {
   activeView: ActiveView;
   infoMessage: string | null;
   errorMessage: string | null;
+  canvasContent: string | null;
   isLoading: boolean;
 }
 
@@ -26,6 +27,7 @@ interface AppDispatch {
   setInfoMessage: (message: string | null) => void;
   setErrorMessage: (message: string | null) => void;
   setIsLoading: (loading: boolean) => void;
+  setCanvasContent: (content: string | null) => void;
 }
 
 // Create two separate contexts
@@ -41,6 +43,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [canvasContent, setCanvasContent] = useState<string | null>(null);
 
   // Memoize the state object to prevent re-renders if state values are the same
   const state: AppState = useMemo(() => ({
@@ -50,8 +53,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     activeView,
     infoMessage,
     errorMessage,
+    canvasContent,
     isLoading,
-  }), [currentProject, activeProjectId, currentTemplate, activeView, infoMessage, errorMessage, isLoading]);
+  }), [currentProject, activeProjectId, currentTemplate, activeView, infoMessage, errorMessage, canvasContent, isLoading]);
 
   // Memoize the dispatch object. It's stable and will never change.
   const dispatch: AppDispatch = useMemo(() => ({
@@ -62,6 +66,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     setInfoMessage,
     setErrorMessage,
     setIsLoading,
+    setCanvasContent,
   }), []);
 
   return (

@@ -9,6 +9,7 @@ import {getFirestore, FieldValue} from "firebase-admin/firestore";
 import {onCall, HttpsError, CallableRequest} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/v2";
 import {VertexAI} from "@google-cloud/vertexai";
+import * as admin from "firebase-admin";
 
 // Initialize Firebase Admin SDK and Firestore
 initializeApp();
@@ -27,6 +28,29 @@ function getValidatedAuth(request: CallableRequest): NonNullable<typeof request.
   }
   return request.auth;
 }
+
+/**
+ * A callable function that revokes all refresh tokens for the calling user.
+ * This effectively signs the user out of all devices. The user's current
+ * session (ID token) will remain valid until it expires (up to 1 hour).
+ */
+export const revokeAllUserSessions = onCall(async (request) => {
+  const auth = getValidatedAuth(request);
+  const uid = auth.uid;
+
+  try {
+    // Revoke all refresh tokens for the user.
+    await admin.auth().revokeRefreshTokens(uid);
+    logger.info(`Successfully revoked all sessions for user: ${uid}`);
+    return {success: true, message: "All sessions have been successfully revoked."};
+  } catch (error) {
+    logger.error(`Failed to revoke sessions for user: ${uid}`, error);
+    throw new HttpsError(
+        "internal",
+        "Unable to revoke sessions. Please try again later.",
+    );
+  }
+});
 
 /**
  * Generates content using Vertex AI, dynamically selecting a fine-tuned model if available.
