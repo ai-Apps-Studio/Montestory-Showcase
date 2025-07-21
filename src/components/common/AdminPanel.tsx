@@ -5,7 +5,7 @@
 import React, { useState, useEffect } from 'react';
 import { Timestamp } from 'firebase/firestore';
 import type { UserProfile } from '../../types';
-import { Loader2, ShieldCheck, Cpu, Save } from 'lucide-react';
+import { Loader2, ShieldCheck, Cpu, Save, DatabaseZap } from 'lucide-react';
 
 /**
  * Defines the props for the pure AdminPanel component.
@@ -19,6 +19,7 @@ interface AdminPanelProps {
   currentModelEndpoint: string;
   isModelLoading: boolean;
   onUpdateModel: (newEndpoint: string) => Promise<boolean>;
+  onSeedData: (filePath: string) => Promise<boolean>;
 }
 
 /**
@@ -33,11 +34,13 @@ const AdminPanel: React.FC<AdminPanelProps> = ({
   currentModelEndpoint,
   isModelLoading,
   onUpdateModel,
+  onSeedData,
 }) => {
   const [pendingChanges, setPendingChanges] = useState<Record<string, 'free' | 'premium' | 'creator'>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [modelEndpointInput, setModelEndpointInput] = useState('');
   const [isSavingModel, setIsSavingModel] = useState(false);
+  const [seedFilePath, setSeedFilePath] = useState('training_data.jsonl');
 
   useEffect(() => {
     setModelEndpointInput(currentModelEndpoint);
@@ -66,6 +69,12 @@ const AdminPanel: React.FC<AdminPanelProps> = ({
     setIsSavingModel(true);
     await onUpdateModel(modelEndpointInput);
     setIsSavingModel(false);
+  };
+
+  const handleSeedClick = async () => {
+    if (!seedFilePath) return;
+    // The container will handle the loading state and messages
+    await onSeedData(seedFilePath);
   };
 
   const formatDate = (timestamp: Timestamp | undefined) => {
@@ -113,6 +122,44 @@ const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
           </div>
         )}
+      </div>
+
+      {/* Data Seeding Section */}
+      <div className="bg-white shadow-xl rounded-lg border border-green-200 p-6">
+        <header className="mb-4">
+          <h2 className="text-2xl font-bold text-green-700 flex items-center gap-3">
+            <DatabaseZap size={28} />
+            Golden Examples Seeding
+          </h2>
+          <p className="text-slate-500 mt-1">
+            Populate the database with high-quality examples from a training file in the Vertex AI bucket.
+          </p>
+        </header>
+        <div className="space-y-4">
+          <div>
+            <label htmlFor="seed-file" className="block text-sm font-medium text-slate-700">
+              Training File Path (.jsonl)
+            </label>
+            <input
+              id="seed-file"
+              type="text"
+              value={seedFilePath}
+              onChange={(e) => setSeedFilePath(e.target.value)}
+              placeholder="training_data.jsonl"
+              className="form-input mt-1 block w-full"
+            />
+          </div>
+          <div className="flex justify-end">
+            <button
+              onClick={handleSeedClick}
+              className="btn-success flex items-center gap-2"
+              disabled={isLoading || !seedFilePath}
+            >
+              {isLoading ? <Loader2 size={18} className="animate-spin" /> : <DatabaseZap size={18} />}
+              Seed Database
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* User Management Section */}

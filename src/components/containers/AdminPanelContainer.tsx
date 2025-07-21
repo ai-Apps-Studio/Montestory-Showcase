@@ -88,7 +88,8 @@ export const AdminPanelContainer: React.FC = () => {
   };
 
   // Memoize the callable function to avoid re-creation on every render
-  const updateModelFunction = useMemo(() => httpsCallable(functions, 'sparky-tuner-updateActiveModelEndpoint'), []);
+  const updateModelFunction = useMemo(() => httpsCallable(functions, 'sparky-tuner-updateactivemodelendpoint'), []);
+  const seedDataFunction = useMemo(() => httpsCallable(functions, 'sparky-tuner-seedgoldenexamples'), []);
 
   const handleUpdateModel = async (newEndpoint: string): Promise<boolean> => {
     setIsModelLoading(true);
@@ -107,8 +108,32 @@ export const AdminPanelContainer: React.FC = () => {
     }
   };
 
+  const handleSeedData = async (filePath: string): Promise<boolean> => {
+    setIsLoading(true); // Use the main loading indicator
+    setInfoMessage(`Starting data seeding from ${filePath}...`);
+    try {
+      const result = await seedDataFunction({ filePath });
+      setInfoMessage(result.data.message || "Seeding completed successfully!");
+      return true;
+    } catch (err: any) {
+      setErrorMessage(err.message || "Failed to seed data.");
+      return false;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // Pass all the data and functions down to the pure UI component
   return (
-    <AdminPanel users={users} isLoading={isLoading} onSaveChanges={handleSaveChanges} currentUserId={currentUser?.uid} currentModelEndpoint={currentModel} isModelLoading={isModelLoading} onUpdateModel={handleUpdateModel} />
+    <AdminPanel
+      users={users}
+      isLoading={isLoading}
+      onSaveChanges={handleSaveChanges}
+      currentUserId={currentUser?.uid}
+      currentModelEndpoint={currentModel}
+      isModelLoading={isModelLoading}
+      onUpdateModel={handleUpdateModel}
+      onSeedData={handleSeedData}
+    />
   );
 };

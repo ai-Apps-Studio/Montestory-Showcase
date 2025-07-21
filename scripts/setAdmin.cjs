@@ -3,35 +3,38 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+/**
+ * This is a secure, one-time script to grant a user administrator privileges
+ * by setting a custom claim on their Firebase Authentication token.
+ */
 const admin = require('firebase-admin');
 
-// --- CONFIGURARE ---
-// 1. Descărcați cheia de cont de serviciu din Firebase Console > Project Settings > Service accounts
-// Salvați-o în rădăcina proiectului ca `service-account-key.json`.
+// --- CONFIGURATION ---
+// 1. Download your service account key from Firebase Console > Project Settings > Service accounts
+//    and save it in your project root as `service-account-key.json`.
+//    IMPORTANT: Your .gitignore file is already configured to keep this file private.
 const serviceAccount = require('../service-account-key.json');
 
-// 2. UID-ul utilizatorului căruia doriți să-i acordați drepturi de admin
-const USER_UID_TO_MAKE_ADMIN = '8xAPV6tNUEbdt8lqX1di0xh8Gwi1'; // UID-ul dumneavoastră
-// --- SFÂRȘIT CONFIGURARE ---
+// 2. Find the UID of the user you want to make an admin from the Firebase Console > Authentication tab.
+const UID_TO_MAKE_ADMIN = '8xAPV6tNUEbdt8lqX1di0xh8Gwi1';
+// --- END CONFIGURATION ---
+
+if (UID_TO_MAKE_ADMIN.startsWith('REPLACE_WITH')) {
+  console.error("\nERROR: Please open 'scripts/setAdmin.cjs' and replace 'REPLACE_WITH_THE_USER_UID' with a real user UID.\n");
+  process.exit(1);
+}
 
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount)
 });
 
-async function grantAdminRole() {
-  try {
-    console.log(`Setăm drepturile de administrator pentru utilizatorul cu UID: ${USER_UID_TO_MAKE_ADMIN}...`);
-
-    // Aici setăm "custom claim"-ul.
-    await admin.auth().setCustomUserClaims(USER_UID_TO_MAKE_ADMIN, { admin: true });
-
-    // Verificăm pentru a ne asigura că a funcționat
-    const user = await admin.auth().getUser(USER_UID_TO_MAKE_ADMIN);
-    console.log(`\n✅ Succes! Utilizatorul ${user.email} (UID: ${user.uid}) are acum drepturi depline de administrator.`);
-    console.log('La următoarea autentificare, token-ul său va conține:', user.customClaims);
-  } catch (error) {
-    console.error('❌ Eroare la acordarea drepturilor de administrator:', error.message);
-  }
-}
-
-grantAdminRole().then(() => process.exit());
+admin.auth().setCustomUserClaims(UID_TO_MAKE_ADMIN, { admin: true })
+  .then(() => {
+    console.log(`\n✅ Success! Custom claim 'admin: true' was set for user: ${UID_TO_MAKE_ADMIN}`);
+    console.log('\nIMPORTANT: The user must log out and log back in for the new permissions to take effect.\n');
+    process.exit(0);
+  })
+  .catch((error) => {
+    console.error('\n❌ Error setting custom claim:', error.message);
+    process.exit(1);
+  });

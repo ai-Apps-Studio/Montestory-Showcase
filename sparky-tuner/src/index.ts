@@ -66,7 +66,7 @@ export const seedGoldenExamples = onCall<{filePath: string}>(async (request) => 
     }
 
     logger.info(`Starting golden example seeding from ${filePath} by admin ${adminId}.`);
-    const bucket = storage.bucket(); // Default bucket
+    const bucket = storage.bucket('vertex-bucket-sparky-firebase');
     const file = bucket.file(filePath);
 
     try {
@@ -75,7 +75,8 @@ export const seedGoldenExamples = onCall<{filePath: string}>(async (request) => 
             throw new HttpsError('not-found', `The file ${filePath} does not exist in the default bucket.`);
         }
 
-        const fileContents = (await file.download()).toString('utf-8');
+        // Correctly access the Buffer from the returned array before calling .toString()
+        const fileContents = (await file.download())[0].toString('utf-8');
         const lines = fileContents.split('\n').filter(line => line.trim() !== '');
         let lineCount = 0;
 
@@ -129,7 +130,8 @@ export const dailyDataCollector = onSchedule("every 24 hours", async () => {
 
   if (snapshot.empty) {
     logger.info("No new training data to collect today.");
-    return null;
+    // Scheduled functions should not return a value.
+    return;
   }
 
   let jsonlContent = "";
@@ -148,7 +150,8 @@ export const dailyDataCollector = onSchedule("every 24 hours", async () => {
 
   const date = new Date().toISOString().split('T')[0];
   const fileName = `training-export-${date}.jsonl`;
-  const bucket = storage.bucket(); // Default bucket
+  const bucket = storage.bucket('vertex-bucket-sparky-firebase'); // Use the dedicated Vertex AI bucket
+
   const file = bucket.file(`training-data/${fileName}`);
 
   try {
@@ -165,10 +168,9 @@ export const dailyDataCollector = onSchedule("every 24 hours", async () => {
 
   } catch (error) {
     logger.error("Failed to upload training data or update documents:", error);
-    return null;
+    // The error is logged, no need to return anything.
+    return;
   }
-
-  return { message: `Successfully processed ${snapshot.size} records.` };
 });
 
 // --- Existing Functions ---
@@ -199,7 +201,7 @@ export const markForTuning = onCall<{ projectId: string; originalPrompt: string 
 });
 
 export const triggerVertexAIFineTune = onObjectFinalized({
-  bucket: "ai-play-learn-app.appspot.com",
+  bucket: "vertex-bucket-sparky-firebase",
 }, async (event: StorageEvent) => {
   logger.info(`New training data file detected: ${event.data.name}`);
   // Placeholder for Vertex AI fine-tuning job logic

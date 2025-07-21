@@ -30,30 +30,42 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    let unsubscribeProfile: (() => void) | undefined;
+
     // This listener handles auth state changes (login/logout)
     const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser: FirebaseUser | null) => {
-      // This will be defined in the scope below to unsubscribe from profile changes on logout
-      let unsubscribeProfile: (() => void) | undefined;
+      // Clean up previous profile listener if it exists
+      if (unsubscribeProfile) {
+        unsubscribeProfile();
+      }
 
       if (firebaseUser) {
-        const userProfileRef = doc(db, "users", firebaseUser.uid);
-        // Listen for real-time updates on the user's profile
-        unsubscribeProfile = onSnapshot(userProfileRef, (profileDoc) => {
-          const profileData = profileDoc.data() as UserProfile | undefined;
+        // Get the token claims to determine the real admin status.
+        // By passing `true`, we force a token refresh to get the latest custom claims.
+        // This is the definitive fix for stale permissions after a role change.
+        firebaseUser.getIdTokenResult(true).then((idTokenResult) => {
+          const isAdminFromToken = !!idTokenResult.claims.admin;
 
-          // Combine auth data with Firestore profile data
-          const appUser: User = {
-            uid: firebaseUser.uid,
-            email: firebaseUser.email,
-            displayName: firebaseUser.displayName,
-            isAdmin: profileData?.isAdmin || false,
-          };
-          setCurrentUser(appUser);
-          setIsLoading(false);
+          // We still listen to the Firestore profile for non-permission data (like plan, display name, etc.)
+          const userProfileRef = doc(db, "users", firebaseUser.uid);
+          unsubscribeProfile = onSnapshot(userProfileRef, (profileDoc) => {
+            const profileData = profileDoc.data() as UserProfile | undefined;
+
+            const appUser: User = {
+              uid: firebaseUser.uid,
+              email: firebaseUser.email,
+              displayName: profileData?.displayName || firebaseUser.displayName,
+              isAdmin: isAdminFromToken, // Use the secure value from the token
+            };
+            setCurrentUser(appUser);
+            setIsLoading(false);
+          }, (error) => {
+            console.error("Error fetching user profile:", error);
+            setCurrentUser({ uid: firebaseUser.uid, email: firebaseUser.email, displayName: firebaseUser.displayName, isAdmin: isAdminFromToken });
+            setIsLoading(false);
+          });
         }, (error) => {
-          console.error("Error fetching user profile:", error);
-          // If profile fails to load, still log the user in with basic info
-          setCurrentUser({ uid: firebaseUser.uid, email: firebaseUser.email, displayName: firebaseUser.displayName, isAdmin: false });
+          console.error("Error getting ID token result:", error);
           setIsLoading(false);
         });
       } else {
@@ -61,15 +73,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setCurrentUser(null);
         setIsLoading(false);
       }
-
-      // Return a cleanup function that unsubscribes from both auth and profile listeners
-      return () => {
-        unsubscribeAuth();
-        if (unsubscribeProfile) {
-          unsubscribeProfile();
-        }
-      };
     });
+
+    return () => {
+      unsubscribeAuth();
+      if (unsubscribeProfile) {
+        unsubscribeProfile();
+      }
+    };
   }, []);
 
   const signUp = async (email: string, password: string): Promise<FirebaseUser> => {
