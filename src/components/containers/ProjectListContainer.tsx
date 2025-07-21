@@ -19,7 +19,7 @@ import { ProjectList } from '../common/ProjectList';
  */
 export const ProjectListContainer: React.FC = () => {
   const { currentUser } = useAuth();
-  const { setErrorMessage, setInfoMessage, setActiveView } = useAppDispatch();
+  const { setErrorMessage, setInfoMessage, setActiveView, setActiveProjectId } = useAppDispatch();
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -27,6 +27,7 @@ export const ProjectListContainer: React.FC = () => {
   const functionsInRegion = useMemo(() => getFunctions(undefined, 'us-central1'), []);
   // Memoize the callable function. Firebase normalizes names to all lowercase.
   const deleteProjectFn = useMemo(() => httpsCallable<{ projectId: string }, { success: boolean }>(functionsInRegion, 'deleteproject'), [functionsInRegion]);
+  const reorderProjectsFn = useMemo(() => httpsCallable<{ orderedIds: string[] }, { success: boolean }>(functionsInRegion, 'reorderprojects'), [functionsInRegion]);
 
   useEffect(() => {
     if (!currentUser) {
@@ -71,8 +72,28 @@ export const ProjectListContainer: React.FC = () => {
   }, [deleteProjectFn, setInfoMessage, setErrorMessage]);
 
   const handleOpenProject = useCallback((projectId: string) => {
-    setInfoMessage(`Opening project ${projectId}... (Feature not yet implemented)`);
-  }, [setInfoMessage]);
+    setActiveProjectId(projectId);
+    setActiveView('workshop-editor');
+  }, [setActiveView, setActiveProjectId]);
+
+  const handleReorderProjects = useCallback(async (reorderedProjects: Project[]) => {
+    // Optimistically update the UI for a smooth experience
+    setProjects(reorderedProjects);
+
+    // Extract the ordered list of project IDs
+    const orderedIds = reorderedProjects.map(p => p.id);
+
+    try {
+      // Call the backend function to persist the new order
+      await reorderProjectsFn({ orderedIds });
+      // No need to setInfoMessage here, as the optimistic update is enough feedback.
+      // The onSnapshot listener will eventually confirm the state from the backend.
+    } catch (error: any) {
+      setErrorMessage(error.message || "Failed to save the new project order.");
+      // If the save fails, we might want to revert the optimistic update,
+      // but for now, an error message is sufficient.
+    }
+  }, [reorderProjectsFn, setErrorMessage]);
 
   const handleCreateNewProject = useCallback(() => {
     setActiveView('create-project');
@@ -85,6 +106,7 @@ export const ProjectListContainer: React.FC = () => {
       onDeleteProject={handleDeleteProject}
       onOpenProject={handleOpenProject}
       onCreateNewProject={handleCreateNewProject}
+      onReorderProjects={handleReorderProjects}
     />
   );
 };

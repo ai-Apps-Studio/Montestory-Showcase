@@ -9,6 +9,7 @@ import { AppSidebar } from './components/AppSidebar';
 import { AdminPanelContainer } from './components/containers/AdminPanelContainer';
 import { ProjectListContainer } from './components/containers/ProjectListContainer';
 import { CreateProjectContainer } from './components/containers/CreateProjectContainer';
+import { WorkshopEditorContainer } from './components/containers/WorkshopEditorContainer';
 import { AlertCircle, Info, XCircle } from 'lucide-react';
 
 /**
@@ -17,7 +18,7 @@ import { AlertCircle, Info, XCircle } from 'lucide-react';
  * and acts as a router to display the correct view based on the activeView state.
  */
 export const AuthenticatedApp: React.FC = () => {
-  const { activeView, infoMessage, errorMessage } = useAppState();
+  const { activeView, activeProjectId, infoMessage, errorMessage } = useAppState();
   const { setInfoMessage, setErrorMessage } = useAppDispatch();
 
   const renderActiveView = () => {
@@ -26,6 +27,9 @@ export const AuthenticatedApp: React.FC = () => {
         return <AdminPanelContainer />;
       case 'create-project':
         return <CreateProjectContainer />;
+      case 'workshop-editor':
+        // Ensure we have a project ID before rendering the editor, otherwise show the project list.
+        return activeProjectId ? <WorkshopEditorContainer projectId={activeProjectId} /> : <div className="p-4 sm:p-6 lg:p-8"><ProjectListContainer /></div>;
       case 'studio':
       default:
         return <div className="p-4 sm:p-6 lg:p-8"><ProjectListContainer /></div>;

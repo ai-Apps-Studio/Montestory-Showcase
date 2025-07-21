@@ -33,15 +33,18 @@ function App() {
       return; // Wait until authentication status is resolved
     }
 
+    const publicViews = ['login', 'signup'];
+    const isPublicView = publicViews.includes(activeView);
+
     // If a user is logged in but the view is still on a public page,
     // redirect them to the dashboard. This handles fresh logins and page reloads.
-    if (currentUser && (activeView === 'login' || activeView === 'signup')) {
+    if (currentUser && isPublicView) {
       setActiveView('studio');
     }
 
     // If no user is logged in but the view is on a private page,
     // redirect them to the login screen. This handles logouts.
-    if (!currentUser && activeView !== 'login' && activeView !== 'signup') {
+    if (!currentUser && !isPublicView) {
       setActiveView('login');
     }
   }, [currentUser, isAuthLoading, activeView, setActiveView]);
