@@ -11,8 +11,9 @@ import {
   signInWithEmailAndPassword,
   signOut
 } from 'firebase/auth';
-import { auth } from '../firebase';
-import { User } from '../types';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { auth, db } from '../firebase';
+import { User, UserProfile } from '../types';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -29,23 +30,46 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser: FirebaseUser | null) => {
-      if (firebaseUser) {
-        // Map the FirebaseUser to our app's User type for consistency
-        const appUser: User = {
-          uid: firebaseUser.uid,
-          email: firebaseUser.email,
-          displayName: firebaseUser.displayName,
-        };
-        setCurrentUser(appUser);
-      } else {
-        setCurrentUser(null);
-      }
-      setIsLoading(false);
-    });
+    // This listener handles auth state changes (login/logout)
+    const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser: FirebaseUser | null) => {
+      // This will be defined in the scope below to unsubscribe from profile changes on logout
+      let unsubscribeProfile: (() => void) | undefined;
 
-    // Cleanup subscription on unmount
-    return () => unsubscribe();
+      if (firebaseUser) {
+        const userProfileRef = doc(db, "users", firebaseUser.uid);
+        // Listen for real-time updates on the user's profile
+        unsubscribeProfile = onSnapshot(userProfileRef, (profileDoc) => {
+          const profileData = profileDoc.data() as UserProfile | undefined;
+
+          // Combine auth data with Firestore profile data
+          const appUser: User = {
+            uid: firebaseUser.uid,
+            email: firebaseUser.email,
+            displayName: firebaseUser.displayName,
+            isAdmin: profileData?.isAdmin || false,
+          };
+          setCurrentUser(appUser);
+          setIsLoading(false);
+        }, (error) => {
+          console.error("Error fetching user profile:", error);
+          // If profile fails to load, still log the user in with basic info
+          setCurrentUser({ uid: firebaseUser.uid, email: firebaseUser.email, displayName: firebaseUser.displayName, isAdmin: false });
+          setIsLoading(false);
+        });
+      } else {
+        // User is logged out
+        setCurrentUser(null);
+        setIsLoading(false);
+      }
+
+      // Return a cleanup function that unsubscribes from both auth and profile listeners
+      return () => {
+        unsubscribeAuth();
+        if (unsubscribeProfile) {
+          unsubscribeProfile();
+        }
+      };
+    });
   }, []);
 
   const signUp = async (email: string, password: string): Promise<FirebaseUser> => {

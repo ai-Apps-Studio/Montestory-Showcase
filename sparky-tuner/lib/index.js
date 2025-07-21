@@ -37,154 +37,82 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.seedGoldenExamples = exports.markForTuning = exports.dailyDataCollector = void 0;
-const scheduler_1 = require("firebase-functions/v2/scheduler");
-const https_1 = require("firebase-functions/v2/https");
+exports.updateActiveModelEndpoint = exports.triggerVertexAIFineTune = exports.markForTuning = void 0;
 const admin = __importStar(require("firebase-admin"));
-const storage_1 = require("@google-cloud/storage");
-const readline = __importStar(require("readline"));
-if (admin.apps.length === 0) {
-    admin.initializeApp();
-}
+const v2_1 = require("firebase-functions/v2");
+const https_1 = require("firebase-functions/v2/https");
+const storage_1 = require("firebase-functions/v2/storage");
+admin.initializeApp();
 const db = admin.firestore();
-const storage = new storage_1.Storage();
 /**
- * A scheduled function that runs daily to export high-quality examples
- * from Firestore to a JSONL file in Google Cloud Storage for fine-tuning.
- */
-exports.dailyDataCollector = (0, scheduler_1.onSchedule)("every 24 hours", async (event) => {
-    const bucketName = 'vertex-bucket-sparky-firebase';
-    const filePath = 'sparky-studio-firestore-backups/training-exports';
-    const candidatesCollection = db.collection('tuning_candidates');
-    try {
-        const snapshot = await candidatesCollection.where('exported_to_gcs', '==', false).get();
-        if (snapshot.empty) {
-            console.log('No new tuning candidates to export.');
-            return;
-        }
-        let jsonlContent = '';
-        const docsToUpdate = [];
-        snapshot.forEach(doc => {
-            const data = doc.data();
-            if (data.prompt && data.completion) {
-                const trainingExample = {
-                    messages: [
-                        { author: "user", content: data.prompt },
-                        { author: "model", content: data.completion },
-                    ],
-                };
-                jsonlContent += JSON.stringify(trainingExample) + '\n';
-                docsToUpdate.push(doc.ref);
-            }
-        });
-        if (!jsonlContent) {
-            console.log('No valid candidates found to create a JSONL file.');
-            return;
-        }
-        const date = new Date().toISOString().split('T')[0];
-        const fileName = `${filePath}/training_data_${date}.jsonl`;
-        const file = storage.bucket(bucketName).file(fileName);
-        await file.save(jsonlContent, { contentType: 'application/jsonl' });
-        console.log(`Successfully exported ${snapshot.size} candidates to gs://${bucketName}/${fileName}`);
-        const batch = db.batch();
-        docsToUpdate.forEach(ref => {
-            batch.update(ref, { exported_to_gcs: true });
-        });
-        await batch.commit();
-        console.log(`Marked ${docsToUpdate.length} candidates as exported.`);
-    }
-    catch (error) {
-        console.error('Error exporting tuning data:', error);
-        // For scheduled functions, it's better to log the error and return
-        return;
-    }
-});
-/**
- * A callable function to mark a project as a high-quality example for tuning.
- * This function would be called from the UI.
+ * Marks a project in Firestore as suitable for inclusion in AI training data.
+ * This is intended to be called from the WorkshopEditor in the frontend.
  */
 exports.markForTuning = (0, https_1.onCall)(async (request) => {
     if (!request.auth) {
-        throw new https_1.HttpsError('unauthenticated', 'The function must be called while authenticated.');
+        throw new https_1.HttpsError("unauthenticated", "The function must be called while authenticated.");
     }
     const { projectId, originalPrompt } = request.data;
     if (!projectId || !originalPrompt) {
-        throw new https_1.HttpsError('invalid-argument', 'Missing projectId or originalPrompt.');
+        throw new https_1.HttpsError("invalid-argument", "Missing 'projectId' or 'originalPrompt'.");
     }
-    const projectRef = db.collection('projects').doc(projectId);
-    const projectSnap = await projectRef.get();
-    if (!projectSnap.exists) {
-        throw new https_1.HttpsError('not-found', 'Project not found.');
+    try {
+        const trainingDocRef = db.collection("ai_training_data").doc(projectId);
+        await trainingDocRef.set({
+            prompt: originalPrompt,
+            is_for_training: true,
+            markedAt: admin.firestore.FieldValue.serverTimestamp(),
+        }, { merge: true });
+        v2_1.logger.info(`Project ${projectId} marked for tuning.`);
+        return { success: true, message: "Project successfully marked for tuning." };
     }
-    const projectData = projectSnap.data();
-    const completion = JSON.stringify(projectData);
-    const tuningRef = db.collection('tuning_candidates').doc();
-    await tuningRef.set({
-        prompt: originalPrompt,
-        completion: completion,
-        sourceProjectId: projectId,
-        markedBy: request.auth.uid,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        exported_to_gcs: false,
-    });
-    return { success: true, message: `Project ${projectId} marked for tuning.` };
+    catch (error) {
+        v2_1.logger.error("Error marking project for tuning:", error);
+        throw new https_1.HttpsError("internal", "Failed to mark project for tuning.");
+    }
 });
 /**
- * Seeds the database with golden examples by reading a JSONL file from GCS.
- * This function is intended to be called once by an admin from the UI.
+ * A storage-triggered function that could start a Vertex AI fine-tuning job
+ * when a new training data file is uploaded.
  */
-exports.seedGoldenExamples = (0, https_1.onCall)({
-    timeoutSeconds: 540,
-    memory: '1GiB'
-}, async (request) => {
-    if (!request.auth) {
-        throw new https_1.HttpsError('unauthenticated', 'The function must be called while authenticated.');
+exports.triggerVertexAIFineTune = (0, storage_1.onObjectFinalized)({
+    bucket: "ai-play-learn-app.appspot.com", // Assumes default bucket
+}, async (event) => {
+    v2_1.logger.info(`New training data file detected: ${event.data.name}`);
+    // Placeholder for Vertex AI fine-tuning job logic
+    // This could trigger the fine-tuning function from Faza 3 of the plan.
+    return;
+});
+/**
+ * Updates the active AI model endpoint in the app's configuration.
+ * Requires admin privileges.
+ */
+exports.updateActiveModelEndpoint = (0, https_1.onCall)(async (request) => {
+    // 1. Check for admin privileges
+    // Note: For this to work, you must set a custom claim 'admin: true' on the user's token.
+    if (!request.auth?.token.admin) {
+        v2_1.logger.warn(`Non-admin user ${request.auth?.uid} attempted to update model endpoint.`);
+        throw new https_1.HttpsError("permission-denied", "Must be an admin to call this function.");
     }
-    const BUCKET_NAME = 'vertex-bucket-sparky-firebase';
-    const TRAINING_DATA_PATH = 'training_data.jsonl';
-    const ADMIN_USER_ID = request.auth.uid;
-    const ADMIN_USER_NAME = request.auth.token.name || 'Sparky Admin';
-    console.log(`Starting seeding process for user ${ADMIN_USER_ID}`);
-    const file = storage.bucket(BUCKET_NAME).file(TRAINING_DATA_PATH);
-    const [exists] = await file.exists();
-    if (!exists) {
-        throw new https_1.HttpsError('not-found', `File not found in GCS: gs://${BUCKET_NAME}/${TRAINING_DATA_PATH}`);
+    const { newEndpoint } = request.data;
+    // 2. Validate the input
+    if (!newEndpoint || typeof newEndpoint !== 'string' || !newEndpoint.startsWith('projects/')) {
+        throw new https_1.HttpsError('invalid-argument', 'A valid model endpoint string is required.');
     }
-    const fileStream = file.createReadStream();
-    const rl = readline.createInterface({ input: fileStream, crlfDelay: Infinity });
-    let lineCount = 0;
-    const batch = db.batch();
-    for await (const line of rl) {
-        try {
-            lineCount++;
-            const trainingExample = JSON.parse(line);
-            // The new format has the blueprint inside messages[1].content
-            const projectBlueprint = JSON.parse(trainingExample.messages[1].content);
-            const projectRef = db.collection('projects').doc();
-            batch.set(projectRef, {
-                ...projectBlueprint,
-                ownerId: ADMIN_USER_ID,
-                createdAt: admin.firestore.FieldValue.serverTimestamp(),
-            });
-            const templateRef = db.collection('templates').doc();
-            batch.set(templateRef, {
-                ...projectBlueprint,
-                creatorId: ADMIN_USER_ID,
-                creatorName: ADMIN_USER_NAME,
-                originalProjectId: projectRef.id,
-                status: 'approved',
-                createdAt: admin.firestore.FieldValue.serverTimestamp(),
-                numberOfUses: 0,
-                averageRating: 0,
-                price: 0,
-            });
-        }
-        catch (error) {
-            console.error(`Error processing line ${lineCount}:`, error);
-        }
+    try {
+        // 3. Update the configuration document in Firestore
+        const configRef = db.collection('app_config').doc('settings');
+        await configRef.set({
+            tunedModelEndpoint: newEndpoint,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedBy: request.auth.uid,
+        }, { merge: true });
+        v2_1.logger.info(`Active model endpoint updated to ${newEndpoint} by admin ${request.auth.uid}`);
+        return { success: true, message: "Model endpoint updated successfully!" };
     }
-    await batch.commit();
-    console.log(`Seeding complete. Processed ${lineCount} examples.`);
-    return { success: true, message: `Successfully seeded ${lineCount} projects and templates.` };
+    catch (error) {
+        v2_1.logger.error("Error updating model endpoint in Firestore:", error);
+        throw new https_1.HttpsError("internal", "Failed to update model endpoint configuration.");
+    }
 });
 //# sourceMappingURL=index.js.map

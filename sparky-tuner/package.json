@@ -2,23 +2,23 @@
   "name": "sparky-tuner-functions",
   "version": "1.0.0",
   "private": true,
-  "description": "Dedicated microservice for AI model tuning data pipeline.",
   "main": "lib/index.js",
   "scripts": {
     "build": "tsc",
-    "serve": "npm run build && firebase emulators:start --only functions:sparky-tuner",
-    "shell": "npm run build && firebase functions:shell",
-    "start": "npm run shell",
-    "deploy": "firebase deploy --only functions:sparky-tuner",
-    "logs": "firebase functions:log"
+    "lint": "eslint --ext .js,.ts .",
+    "deploy": "firebase deploy --only functions:sparky-tuner"
   },
   "dependencies": {
     "@google-cloud/aiplatform": "^3.2.0",
-    "@google-cloud/storage": "^7.7.0",
     "firebase-admin": "^12.0.0",
-    "firebase-functions": "^5.0.0"
+    "firebase-functions": "^6.3.2"
   },
   "devDependencies": {
+    "eslint": "^8.9.0",
+    "eslint-config-google": "^0.14.0",
     "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": "20"
   }
 }

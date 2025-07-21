@@ -3,73 +3,49 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback } from 'react';
-import { Loader2 } from 'lucide-react';
-import { AppSidebar } from './components/AppSidebar';
-import { ErrorBar } from './components/ErrorBar';
-import { InfoBar } from './components/InfoBar';
+import React from 'react';
 import { useAppState, useAppDispatch } from './contexts/AppContext';
-import { ActiveView, Project } from './types';
-import { useProjectDeepLink } from './hooks/useProjectDeepLink';
-import { AppRouter } from './components/AppRouter';
+import { AppSidebar } from './components/AppSidebar';
+import { AdminPanelContainer } from './components/containers/AdminPanelContainer';
+import { AlertCircle, Info, XCircle } from 'lucide-react';
 
-export function AuthenticatedApp() {
-  const { infoMessage, errorMessage, isLoading, currentProject } = useAppState();
-  const {
-    setCurrentProject,
-    setActiveView,
-    setInfoMessage,
-    setErrorMessage,
-  } = useAppDispatch();
+/**
+ * A placeholder for the main studio view.
+ */
+const StudioView: React.FC = () => (
+  <div className="p-8">
+    <h1 className="text-3xl font-bold">Welcome to the Studio</h1>
+    <p className="text-slate-600">Your creative workspace.</p>
+  </div>
+);
 
-  // Handle deep links to projects from URL
-  useProjectDeepLink();
+/**
+ * The main component rendered when a user is authenticated.
+ * It sets up the main layout with a sidebar and a content area,
+ * and acts as a router to display the correct view based on the activeView state.
+ */
+export const AuthenticatedApp: React.FC = () => {
+  const { activeView, infoMessage, errorMessage } = useAppState();
+  const { setInfoMessage, setErrorMessage } = useAppDispatch();
 
-  const handleProjectSelect = useCallback((project: Project) => {
-    setCurrentProject(project);
-    setActiveView('workshop-editor');
-  }, [setCurrentProject, setActiveView]);
-
-  const handleProjectDelete = useCallback((deletedProjectId: string) => {
-    // If the currently viewed project is the one being deleted,
-    // clear it from the state and return to the main studio view.
-    if (currentProject?.id === deletedProjectId) {
-      setCurrentProject(null);
-      setActiveView('studio');
+  const renderActiveView = () => {
+    switch (activeView) {
+      case 'admin':
+        return <AdminPanelContainer />;
+      case 'studio':
+      default:
+        return <StudioView />;
     }
-  }, [currentProject, setCurrentProject, setActiveView]);
-
-  const handleViewChange = useCallback((view: ActiveView) => {
-    setActiveView(view);
-  }, [setActiveView]);
-
-  const handleNewProject = useCallback(() => {
-    setActiveView('create-project');
-  }, [setActiveView]);
-
-  const handleDismissInfo = useCallback(() => {
-    setInfoMessage(null);
-  }, [setInfoMessage]);
-
-  const handleDismissError = useCallback(() => {
-    setErrorMessage(null);
-  }, [setErrorMessage]);
+  };
 
   return (
-    <div className="flex h-screen bg-stone-100">
-      <AppSidebar
-        onViewChange={handleViewChange}
-        onProjectSelect={handleProjectSelect}
-        onProjectDelete={handleProjectDelete}
-        onNewProject={handleNewProject}
-      />
-      <main className="flex-1 flex flex-col overflow-hidden">
-        {infoMessage && <InfoBar message={infoMessage} onDismiss={handleDismissInfo} />}
-        {errorMessage && <ErrorBar message={errorMessage} onDismiss={handleDismissError} />}
-        <div className="flex-1 overflow-y-auto">
-          {isLoading ? <div className="flex justify-center items-center h-full"><Loader2 className="animate-spin text-purple-500" size={48} /></div> : <AppRouter onProjectCreated={handleProjectSelect} />}
-        </div>
+    <div className="flex h-screen bg-slate-100">
+      <AppSidebar />
+      <main className="flex-1 overflow-y-auto">
+        {infoMessage && <div role="status" className="m-4 p-3 bg-sky-100 border border-sky-400 text-sky-700 rounded-md flex items-center gap-2"><Info size={20}/>{infoMessage} <button onClick={()=>setInfoMessage(null)} className="ml-auto"><XCircle size={18}/></button></div>}
+        {errorMessage && <div role="alert" className="m-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-md flex items-center gap-2"><AlertCircle size={20}/>{errorMessage} <button onClick={()=>setErrorMessage(null)} className="ml-auto"><XCircle size={18}/></button></div>}
+        {renderActiveView()}
       </main>
     </div>
   );
-}
+};
