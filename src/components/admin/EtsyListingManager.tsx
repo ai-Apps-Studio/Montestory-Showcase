@@ -5,11 +5,12 @@
 
 import React, { useState, useEffect } from 'react';
 import { Project, EtsyListingImage } from '../../types';
+import { ExportModal } from '../modals/ExportModal';
 import { EtsyPromptGenerator } from './EtsyPromptGenerator';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase-config';
 import toast from 'react-hot-toast';
-import { Loader2, Save, Image as ImageIcon, Video, Tag, DollarSign, ListTree, CheckCircle, XCircle } from 'lucide-react';
+import { Loader2, Save, Image as ImageIcon, Tag, DollarSign, CheckCircle, XCircle, Upload } from 'lucide-react';
 
 interface EtsyListingManagerProps {
   project: Project;
@@ -18,6 +19,7 @@ interface EtsyListingManagerProps {
 export function EtsyListingManager({ project }: EtsyListingManagerProps) {
   const [listingData, setListingData] = useState(project.etsyListing || { images: [] });
   const [isSaving, setIsSaving] = useState(false);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   // MOCK DATA: In a real scenario, these would come from the project's generated assets.
   // For example: const availableImages = project.generatedData?.imageUrls || [];
@@ -164,16 +166,25 @@ export function EtsyListingManager({ project }: EtsyListingManagerProps) {
         </div>
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex justify-end space-x-3 mt-6 border-t dark:border-gray-700 pt-6">
         <button
           onClick={handleSave}
           disabled={isSaving}
-          className="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-md inline-flex items-center justify-center gap-2"
+          className="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-md inline-flex items-center justify-center gap-2"
         >
           {isSaving ? <Loader2 className="animate-spin" /> : <Save />}
           Save Etsy Listing Data
         </button>
+        <button
+          onClick={() => setIsExportModalOpen(true)}
+          className="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-md inline-flex items-center justify-center gap-2"
+        >
+          <Upload size={18} />
+          Export for Listing
+        </button>
       </div>
+
+      {isExportModalOpen && <ExportModal project={project} onClose={() => setIsExportModalOpen(false)} />}
     </div>
   );
 }
