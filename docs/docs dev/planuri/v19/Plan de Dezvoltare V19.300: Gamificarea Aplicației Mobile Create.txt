@@ -1,0 +1,38 @@
+Plan de Dezvoltare V19.300: Gamificarea Aplicației Mobile Create
+Obiectiv General: Să transformăm aplicația mobilă gratuită Create (play.montessori-workshops.org) dintr-o simplă unealtă de generare într-o experiență de joc captivantă. Vom folosi tehnici de gamificare pentru a crește exponențial implicarea ("engagement"), retenția și, cel mai important, pentru a ghida organic utilizatorii către beneficiile platformei premium Sparky Studio.
+Strategia Centrală: Vom introduce un sistem de puncte, niveluri și provocări creative. Fiecare acțiune pozitivă în aplicație va fi recompensată, creând o buclă de feedback pozitiv care încurajează utilizarea repetată și explorează funcționalitățile platformei.
+Faza 1: Construirea Fundației Sistemului de Gamificare
+Scop: Să implementăm mecanismele de bază care vor susține întreaga experiență de joc.
+Pasul 1.1: Sistemul de Puncte și Niveluri
+Concept: Utilizatorii vor câștiga "Spark Points" (SP) pentru aproape fiecare acțiune pe care o fac. Acumularea de puncte duce la creșterea în nivel.
+Implementare Tehnică:
+Baza de Date: În documentul UserProfile din Firestore, adăugați două noi câmpuri:
+sparkPoints: Tip number, default 0.
+userLevel: Tip number, default 1.
+Backend: Creați o funcție de backend awardPoints(userId, actionType) care adaugă un număr predefinit de puncte în funcție de acțiune (ex: login: +5 SP, generate_coloring_page: +10 SP, share_creation: +25 SP).
+UI: În interfața aplicației mobile, afișați vizibil punctajul și nivelul utilizatorului în profilul său.
+Pasul 1.2: Provocări Creative Zilnice și Săptămânale
+Concept: O modalitate excelentă de a combate "blocajul scriitorului" și de a menține utilizatorii activi.
+Implementare Tehnică:
+UI: Pe ecranul principal al aplicației mobile, afișați un card proeminent: "Provocarea Zilei: Creează o pagină de colorat pe tema 'Animale Marine' și câștigă 50 SP!".
+Backend: Creați o colecție nouă în Firestore, challenges, unde dumneavoastră, ca admin, puteți adăuga provocări noi. O funcție programată (Cron Job) va selecta automat o nouă "provocare a zilei".
+Faza 2: Implementarea Recompenselor și a Pâlniei de Conversie
+Scop: Să folosim sistemul de gamificare pentru a demonstra valoarea funcționalităților premium și a încuraja upgrade-ul.
+Pasul 2.1: Deblocarea de Conținut și Recompense
+Concept: Nivelurile și punctele nu sunt doar numere, ci chei care deblochează recompense.
+Implementare:
+La atingerea unui nou nivel: Utilizatorul poate primi recompense cosmetice (ex: o nouă temă de culoare pentru interfața aplicației) sau un pachet de "Teme Printabile" gratuite.
+Magazinul de Puncte: Utilizatorii pot "cheltui" Spark Points într-un magazin special pentru a debloca recompense.
+Pasul 2.2: "Trial-uri" Premium ca Recompensă Majoră
+Concept: Acesta este cel mai puternic motor de conversie.
+Implementare:
+Recompensă de Nivel Înalt: La atingerea unui nivel important (ex: Nivelul 10), recompensa este: "Felicitări! Ai deblocat acces gratuit pentru 48 de ore la Sparky Studio!".
+Logicǎ: O funcție de backend va acorda temporar utilizatorului un statut special care îi permite să se logheze pe studio.montessori-workshops.org și să testeze puterea uneltelor premium.
+Campanie de E-mail: După expirarea trial-ului, se declanșează automat o secvență de e-mailuri care îi oferă o reducere limitată pentru a se abona permanent.
+Faza 3: Componenta Socială și Virală
+Scop: Să încurajăm utilizatorii să-și împărtășească creațiile și să aducă prieteni pe platformă.
+Implementare:
+Buton de Partajare: Fiecare creație va avea un buton "Partajează", care generează o imagine frumoasă a creației, gata de a fi postată pe Instagram sau Facebook, cu un link de recomandare (referral link).
+Sistem de Recomandare: Când un utilizator nou se înregistrează folosind link-ul de recomandare al unui prieten, ambii primesc un bonus de Spark Points.
+Leaderboards: Panouri de clasament săptămânale ("Cei mai creativi utilizatori", "Cei mai activi utilizatori") care încurajează competiția prietenoasă.
+Prin implementarea acestor elemente, transformați aplicația gratuită dintr-o simplă unealtă într-un joc captivant, creând o comunitate loială și o pâlnie de marketing extrem de eficientă, care alimentează constant ecosistemul premium Sparky Studio.

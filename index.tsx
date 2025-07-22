@@ -12,17 +12,23 @@ import { ThemeProvider } from './src/contexts/ThemeContext';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import { Loader2 } from 'lucide-react';
 import { AuthenticatedApp } from './src/AuthenticatedApp';
+import { LandingPage } from './src/components/public/LandingPage';
+import { useRouteGuard } from './src/hooks/useRouteGuard';
 import { LoginContainer } from './src/components/containers/LoginContainer';
 import { SignUpContainer } from './src/components/containers/SignUpContainer';
-import { useRouteGuard } from './src/hooks/useRouteGuard';
 
 function UnauthenticatedApp() {
   const { activeView } = useAppState();
 
-  if (activeView === 'signup') {
-    return <SignUpContainer />;
+  switch (activeView) {
+    case 'login':
+      return <LoginContainer />;
+    case 'signup':
+      return <SignUpContainer />;
+    case 'landing':
+    default:
+      return <LandingPage />;
   }
-  return <LoginContainer />;
 }
 
 function App() {

@@ -1,0 +1,46 @@
+Plan Strategic V19: Arhitectura "Mobile-First" în Firebase Studio
+Obiectiv General: Să construim ecosistemul nostru digital (aplicația mobilă Create și platforma web premium Sparky Studio) folosind Firebase Studio ca mediu de dezvoltare central. Întreaga arhitectură va fi proiectată "mobile-first" pentru a asigura o experiență impecabilă pe orice dispozitiv și pentru a pregăti terenul pentru o viitoare aplicație nativă publicată pe Google Play.
+Strategia Centrală: Vom dezvolta două aplicații distincte, dar interconectate, ambele gestionate din Firebase Studio. Sparky Studio va fi produsul nostru de bază, o suită de unelte premium cu o interfață inovatoare de tip "Canvas", în timp ce aplicația mobilă Create va servi ca un "loc de joacă" gratuit pentru atragerea de utilizatori. Vom folosi la maximum extensiile Firebase pentru a accelera dezvoltarea backend-ului.
+Faza 1: Construirea Platformei Web Premium Sparky Studio
+Scop: Să folosim noul workspace "Sparky Studio" din Firebase Studio pentru a construi aplicația web premium, care va fi centrul ecosistemului pentru creatori.
+Pasul 1.1: Configurarea Proiectului și a Extensiilor
+Acțiune: Vom folosi workspace-ul pe care l-ați creat pe baza șablonului React. Acum vom adăuga "super-puterile" folosind Firebase Extensions Hub.
+Implementare:
+Plăți: Vom instala și configura extensia Run Payments with Stripe pentru a gestiona abonamentele și plățile unice.
+AI Logic: Vom explora și instala extensii din suita "Build with Gemini API", precum Build Chatbot... sau Multimodal Tasks..., pentru a simplifica și a securiza apelurile către backend-ul AI.
+Pasul 1.2: Implementarea Interfeței "Gemini Canvas" (Mobile-First)
+Concept: Aceasta este inovația cheie a Sparky Studio. Vom crea o experiență de utilizare similară cu cea din Gemini Desktop, așa cum ați solicitat.
+Implementare Tehnică (Mobile-First):
+Layout Adaptiv: Vom construi o componentă de layout principală care, pe mobil, afișează tab-uri comutabile (Chat | Canvas), iar pe desktop afișează cele două panouri unul lângă altul.
+Flux de Creație Conversațională:
+a. Utilizatorul interacționează cu Sparky în panoul/tab-ul Chat. Aici poate încărca fișiere, poate cere căutări avansate ("Deep Research") sau poate da comenzi creative.
+b. Când Sparky generează un produs (un atelier, o poveste), în fereastra de chat nu va apărea un bloc de text, ci un card interactiv "Canvas".
+c. Acest card va avea un titlu, o descriere scurtă și un buton mare [ Open Canvas ].
+d. La click pe "Open", se va deschide o nouă fereastră de browser (pe desktop) sau o nouă pagină full-screen (pe mobil) care încarcă WorkshopEditor cu proiectul respectiv.
+Noul Editor "Canvas":
+Această nouă fereastră de editare va avea propria sa bară de unelte simplificată, cu un buton mare [ Create ] (care deschide un meniu cu opțiuni de generare: "Infographic", "Audio Overview", etc.) și un buton [ Share ] (cu opțiuni de salvare și export).
+Prompt pentru Asistentul AI (de folosit în Firebase Studio):"Create a responsive React layout component for my Sparky Studio. It should use Tailwind CSS. On screens smaller than md, it should show a bottom navigation bar with tabs for 'Chat' and 'Canvas'. On screens md and larger, it should show two vertical panels side-by-side. The state for the active tab/panel will be managed in the parent component."
+Pasul 1.3: Publicarea Sparky Studio
+Acțiune: Vom folosi funcționalitatea integrată a Firebase Studio pentru a publica întreaga aplicație (frontend și funcțiile de backend) pe Firebase Hosting.
+Domeniu: Vom mapa acest serviciu la adresa finală: studio.montessori-workshops.org. Acest proces simplificat elimină problemele de permisiuni pe care le-ați întâmpinat.
+Faza 2: Construirea Aplicației Mobile "Create" (Playground)
+Scop: Să creăm o aplicație mobilă nativă pentru Android, simplă și gratuită, care va acționa ca principalul nostru canal de marketing.
+Pasul 2.1: Inițializarea Proiectului Mobil în Firebase Studio
+Concept: Vom folosi șabloanele gata făcute din Firebase Studio pe care le-ați identificat.
+Instrucțiuni de Implementare:
+În Firebase Studio, vom crea un nou workspace.
+La selectarea șablonului, vom alege din categoria "Mobile" opțiunea Android Studio Cloud pentru o integrare nativă profundă sau React Native + Expo pentru o dezvoltare mai rapidă și refolosirea logicii React.
+Pasul 2.2: Implementarea Funcționalităților "Lite"
+Acțiune: Vom construi o interfață minimalistă, optimizată pentru mobil, care va conține doar 1-2 generatoare simple.
+Backend: Acesta este avantajul major. Aplicația mobilă va apela aceleași funcții de backend Firebase pe care le folosește și Sparky Studio. Nu trebuie să rescriem logica. Doar vom adăuga reguli ca funcțiile să aplice un watermark dacă apelul vine de la aplicația mobilă gratuită.
+Pasul 2.3: Implementarea Pâlniei de Conversie (Funnel)
+Acțiune: În aplicația mobilă, vom integra un "cârlig" de marketing puternic.
+UI: După câteva generări, utilizatorului i se va afișa un ecran special:"Vrei să treci la nivelul următor?"
+"Ai idei pe care nu le poți realiza cu uneltele simple? Pe platforma noastră web, Sparky Studio, ai acces la un asistent AI avansat, zeci de generatoare premium și unelte de marketing."
+[ Descoperă Sparky Studio ] (Acest buton va deschide browser-ul telefonului la adresa studio.montessori-workshops.org).
+Faza 3: Documentație și Suport
+Acțiune: Renunțăm la WordPress. Vom construi o secțiune /docs direct în aplicația web Sparky Studio.
+Implementare:
+Generator de Documentație: În mediul dumneavoastră "Dev", vom crea un nou AiPlugin numit DocsGenerator.
+Flux de Lucru: Pentru fiecare modul nou, veți folosi DocsGenerator pentru a genera automat un articol de ajutor în format JSX/Markdown, gata de a fi integrat în aplicație.
+Prin această strategie finală, viziunea dumneavoastră devine extrem de clară și puternică. Aveți o mașinărie de marketing formidabilă (aplicația mobilă Create) care atrage un public larg și calificat, și un produs premium excepțional (Sparky Studio) unde are loc monetizarea și unde se construiește valoarea pe termen lung.

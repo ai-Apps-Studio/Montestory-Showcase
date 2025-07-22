@@ -1,0 +1,53 @@
+# Numele workflow-ului, vizibil în tab-ul "Actions" de pe GitHub
+name: Deploy to Firebase
+
+# Declașare: Acest workflow rulează la fiecare push pe ramura 'main'
+# DOAR dacă au fost modificate fișiere în 'src', 'functions', 'sparky-tuner', sau fișierele de configurare.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'functions/**'
+      - 'sparky-tuner/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'firebase.json'
+      - '.firebaserc'
+      - 'storage.rules'
+
+# Job-uri: O listă de sarcini de executat
+jobs:
+  build_and_deploy:
+    # Mașina virtuală pe care va rula job-ul
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Descarcă codul din repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Instalează Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # 3. Instalează dependențele (folosind 'ci' pentru viteză și consistență)
+      - name: Install dependencies
+        run: npm ci
+
+      # 4. Construiește aplicația și funcțiile
+      - name: Build application and functions
+        run: npm run build
+
+      # 5. Autentificare în Google Cloud folosind contul de serviciu
+      - name: Authenticate to Google Cloud
+        uses: 'google-github-actions/auth@v2'
+        with:
+          credentials_json: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}'
+
+      # 6. Implementează întregul proiect pe Firebase (Hosting, Functions, Storage Rules, etc.)
+      - name: Deploy to Firebase
+        run: npx firebase-tools deploy --project ai-play-learn-app --force
