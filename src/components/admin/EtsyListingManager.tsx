@@ -21,16 +21,8 @@ export function EtsyListingManager({ project }: EtsyListingManagerProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
-  // MOCK DATA: In a real scenario, these would come from the project's generated assets.
-  // For example: const availableImages = project.generatedData?.imageUrls || [];
-  const MOCK_AVAILABLE_IMAGES = [
-    `https://picsum.photos/seed/${project.id}_1/200/200`,
-    `https://picsum.photos/seed/${project.id}_2/200/200`,
-    `https://picsum.photos/seed/${project.id}_3/200/200`,
-    `https://picsum.photos/seed/${project.id}_4/200/200`,
-    `https://picsum.photos/seed/${project.id}_5/200/200`,
-    `https://picsum.photos/seed/${project.id}_6/200/200`,
-  ];
+  // Use real data from the project's generated assets, with a fallback to an empty array.
+  const availableImages = (project.generatedData?.imageUrls as string[]) || [];
 
   useEffect(() => {
     setListingData(project.etsyListing || { images: [] });
@@ -100,7 +92,7 @@ export function EtsyListingManager({ project }: EtsyListingManagerProps) {
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Available Project Images</label>
             <p className="text-xs text-gray-500 mb-2">Select up to 10 images for your listing.</p>
             <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 p-2 bg-gray-100 dark:bg-gray-800/50 rounded-md">
-              {MOCK_AVAILABLE_IMAGES.map(url => {
+              {availableImages.map(url => {
                 const isSelected = listingData.images?.some(img => img.url === url);
                 return (
                   <button key={url} type="button" onClick={() => handleSelectImage(url)} disabled={isSelected} className="relative aspect-square group focus:outline-none">
