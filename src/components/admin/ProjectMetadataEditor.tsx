@@ -9,19 +9,7 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage } from '../../firebase-config';
 import toast from 'react-hot-toast';
 import { Loader2, UploadCloud, X } from 'lucide-react';
-
-// Define the structure of the project prop
-interface Project {
-  id: string;
-  title: string;
-  isFeatured?: boolean;
-  showcaseImageUrl?: string;
-  listings?: {
-    etsy?: {
-      listingUrl?: string;
-    };
-  };
-}
+import { Project } from '../../types';
 
 interface ProjectMetadataEditorProps {
   project: Project;
