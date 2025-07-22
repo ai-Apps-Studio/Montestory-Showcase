@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import { useAuth } from '@/contexts/AuthContext.tsx';
 import { useAppState, useAppDispatch } from './contexts/AppContext';
 import { StudioContainer } from './components/containers/StudioContainer';
 import { SettingsContainer } from './components/containers/SettingsContainer';
