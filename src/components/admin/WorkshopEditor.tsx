@@ -6,14 +6,7 @@
 import React, { useState } from 'react';
 import { ExportModal } from '../modals/ExportModal';
 import { Upload } from 'lucide-react';
-
-// This interface should be moved to a shared types file later
-interface Project {
-  id: string;
-  title: string;
-  description?: string;
-  finalProductUrl?: string;
-}
+import { Project } from '../../types';
 
 // This is a placeholder component. In a real app, you would likely
 // pass the current project as a prop.
