@@ -74,6 +74,7 @@ export interface EtsyListing {
   category?: string; // e.g., 'Crafts & Hobbies > Papercraft'
   images?: EtsyListingImage[];
   videoUrl?: string;
+  listingUrl?: string; // The final URL on the Etsy platform
 }
 
 
