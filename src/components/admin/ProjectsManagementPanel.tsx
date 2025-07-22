@@ -8,20 +8,7 @@ import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import { db } from '../../firebase-config';
 import { Loader2, Edit, CheckCircle, XCircle } from 'lucide-react';
 import { ProjectMetadataEditor } from './ProjectMetadataEditor';
-
-// This interface should ideally be in a shared types file
-interface Project {
-  id: string;
-  title: string;
-  isFeatured?: boolean;
-  showcaseImageUrl?: string;
-  listings?: {
-    etsy?: {
-      listingUrl?: string;
-    };
-  };
-  createdAt?: any; 
-}
+import { Project } from '../../types';
 
 export function ProjectsManagementPanel() {
   const [projects, setProjects] = useState<Project[]>([]);
