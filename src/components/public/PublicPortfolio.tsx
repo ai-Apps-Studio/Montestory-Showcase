@@ -10,17 +10,23 @@ import { Loader2, ShoppingCart } from 'lucide-react';
 import { Project } from '../../types';
 
 function PortfolioCard({ project }: { project: Project }) {
-  const etsyUrl = project.listings?.etsy?.listingUrl;
-  if (!etsyUrl || !project.showcaseImageUrl) return null;
+  // Aligned with the new data structure
+  const listingUrl = project.etsyListing?.listingUrl;
+  const coverImageUrl = project.marketplaceData?.coverImageUrl || project.previewImageUrl;
+
+  // A card is only rendered if it has a destination link and an image to show.
+  if (!listingUrl || !coverImageUrl) {
+    return null;
+  }
 
   return (
     <a
-      href={etsyUrl}
+      href={listingUrl}
       target="_blank"
       rel="noopener noreferrer"
       className="group block bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden transform transition-transform duration-300 hover:-translate-y-2"
     >
-      <img src={project.showcaseImageUrl} alt={project.title} className="w-full h-48 object-cover" />
+      <img src={coverImageUrl} alt={project.title} className="w-full h-48 object-cover" />
       <div className="p-4">
         <h4 className="font-semibold text-lg text-gray-800 dark:text-gray-200 truncate group-hover:text-purple-600">
           {project.title}
@@ -42,7 +48,8 @@ export function PublicPortfolio() {
     const fetchFeaturedProjects = async () => {
       try {
         const projectsRef = collection(db, 'projects');
-        const q = query(projectsRef, where('isFeatured', '==', true), limit(3));
+        // Query updated to use the new 'marketplaceStatus' field
+        const q = query(projectsRef, where('marketplaceStatus', '==', 'live'), limit(3));
         const querySnapshot = await getDocs(q);
         const featuredProjects = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
         setProjects(featuredProjects);
