@@ -6,7 +6,7 @@
 import React, { useState, useEffect, FormEvent } from 'react';
 import { doc, updateDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { db, storage } from '@root/firebase-config';
+import { db, storage } from '@/firebase.ts';
 import toast from 'react-hot-toast';
 import { Loader2, UploadCloud, X } from 'lucide-react';
 import { Project } from '../../types';
