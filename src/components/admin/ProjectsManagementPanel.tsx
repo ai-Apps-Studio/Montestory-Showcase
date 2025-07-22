@@ -19,8 +19,8 @@ export function ProjectsManagementPanel() {
     setLoading(true);
     try {
       const projectsRef = collection(db, 'projects');
-      // Assuming projects have a 'createdAt' field for ordering
-      const q = query(projectsRef, orderBy('createdAt', 'desc'));
+      // Order by the new 'creationDate' field
+      const q = query(projectsRef, orderBy('creationDate', 'desc'));
       const querySnapshot = await getDocs(q);
       const projectsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
       setProjects(projectsData);
@@ -54,7 +54,7 @@ export function ProjectsManagementPanel() {
               <thead className="bg-gray-100 dark:bg-gray-800">
                 <tr>
                   <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Project Title</th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Featured</th>
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Public Status</th>
                   <th scope="col" className="relative px-6 py-3"><span className="sr-only">Edit</span></th>
                 </tr>
               </thead>
@@ -62,7 +62,7 @@ export function ProjectsManagementPanel() {
                 {projects.map(project => (
                   <tr key={project.id}>
                     <td className="px-6 py-4 whitespace-nowrap"><div className="text-sm text-gray-900 dark:text-gray-100">{project.title}</div></td>
-                    <td className="px-6 py-4 whitespace-nowrap">{project.isFeatured ? <CheckCircle className="h-5 w-5 text-green-500" /> : <XCircle className="h-5 w-5 text-gray-400" />}</td>
+                    <td className="px-6 py-4 whitespace-nowrap">{project.marketplaceStatus === 'live' ? <CheckCircle className="h-5 w-5 text-green-500" title="Live" /> : <XCircle className="h-5 w-5 text-gray-400" title="Private" />}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                       <button onClick={() => setSelectedProject(project)} className="text-purple-600 hover:text-purple-900 dark:text-purple-400 dark:hover:text-purple-300 flex items-center gap-1"><Edit size={16} /> Edit</button>
                     </td>
