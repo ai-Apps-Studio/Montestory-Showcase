@@ -9,7 +9,7 @@ import './index.css';
 import { Toaster } from 'react-hot-toast';
 import { AppProvider, useAppState } from './src/contexts/AppContext';
 import { ThemeProvider } from './src/contexts/ThemeContext';
-import { AuthProvider, useAuth } from './src/contexts/AuthContext';
+import { AuthProvider, useAuth } from '@/contexts/AuthContext.tsx';
 import { Loader2 } from 'lucide-react';
 import { AuthenticatedApp } from './src/AuthenticatedApp';
 import { LandingPage } from './src/components/public/LandingPage';
