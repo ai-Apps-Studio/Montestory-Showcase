@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import toast from 'react-hot-toast';
 import { X, Copy, Download, FileZip } from 'lucide-react';
 import { Project } from '../../types';
@@ -24,6 +24,16 @@ const copyToClipboard = (text: string, fieldName: string) => {
 };
 
 export function ExportModal({ project, onClose }: ExportModalProps) {
+  // Use data from etsyListing if available, with fallbacks to project-level data.
+  const exportData = useMemo(() => ({
+    title: project.etsyListing?.etsyTitle || project.title || '',
+    description: project.etsyListing?.etsyDescription || '',
+    tags: project.etsyListing?.etsyTags?.join(', ') || '',
+  }), [project]);
+
+  // Assuming the final PDF URL is stored in generatedData
+  const finalProductUrl = (project.generatedData?.pdfUrl as string) || undefined;
+
   return (
     <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-2xl">
@@ -46,11 +56,11 @@ export function ExportModal({ project, onClose }: ExportModalProps) {
               <input
                 type="text"
                 readOnly
-                value={project.title}
+                value={exportData.title}
                 className="flex-grow px-3 py-2 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm sm:text-sm"
               />
               <button
-                onClick={() => copyToClipboard(project.title, 'Title')}
+                onClick={() => copyToClipboard(exportData.title, 'Title')}
                 className="p-2 bg-gray-200 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 rounded-md"
                 title="Copy Title"
               >
@@ -65,14 +75,34 @@ export function ExportModal({ project, onClose }: ExportModalProps) {
             <div className="flex items-start space-x-2">
               <textarea
                 readOnly
-                value={project.description || ''}
+                value={exportData.description}
                 rows={8}
                 className="flex-grow px-3 py-2 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm sm:text-sm"
               />
               <button
-                onClick={() => copyToClipboard(project.description || '', 'Description')}
+                onClick={() => copyToClipboard(exportData.description, 'Description')}
                 className="p-2 bg-gray-200 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 rounded-md"
                 title="Copy Description"
+              >
+                <Copy size={18} />
+              </button>
+            </div>
+          </div>
+
+          {/* Tags Section */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Etsy Tags (comma-separated)</label>
+            <div className="flex items-center space-x-2">
+              <input
+                type="text"
+                readOnly
+                value={exportData.tags}
+                className="flex-grow px-3 py-2 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm sm:text-sm"
+              />
+              <button
+                onClick={() => copyToClipboard(exportData.tags, 'Tags')}
+                className="p-2 bg-gray-200 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 rounded-md"
+                title="Copy Tags"
               >
                 <Copy size={18} />
               </button>
@@ -85,14 +115,14 @@ export function ExportModal({ project, onClose }: ExportModalProps) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Final Product Download */}
               <a
-                href={project.finalProductUrl}
+                href={finalProductUrl}
                 download
                 className={`flex items-center justify-center p-4 border-2 border-dashed rounded-lg text-center transition-colors ${
-                  project.finalProductUrl
+                  finalProductUrl
                     ? 'border-green-500 bg-green-50 dark:bg-green-900/50 hover:bg-green-100 dark:hover:bg-green-900'
                     : 'border-gray-400 bg-gray-100 dark:bg-gray-700 text-gray-500 cursor-not-allowed'
                 }`}
-                onClick={(e) => !project.finalProductUrl && e.preventDefault()}
+                onClick={(e) => !finalProductUrl && e.preventDefault()}
               >
                 <Download className="mr-2" size={20} />
                 <span className="font-semibold">Download Final Product (PDF)</span>
@@ -109,7 +139,7 @@ export function ExportModal({ project, onClose }: ExportModalProps) {
               </button>
             </div>
             <p className="text-xs text-gray-400 mt-2">
-              You can upload your product presentation images (mockups) in the "Manage Portfolio" section.
+              The images selected in the Etsy Listing manager can be downloaded here.
             </p>
           </div>
         </div>
