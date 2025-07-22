@@ -22,10 +22,15 @@ import {
   getFirestore,
   collection,
   addDoc,
+  getDocs,
+  query,
+  where,
   serverTimestamp,
+  orderBy,
 } from 'firebase/firestore';
 import { getFunctions, httpsCallable, HttpsCallableResult } from 'firebase/functions';
 import { app } from '../firebase.config.ts'; // Path updated to resolve from within the src directory
+import { Template, Project } from '../types';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -40,6 +45,8 @@ interface AuthContextType {
   revokeAllSessions: () => Promise<void>;
   generateContent: (prompt: string) => Promise<HttpsCallableResult<{text: string}>>;
   createProjectFromBlueprint: (blueprint: object) => Promise<string>;
+  getShowcaseTemplates: () => Promise<Template[]>;
+  getUserProjects: () => Promise<Project[]>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -146,6 +153,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return templates;
   };
 
+  const getUserProjects = async (): Promise<Project[]> => {
+    if (!currentUser) {
+      throw new Error('User not authenticated to fetch projects.');
+    }
+    const projectsCollection = collection(db, 'projects');
+    const q = query(projectsCollection, where('ownerId', '==', currentUser.uid), orderBy('createdAt', 'desc'));
+    const querySnapshot = await getDocs(q);
+    const projects = querySnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data(),
+    })) as Project[];
+    return projects;
+  };
+
   const value = {
     currentUser,
     isLoading,
@@ -160,6 +181,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     generateContent,
     createProjectFromBlueprint,
     getShowcaseTemplates,
+    getUserProjects,
   };
 
   return (
