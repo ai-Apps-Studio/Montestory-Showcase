@@ -5,7 +5,6 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import {
-  getAuth,
   onAuthStateChanged,
   User,
   signOut,
@@ -17,9 +16,8 @@ import {
   reauthenticateWithCredential,
   deleteUser as firebaseDeleteUser,
 } from 'firebase/auth';
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import {
-  getFirestore,
   collection,
   addDoc,
   getDocs,
@@ -28,8 +26,8 @@ import {
   serverTimestamp,
   orderBy,
 } from 'firebase/firestore';
-import { getFunctions, httpsCallable, HttpsCallableResult } from 'firebase/functions';
-import { app } from '../firebase.config.ts'; // Path updated to resolve from within the src directory
+import { httpsCallable, HttpsCallableResult } from 'firebase/functions';
+import { app, auth, db, functions, storage } from '@/firebase.ts';
 import { Template, Project } from '../types';
 
 interface AuthContextType {
@@ -50,11 +48,6 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-const auth = getAuth(app);
-const storage = getStorage(app);
-const db = getFirestore(app);
-const functions = getFunctions(app);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
