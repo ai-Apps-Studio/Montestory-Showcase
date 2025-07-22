@@ -151,7 +151,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       throw new Error('User not authenticated to fetch projects.');
     }
     const projectsCollection = collection(db, 'projects');
-    const q = query(projectsCollection, where('ownerId', '==', currentUser.uid), orderBy('createdAt', 'desc'));
+    const q = query(projectsCollection, where('userId', '==', currentUser.uid), orderBy('creationDate', 'desc'));
     const querySnapshot = await getDocs(q);
     const projects = querySnapshot.docs.map(doc => ({
       id: doc.id,

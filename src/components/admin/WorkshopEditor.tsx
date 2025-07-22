@@ -3,31 +3,66 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Project } from '../../types';
 import { EtsyListingManager } from './EtsyListingManager';
-import { Edit3, ShoppingCart } from 'lucide-react';
+import { Edit3, ShoppingCart, Loader2, Inbox } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext.tsx';
 
 // This is a placeholder component. In a real app, you would likely
 // pass the current project as a prop.
 export function WorkshopEditor() {
   const [activeTab, setActiveTab] = useState<'workshop' | 'etsy'>('workshop');
+  const [currentProject, setCurrentProject] = useState<Project | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const { getUserProjects } = useAuth();
 
-  // Placeholder project data
-  const currentProject: Project = {
-    id: 'proj_123_abc',
-    title: 'My Awesome Digital Product',
-    // The rest of the project data would be here
-    creationDate: new Date().toISOString(),
-    updatedDate: new Date().toISOString(),
-    status: 'draft',
-    productType: 'flashcards',
-    configData: {},
-    categoryIds: [],
-    tagIds: [],
-    userId: 'user_placeholder',
-    workspaceId: 'ws_placeholder',
-  };
+  useEffect(() => {
+    const loadMostRecentProject = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const projects = await getUserProjects();
+        if (projects.length > 0) {
+          // The projects are ordered by creationDate desc, so the first one is the most recent.
+          setCurrentProject(projects[0]);
+        } else {
+          // No projects found for the user.
+          setCurrentProject(null);
+        }
+      } catch (err) {
+        console.error("Error loading user projects:", err);
+        setError("Could not load projects. Please try again later.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadMostRecentProject();
+  }, [getUserProjects]);
+
+  if (isLoading) {
+    return (
+      <div className="p-8 flex justify-center items-center h-64">
+        <Loader2 className="animate-spin text-purple-500" size={32} />
+      </div>
+    );
+  }
+
+  if (error) {
+    return <div className="p-8 text-center text-red-500">{error}</div>;
+  }
+
+  if (!currentProject) {
+    return (
+      <div className="p-8 text-center text-gray-500">
+        <Inbox size={48} className="mx-auto mb-4" />
+        <h3 className="text-xl font-semibold">No projects yet</h3>
+        <p>Create your first project to get started.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 sm:p-6 bg-gray-50 dark:bg-gray-900/50 rounded-lg shadow-sm">
