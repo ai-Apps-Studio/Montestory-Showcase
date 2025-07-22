@@ -60,11 +60,22 @@ export interface WorkshopComponent {
   config?: Record<string, any>;
 }
 
-export interface EtsyMarketingContent {
-  etsyTitle?: string;
+export interface EtsyListingImage {
+  storagePath: string; // e.g., 'projects/proj_123/etsy_images/image1.jpg'
+  url: string;
+  altText?: string;
+}
+
+export interface EtsyListing {
+  etsyTitle?: string; // Overrides project.title if needed
   etsyDescription?: string;
   etsyTags?: string[];
+  price?: number;
+  category?: string; // e.g., 'Crafts & Hobbies > Papercraft'
+  images?: EtsyListingImage[];
+  videoUrl?: string;
 }
+
 
 export interface Project {
   id: string;
@@ -80,7 +91,7 @@ export interface Project {
   previewImageUrl?: string;
   visualStyleId?: string;
   components?: WorkshopComponent[];
-  marketingContent?: EtsyMarketingContent;
+  etsyListing?: EtsyListing;
   videoScriptPrompt?: string;
   userId: string;
   workspaceId: string;
