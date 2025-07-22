@@ -3,9 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { X, Copy, Download, FileZip } from 'lucide-react';
+import JSZip from 'jszip';
+import { saveAs } from 'file-saver';
+import { X, Copy, Download, FileZip, Loader2 } from 'lucide-react';
 import { Project } from '../../types';
 
 interface ExportModalProps {
@@ -24,6 +26,7 @@ const copyToClipboard = (text: string, fieldName: string) => {
 };
 
 export function ExportModal({ project, onClose }: ExportModalProps) {
+  const [isZipping, setIsZipping] = useState(false);
   // Use data from etsyListing if available, with fallbacks to project-level data.
   const exportData = useMemo(() => ({
     title: project.etsyListing?.etsyTitle || project.title || '',
@@ -33,6 +36,40 @@ export function ExportModal({ project, onClose }: ExportModalProps) {
 
   // Assuming the final PDF URL is stored in generatedData
   const finalProductUrl = (project.generatedData?.pdfUrl as string) || undefined;
+
+  const handleDownloadImages = async () => {
+    const images = project.etsyListing?.images;
+    if (!images || images.length === 0) {
+      toast.error('No images selected to download.');
+      return;
+    }
+
+    setIsZipping(true);
+    const toastId = toast.loading('Creating zip archive...');
+
+    try {
+      const zip = new JSZip();
+      
+      const imagePromises = images.map(async (image, index) => {
+        const response = await fetch(image.url);
+        if (!response.ok) throw new Error(`Failed to fetch ${image.url}`);
+        const blob = await response.blob();
+        // Use a clean filename, e.g., product-title-01.jpg
+        const filename = `${project.title.replace(/\s+/g, '-')}-${String(index + 1).padStart(2, '0')}.jpg`;
+        zip.file(filename, blob);
+      });
+
+      await Promise.all(imagePromises);
+      const content = await zip.generateAsync({ type: 'blob' });
+      saveAs(content, `${project.title}_images.zip`);
+      toast.success('Archive downloaded!', { id: toastId });
+    } catch (error) {
+      console.error("Error creating zip file:", error);
+      toast.error('Could not create zip file.', { id: toastId });
+    } finally {
+      setIsZipping(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
@@ -130,12 +167,18 @@ export function ExportModal({ project, onClose }: ExportModalProps) {
 
               {/* Mockup Images Download */}
               <button
-                disabled // Disabled for now, as backend logic is needed
-                className="flex items-center justify-center p-4 border-2 border-dashed rounded-lg text-center transition-colors border-gray-400 bg-gray-100 dark:bg-gray-700 text-gray-500 cursor-not-allowed"
-                title="Functionality to be implemented"
+                onClick={handleDownloadImages}
+                disabled={isZipping || !project.etsyListing?.images?.length}
+                className={`flex items-center justify-center p-4 border-2 border-dashed rounded-lg text-center transition-colors ${
+                  project.etsyListing?.images?.length
+                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/50 hover:bg-blue-100 dark:hover:bg-blue-900'
+                    : 'border-gray-400 bg-gray-100 dark:bg-gray-700 text-gray-500 cursor-not-allowed'
+                }`}
               >
-                <FileZip className="mr-2" size={20} />
-                <span className="font-semibold">Download Images (.zip)</span>
+                {isZipping ? <Loader2 className="mr-2 animate-spin" size={20} /> : <FileZip className="mr-2" size={20} />}
+                <span className="font-semibold">
+                  Download Images ({project.etsyListing?.images?.length || 0})
+                </span>
               </button>
             </div>
             <p className="text-xs text-gray-400 mt-2">
