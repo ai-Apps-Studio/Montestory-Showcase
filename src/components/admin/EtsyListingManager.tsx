@@ -8,7 +8,7 @@ import { Project, EtsyListingImage } from '../../types';
 import { ExportModal } from '../modals/ExportModal';
 import { EtsyPromptGenerator } from './EtsyPromptGenerator';
 import { doc, updateDoc } from 'firebase/firestore';
-import { db } from '../../firebase-config';
+import { db } from '@root/firebase-config';
 import toast from 'react-hot-toast';
 import { Loader2, Save, Image as ImageIcon, Tag, DollarSign, CheckCircle, XCircle, Upload } from 'lucide-react';
 

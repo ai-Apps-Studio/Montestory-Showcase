@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { collection, getDocs, limit, query, where } from 'firebase/firestore';
-import { db } from '../../../firebase-config';
+import { db } from '@root/firebase-config';
 import { Loader2, ShoppingCart } from 'lucide-react';
 import { Project } from '../../types';
 

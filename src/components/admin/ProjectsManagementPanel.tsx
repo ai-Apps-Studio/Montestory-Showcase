@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
-import { db } from '../../firebase-config';
+import { db } from '@root/firebase-config';
 import { Loader2, Edit, CheckCircle, XCircle } from 'lucide-react';
 import { ProjectMetadataEditor } from './ProjectMetadataEditor';
 import { Project } from '../../types';
