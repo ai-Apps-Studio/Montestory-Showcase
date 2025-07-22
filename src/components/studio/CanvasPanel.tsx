@@ -3,9 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import { useAppState, useAppDispatch } from '../../contexts/AppContext';
-import { Sparkles, Wand2 } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
+import { Sparkles, Wand2, FilePlus2, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 /**
@@ -13,7 +14,9 @@ import toast from 'react-hot-toast';
  */
 export function CanvasPanel() {
   const { canvasContent } = useAppState();
-  const { setCanvasContent } = useAppDispatch();
+  const { setCanvasContent, setActiveProjectId } = useAppDispatch();
+  const { createProjectFromBlueprint } = useAuth();
+  const [isCreating, setIsCreating] = useState(false);
 
   const handleFormatContent = () => {
     if (!canvasContent) {
@@ -42,15 +45,55 @@ export function CanvasPanel() {
     }
   };
 
+  const canCreateProject = useMemo(() => {
+    if (!canvasContent) return false;
+    try {
+      const parsed = JSON.parse(canvasContent);
+      // Basic check to see if it looks like our project structure
+      return typeof parsed === 'object' && parsed !== null && 'guideTitle' in parsed;
+    } catch (e) {
+      return false;
+    }
+  }, [canvasContent]);
+
+  const handleCreateProject = async () => {
+    if (!canCreateProject || !canvasContent) {
+      toast.error("Blueprint is not a valid project. Please format it first.");
+      return;
+    }
+
+    setIsCreating(true);
+    try {
+      const blueprint = JSON.parse(canvasContent);
+      const newProjectId = await createProjectFromBlueprint(blueprint);
+      toast.success(`Project "${blueprint.guideTitle || 'New Project'}" created!`);
+      
+      // Update global state and clear canvas
+      setActiveProjectId(newProjectId);
+      setCanvasContent(null);
+    } catch (error) {
+      console.error("Error creating project:", error);
+      toast.error("Could not create the project. Please check the console.");
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
   return (
     <div className="p-4 h-full flex flex-col">
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">Canvas</h2>
         {canvasContent && (
-          <button onClick={handleFormatContent} className="flex items-center space-x-2 px-3 py-1.5 text-sm font-medium text-purple-600 dark:text-purple-400 bg-purple-100 dark:bg-purple-900/50 rounded-lg hover:bg-purple-200 dark:hover:bg-purple-900 transition-colors">
-            <Wand2 size={16} />
-            <span>Format Blueprint</span>
-          </button>
+          <div className="flex items-center space-x-2">
+            <button onClick={handleFormatContent} className="flex items-center space-x-2 px-3 py-1.5 text-sm font-medium text-purple-600 dark:text-purple-400 bg-purple-100 dark:bg-purple-900/50 rounded-lg hover:bg-purple-200 dark:hover:bg-purple-900 transition-colors">
+              <Wand2 size={16} />
+              <span>Format</span>
+            </button>
+            <button onClick={handleCreateProject} disabled={!canCreateProject || isCreating} className="flex items-center space-x-2 px-3 py-1.5 text-sm font-medium text-green-600 dark:text-green-400 bg-green-100 dark:bg-green-900/50 rounded-lg hover:bg-green-200 dark:hover:bg-green-900 transition-colors disabled:bg-gray-200 dark:disabled:bg-gray-700 disabled:text-gray-400 dark:disabled:text-gray-500 disabled:cursor-not-allowed">
+              {isCreating ? <Loader2 size={16} className="animate-spin" /> : <FilePlus2 size={16} />}
+              <span>Create Project</span>
+            </button>
+          </div>
         )}
       </div>
       <div className="flex-1 bg-white dark:bg-gray-800 rounded-lg p-4 border border-stone-200 dark:border-gray-700 overflow-y-auto">

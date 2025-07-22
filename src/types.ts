@@ -28,9 +28,31 @@ export interface Project {
   ownerId?: string;
   title?: string;
   guideTitle?: string;
+  guideTitle: string; // Made non-optional as it's key for identification
+  guideIntroduction?: string;
+  learningObjectives?: string[];
   originalPrompt?: string;
   order?: number;
   createdAt?: Timestamp;
 }
 
-export type ActiveView = 'login' | 'signup' | 'studio' | 'create-project' | 'workshop-editor' | 'admin';
+export type ActiveView =
+  | 'login'
+  | 'signup'
+  | 'studio'
+  | 'create-project'
+  | 'workshop-editor'
+  | 'admin'
+  | 'showcase' // Added for the community hub
+  | 'account'; // Added for user account management
+
+// Represents a template available in the community Showcase.
+export interface Template extends Omit<Project, 'ownerId'> {
+  creatorId: string;
+  creatorName: string;
+  numberOfUses: number;
+  averageRating: number;
+  price: number; // 0 for free templates
+  status: 'pending_review' | 'approved' | 'rejected';
+  originalProjectId?: string;
+}

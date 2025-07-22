@@ -18,6 +18,12 @@ import {
   deleteUser as firebaseDeleteUser,
 } from 'firebase/auth';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  serverTimestamp,
+} from 'firebase/firestore';
 import { getFunctions, httpsCallable, HttpsCallableResult } from 'firebase/functions';
 import { app } from '../firebase.config.ts'; // Path updated to resolve from within the src directory
 
@@ -33,12 +39,14 @@ interface AuthContextType {
   uploadProfilePicture: (file: File) => Promise<void>;
   revokeAllSessions: () => Promise<void>;
   generateContent: (prompt: string) => Promise<HttpsCallableResult<{text: string}>>;
+  createProjectFromBlueprint: (blueprint: object) => Promise<string>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const auth = getAuth(app);
 const storage = getStorage(app);
+const db = getFirestore(app);
 const functions = getFunctions(app);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
@@ -113,6 +121,31 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return callGenerate({ prompt });
   };
 
+  const createProjectFromBlueprint = async (blueprint: object): Promise<string> => {
+    if (!currentUser) {
+      throw new Error('User not authenticated to create a project.');
+    }
+    const projectsCollection = collection(db, 'projects');
+    const newProjectDoc = await addDoc(projectsCollection, {
+      ...blueprint,
+      ownerId: currentUser.uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return newProjectDoc.id;
+  };
+
+  const getShowcaseTemplates = async (): Promise<Template[]> => {
+    const templatesCollection = collection(db, 'templates');
+    const q = query(templatesCollection, where('status', '==', 'approved'));
+    const querySnapshot = await getDocs(q);
+    const templates = querySnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data(),
+    })) as Template[];
+    return templates;
+  };
+
   const value = {
     currentUser,
     isLoading,
@@ -125,6 +158,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     uploadProfilePicture,
     revokeAllSessions,
     generateContent,
+    createProjectFromBlueprint,
+    getShowcaseTemplates,
   };
 
   return (
