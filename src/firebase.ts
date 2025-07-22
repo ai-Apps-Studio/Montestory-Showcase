@@ -38,5 +38,4 @@ if (import.meta.env.DEV && !isStudioPreview) {
   connectStorageEmulator(storage, 'localhost', 9199);
 }
 
-export { app, auth, db, functions };
 export { app, auth, db, functions, storage };
