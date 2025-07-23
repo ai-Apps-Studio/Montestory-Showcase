@@ -6,7 +6,7 @@
 import React from 'react';
 import { AppSidebar } from '@/components/ui/AppSidebar';
 import { StudioView } from '@/components/ui/StudioView';
-import { AdminView } from '@/components/AdminView';
+import { AdminView } from '@/components/ui/AdminView';
 import { useAppState } from '@/contexts/AppContext';
 import { useAuth } from '@/contexts/AuthContext';
 
