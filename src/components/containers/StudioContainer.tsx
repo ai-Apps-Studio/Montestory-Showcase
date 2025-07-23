@@ -6,8 +6,8 @@
 import React, { useState } from 'react';
 import { AuthenticatedLayout } from '../layout/AuthenticatedLayout';
 import { MessageSquare, LayoutDashboard } from 'lucide-react';
-import { ChatPanel } from '../studio/ChatPanel';
-import { CanvasPanel } from '../studio/CanvasPanel';
+import { ChatPanel } from '@/components/ui/ChatPanel.tsx';
+import { CanvasPanel } from '@/components/ui/CanvasPanel.tsx';
 
 /**
  * Container for the main studio/workspace view.
