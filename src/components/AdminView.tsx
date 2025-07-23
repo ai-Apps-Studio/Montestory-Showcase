@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { AdminPanel } from './ui/AdminPanel';
-import { SeederControlPanel } from './SeederControlPanel';
+import { SeederControlPanel } from './ui/SeederControlPanel';
 import { ProjectsManagementPanel } from './admin/ProjectsManagementPanel';
 import { useAuth } from '../contexts/AuthContext';
 
