@@ -5,9 +5,9 @@
 
 import React, { useState, useCallback } from 'react';
 import { getFunctions, httpsCallable } from 'firebase/functions';
-import { SparkyPlayground } from './SparkyPlayground';
-import { WorkshopEditor } from './ui/WorkshopEditor';
-import { Project } from '../types';
+import { SparkyPlayground } from '../SparkyPlayground';
+import { WorkshopEditor } from './WorkshopEditor';
+import { Project } from '../../types';
 import { PanelLeft } from 'lucide-react';
 
 const functions = getFunctions();
