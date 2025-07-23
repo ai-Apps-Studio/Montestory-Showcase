@@ -5,8 +5,8 @@
 
 import React, { useState, useCallback } from 'react';
 import { getFunctions, httpsCallable } from 'firebase/functions';
-import { SparkyPlayground } from './SparkyPlayground';
-import { WorkshopEditor } from './WorkshopEditor';
+import { SparkyPlayground } from './SparkyPlayground.tsx';
+import { WorkshopEditor } from './WorkshopEditor.tsx';
 import { Project } from '../../types';
 import { PanelLeft } from 'lucide-react';
 
