@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Project } from '../../types';
-import { EtsyListingManager } from './EtsyListingManager';
+import { EtsyListingManager } from '../ui/EtsyListingManager';
 import { Edit3, ShoppingCart, Loader2, Inbox } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext.tsx';
 
