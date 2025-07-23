@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Project, EtsyListingImage } from '../../types';
-import { ExportModal } from '../modals/ExportModal';
+import { ExportModal } from './ExportModal';
 import { EtsyPromptGenerator } from './EtsyPromptGenerator';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/firebase.ts';
@@ -133,44 +133,21 @@ export function EtsyListingManager({ project }: EtsyListingManagerProps) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label htmlFor="price" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Price (USD)</label>
-            <input
-              type="number"
-              name="price"
-              id="price"
-              value={listingData.price || ''}
-              onChange={handleInputChange}
-              className="mt-1 block w-full input-style"
-              placeholder="e.g., 4.99"
-            />
+            <input type="number" name="price" id="price" value={listingData.price || ''} onChange={handleInputChange} className="mt-1 block w-full input-style" placeholder="e.g., 4.99"/>
           </div>
           <div>
             <label htmlFor="category" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Etsy Category ID</label>
-            <input
-              type="text"
-              name="category"
-              id="category"
-              value={listingData.category || ''}
-              onChange={handleInputChange}
-              className="mt-1 block w-full input-style"
-              placeholder="e.g., 69150353"
-            />
+            <input type="text" name="category" id="category" value={listingData.category || ''} onChange={handleInputChange} className="mt-1 block w-full input-style" placeholder="e.g., 69150353"/>
           </div>
         </div>
       </div>
 
       <div className="flex justify-end space-x-3 mt-6 border-t dark:border-gray-700 pt-6">
-        <button
-          onClick={handleSave}
-          disabled={isSaving}
-          className="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-md inline-flex items-center justify-center gap-2"
-        >
+        <button onClick={handleSave} disabled={isSaving} className="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-md inline-flex items-center justify-center gap-2">
           {isSaving ? <Loader2 className="animate-spin" /> : <Save />}
           Save Etsy Listing Data
         </button>
-        <button
-          onClick={() => setIsExportModalOpen(true)}
-          className="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-md inline-flex items-center justify-center gap-2"
-        >
+        <button onClick={() => setIsExportModalOpen(true)} className="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-md inline-flex items-center justify-center gap-2">
           <Upload size={18} />
           Export for Listing
         </button>
