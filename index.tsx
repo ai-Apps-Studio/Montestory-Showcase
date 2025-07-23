@@ -15,7 +15,7 @@ import { AuthenticatedApp } from '@/AuthenticatedApp';
 import { LandingPage } from '@/components/ui/LandingPage';
 import { useRouteGuard } from '@/hooks/useRouteGuard';
 import { LoginView } from '@/components/ui/LoginView';
-import { SignUpContainer } from './src/components/containers/SignUpContainer';
+import { SignUpView } from '@/components/ui/SignUpView';
 
 function UnauthenticatedApp() {
   const { activeView } = useAppState();
@@ -24,7 +24,7 @@ function UnauthenticatedApp() {
     case 'login':
       return <LoginView />;
     case 'signup':
-      return <SignUpContainer />;
+      return <SignUpView />;
     case 'landing':
     default:
       return <LandingPage />;
