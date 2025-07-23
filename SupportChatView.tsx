@@ -3,10 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 import React, { useState, useEffect, useRef } from 'react';
-import { db, app as firebaseApp } from './firebase';
-import { getFunctions, httpsCallable } from 'firebase/functions';
+import { httpsCallable } from 'firebase/functions';
 import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, Timestamp } from 'firebase/firestore';
-import { useAuth } from './AuthContext';
+import { db, functions } from '@/firebase.ts';
+import { useAuth } from '@/contexts/AuthContext.tsx';
 import { Loader2, Send, Sparkles, User } from 'lucide-react';
 
 interface ChatMessage {
@@ -63,7 +63,6 @@ export const SupportChatView: React.FC = () => {
             // Step 1: Call the Semantic Search extension's function
             // The function name is typically ext-<instance-id>-queryIndex.
             // Replace 'firestore-semantic-search' with your actual instance ID if different.
-            const functions = getFunctions(firebaseApp);
             const queryIndex = httpsCallable(functions, 'ext-firestore-semantic-search-queryIndex');
             const result: any = await queryIndex({ query: newMessage });
             

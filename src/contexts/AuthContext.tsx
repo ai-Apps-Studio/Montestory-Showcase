@@ -33,6 +33,7 @@ import { Template, Project } from '../types';
 interface AuthContextType {
   currentUser: User | null;
   isLoading: boolean;
+  isAdmin: boolean;
   login: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string, displayName: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -49,13 +50,24 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// IMPORTANT: Replace this with the User UID you copied from the Firebase Console.
+const ADMIN_UID = "8xAPV6tNUEbdt8lqX1di0xh8Gwi1";
+
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setCurrentUser(user);
+      // Check if the logged-in user is the administrator
+      if (user && user.uid === ADMIN_UID) {
+        console.log("Admin user detected.");
+        setIsAdmin(true);
+      } else {
+        setIsAdmin(false);
+      }
       setIsLoading(false);
     });
     return unsubscribe;
@@ -163,6 +175,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const value = {
     currentUser,
     isLoading,
+    isAdmin,
     login,
     signup,
     logout,
