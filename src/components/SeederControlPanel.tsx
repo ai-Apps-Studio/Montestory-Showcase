@@ -13,11 +13,9 @@ const functions = getFunctions();
 const seedDatabase = httpsCallable(functions, 'sparky-tuner-seedGoldenExamples');
 
 export function SeederControlPanel() {
-  const { idTokenResult } = useAuth();
+  const { isAdmin } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
-
-  const isAdmin = idTokenResult?.claims.admin;
 
   const handleSeed = async () => {
     // Adăugăm o confirmare pentru a preveni rulările accidentale

@@ -14,7 +14,7 @@ import { LayoutDashboard, LogOut, Shield } from 'lucide-react';
  * It conditionally renders the Admin button based on user role.
  */
 export const AppSidebar: React.FC = () => {
-  const { currentUser, logout } = useAuth();
+  const { currentUser, logout, isAdmin } = useAuth();
   const { setActiveView } = useAppDispatch();
 
   const handleLogout = async () => {
@@ -39,7 +39,7 @@ export const AppSidebar: React.FC = () => {
               <LayoutDashboard size={20} /> Studio
             </button>
           </li>
-          {currentUser?.isAdmin && (
+          {isAdmin && (
             <li>
               <button onClick={() => setActiveView('admin')} className="w-full text-left flex items-center gap-3 p-2 rounded-md hover:bg-slate-700 transition-colors mt-2">
                 <Shield size={20} /> Admin Panel

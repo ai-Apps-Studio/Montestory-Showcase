@@ -9,8 +9,7 @@ import { SeederControlPanel } from './SeederControlPanel';
 import { useAuth } from '../contexts/AuthContext';
 
 export function AdminView() {
-  const { idTokenResult } = useAuth();
-  const isAdmin = idTokenResult?.claims.admin;
+  const { isAdmin } = useAuth();
 
   if (!isAdmin) {
     return (
