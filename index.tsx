@@ -8,13 +8,13 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import { Toaster } from 'react-hot-toast';
 import { AppProvider, useAppState } from './src/contexts/AppContext';
-import { ThemeProvider } from './src/contexts/ThemeContext';
+import { ThemeProvider } from '@/contexts/ThemeContext';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext.tsx';
 import { Loader2 } from 'lucide-react';
-import { AuthenticatedApp } from './src/AuthenticatedApp';
+import { AuthenticatedApp } from '@/AuthenticatedApp';
 import { LandingPage } from '@/components/ui/LandingPage';
-import { useRouteGuard } from './src/hooks/useRouteGuard';
-import { LoginContainer } from './src/components/containers/LoginContainer';
+import { useRouteGuard } from '@/hooks/useRouteGuard';
+import { LoginView } from '@/components/ui/LoginView';
 import { SignUpContainer } from './src/components/containers/SignUpContainer';
 
 function UnauthenticatedApp() {
@@ -22,7 +22,7 @@ function UnauthenticatedApp() {
 
   switch (activeView) {
     case 'login':
-      return <LoginContainer />;
+      return <LoginView />;
     case 'signup':
       return <SignUpContainer />;
     case 'landing':
