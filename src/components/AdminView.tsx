@@ -6,6 +6,7 @@
 import React from 'react';
 import { AdminPanel } from './AdminPanel';
 import { SeederControlPanel } from './SeederControlPanel';
+import { ProjectsManagementPanel } from './admin/ProjectsManagementPanel';
 import { useAuth } from '../contexts/AuthContext';
 
 export function AdminView() {
@@ -21,9 +22,13 @@ export function AdminView() {
   }
 
   return (
-    <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-8">
-      <AdminPanel />
-      <SeederControlPanel />
+    <div className="container mx-auto p-4 sm:p-6">
+      <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-200 mb-6">Admin Dashboard</h1>
+      <div className="space-y-8">
+        <ProjectsManagementPanel />
+        <AdminPanel />
+        <SeederControlPanel />
+      </div>
     </div>
   );
 }

@@ -12,7 +12,7 @@ import { ThemeProvider } from './src/contexts/ThemeContext';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext.tsx';
 import { Loader2 } from 'lucide-react';
 import { AuthenticatedApp } from './src/AuthenticatedApp';
-import { LandingPage } from './src/components/public/LandingPage';
+import { LandingPage } from '@/components/ui/LandingPage';
 import { useRouteGuard } from './src/hooks/useRouteGuard';
 import { LoginContainer } from './src/components/containers/LoginContainer';
 import { SignUpContainer } from './src/components/containers/SignUpContainer';
