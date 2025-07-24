@@ -4,7 +4,9 @@ v20.2.3/**
  */
 
 import React, { useState } from 'react';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
+import { Button } from './Button';
+import { Textarea } from './Textarea';
 
 interface SparkyPlaygroundProps {
   onBlueprintGenerated: (blueprintText: string, originalPrompt: string) => void;
@@ -29,20 +31,23 @@ export function SparkyPlayground({ onBlueprintGenerated }: SparkyPlaygroundProps
   };
 
   return (
-    <div className="flex flex-col h-full p-2">
-      <h2 className="text-lg font-semibold mb-4 text-gray-800 dark:text-gray-200">Sparky Playground</h2>
+    <div className="flex flex-col h-full">
+      <h3 className="text-xl font-semibold mb-2 text-stone-800 dark:text-stone-200">Sparky Playground</h3>
+      <p className="text-sm text-stone-600 dark:text-stone-400 mb-4">
+        Describe the educational resource you want to create. Be as detailed as possible!
+      </p>
       <form onSubmit={handleSubmit} className="flex flex-col flex-grow">
-        <textarea
+        <Textarea
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
-          placeholder="Describe the educational resource you want to create..."
-          className="flex-grow w-full p-2 border rounded-md input-style mb-4"
+          placeholder="e.g., 'A 10-page storybook about a brave little astronaut exploring a candy planet...'"
+          className="flex-grow mb-4 text-base"
           rows={10}
         />
-        <button type="submit" disabled={isLoading || !prompt.trim()} className="inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:opacity-50">
-          {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+        <Button type="submit" isLoading={isLoading} disabled={!prompt.trim()}>
+          {!isLoading && <Sparkles className="mr-2 h-4 w-4" />}
           Generate Blueprint
-        </button>
+        </Button>
       </form>
     </div>
   );
