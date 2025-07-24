@@ -4,79 +4,53 @@
  */
 
 import React from 'react';
-import { useAuth } from '@/contexts/AuthContext';
 import { useAppState } from '@/contexts/AppContext';
-import { LayoutDashboard, Shield, LogOut, User } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { Package2, LayoutDashboard, ShieldCheck } from 'lucide-react';
 
-export function AppSidebar() {
-  const { currentUser, logout, isAdmin } = useAuth();
-  const { activeView, setActiveView } = useAppState();
+interface NavLinkProps {
+  icon: React.ElementType;
+  label: string;
+  isActive: boolean;
+  onClick: () => void;
+}
 
-  const navItems = [
-    { id: 'studio', label: 'Studio', icon: LayoutDashboard, view: 'studio' },
-  ];
-
-  const adminNavItems = [
-    { id: 'admin', label: 'Admin', icon: Shield, view: 'admin' },
-  ];
-
-  const handleLogout = async () => {
-    await logout();
-    // The user will be redirected automatically by the auth state change in the root App component.
-  };
+const NavLink: React.FC<NavLinkProps> = ({ icon: Icon, label, isActive, onClick }) => {
+  const activeClasses = 'bg-stone-200 dark:bg-stone-800 text-stone-900 dark:text-stone-50';
+  const inactiveClasses = 'text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-50 hover:bg-stone-100 dark:hover:bg-stone-800/50';
 
   return (
-    <div className="flex flex-col h-full bg-gray-800 text-gray-200">
-      <div className="p-4 border-b border-gray-700">
-        <h1 className="text-xl font-bold text-white">Sparky Studio</h1>
+    <a
+      href="#"
+      onClick={(e) => {
+        e.preventDefault();
+        onClick();
+      }}
+      className={`flex items-center gap-3 rounded-lg px-3 py-2 transition-all text-sm font-medium ${isActive ? activeClasses : inactiveClasses}`}
+    >
+      <Icon className="h-4 w-4" />
+      {label}
+    </a>
+  );
+};
+
+export function AppSidebar() {
+  const { activeView, setActiveView } = useAppState();
+  const { isAdmin } = useAuth();
+
+  return (
+    <div className="flex h-full max-h-screen flex-col gap-2">
+      <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
+        <a href="/" className="flex items-center gap-2 font-semibold text-stone-900 dark:text-stone-50">
+          <Package2 className="h-6 w-6 text-purple-600" />
+          <span className="">Sparky Studio</span>
+        </a>
       </div>
-      <nav className="flex-grow p-2 space-y-1">
-        {navItems.map(item => (
-          <button
-            key={item.id}
-            onClick={() => setActiveView(item.view as any)}
-            className={`w-full flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-              activeView === item.view
-                ? 'bg-purple-600 text-white'
-                : 'text-gray-300 hover:bg-gray-700 hover:text-white'
-            }`}
-          >
-            <item.icon className="mr-3 h-5 w-5" />
-            {item.label}
-          </button>
-        ))}
-        {isAdmin && adminNavItems.map(item => (
-           <button
-            key={item.id}
-            onClick={() => setActiveView(item.view as any)}
-            className={`w-full flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-              activeView === item.view
-                ? 'bg-purple-600 text-white'
-                : 'text-gray-300 hover:bg-gray-700 hover:text-white'
-            }`}
-          >
-            <item.icon className="mr-3 h-5 w-5" />
-            {item.label}
-          </button>
-        ))}
-      </nav>
-      <div className="p-4 border-t border-gray-700">
-        <div className="flex items-center mb-4">
-          <div className="w-10 h-10 rounded-full bg-purple-500 flex items-center justify-center mr-3 shrink-0">
-            <User size={20} />
-          </div>
-          <div className="truncate">
-            <p className="text-sm font-semibold text-white truncate">{currentUser?.displayName || 'User'}</p>
-            <p className="text-xs text-gray-400 truncate">{currentUser?.email}</p>
-          </div>
-        </div>
-        <button
-          onClick={handleLogout}
-          className="w-full flex items-center px-3 py-2 text-sm font-medium rounded-md text-gray-300 hover:bg-red-600 hover:text-white transition-colors"
-        >
-          <LogOut className="mr-3 h-5 w-5" />
-          Logout
-        </button>
+      <div className="flex-1">
+        <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
+          <NavLink icon={LayoutDashboard} label="Studio" isActive={activeView === 'studio' || activeView === 'dashboard'} onClick={() => setActiveView('studio')} />
+          {isAdmin && (<NavLink icon={ShieldCheck} label="Admin" isActive={activeView === 'admin'} onClick={() => setActiveView('admin')} />)}
+        </nav>
       </div>
     </div>
   );
