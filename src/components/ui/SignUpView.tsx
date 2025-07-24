@@ -3,72 +3,87 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, FormEvent } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useAppDispatch } from '@/contexts/AppContext';
-import { Loader2 } from 'lucide-react';
+import { useAppState } from '@/contexts/AppContext';
+import { Button } from '@/components/ui/Button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/Card';
+import { Input } from '@/components/ui/Input';
+import { Label } from '@/components/ui/Label';
+import { Chrome } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 export function SignUpView() {
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const { signup } = useAuth();
-  const { setActiveView } = useAppDispatch();
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const { signup, loginWithGoogle, isLoading } = useAuth();
+  const { setActiveView } = useAppState();
 
-  const handleSignUp = async (e: FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters long.');
+    if (password !== confirmPassword) {
+      toast.error("Passwords don't match!");
       return;
     }
-    setError(null);
-    setIsLoading(true);
-
-    try {
-      await signup(email, password, displayName);
-      // On successful signup, the AuthProvider will change the state
-      // and the main App component will render AuthenticatedApp.
-    } catch (err: any) {
-      setError(err.message || 'Failed to create an account. Please try again.');
-    } finally {
-      setIsLoading(false);
+    if (password.length < 6) {
+      toast.error('Password must be at least 6 characters long.');
+      return;
     }
+    if (!email || !password || !displayName) return;
+    await signup(email, password, displayName);
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-      <div className="max-w-md w-full bg-white dark:bg-gray-800 shadow-md rounded-lg p-8">
-        <h2 className="text-2xl font-bold text-center text-gray-900 dark:text-white mb-6">Create an Account</h2>
-        <form onSubmit={handleSignUp} className="space-y-6">
-          <div>
-            <label htmlFor="displayName" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Display Name</label>
-            <input id="displayName" name="displayName" type="text" required value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="mt-1 block w-full input-style" />
-          </div>
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Email Address</label>
-            <input id="email" name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 block w-full input-style" />
-          </div>
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Password</label>
-            <input id="password" name="password" type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 block w-full input-style" />
-          </div>
-          {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-          <div>
-            <button type="submit" disabled={isLoading} className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:opacity-50">
-              {isLoading && <Loader2 className="animate-spin -ml-1 mr-3 h-5 w-5" />}
+    <div className="flex min-h-screen w-full items-center justify-center bg-stone-50 dark:bg-stone-900 px-4">
+      <Card className="w-full max-w-sm">
+        <CardHeader>
+          <CardTitle className="text-2xl">Create an account</CardTitle>
+          <CardDescription>
+            Enter your details below to create your account.
+          </CardDescription>
+        </CardHeader>
+        <form onSubmit={handleSubmit}>
+          <CardContent className="grid gap-4">
+            <div className="grid gap-2">
+              <Label htmlFor="displayName">Display Name</Label>
+              <Input id="displayName" type="text" placeholder="Your Name" required value={displayName} onChange={(e) => setDisplayName(e.target.value)} disabled={isLoading} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" type="email" placeholder="m@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} disabled={isLoading} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="password">Password</Label>
+              <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} disabled={isLoading} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="confirm-password">Confirm Password</Label>
+              <Input id="confirm-password" type="password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} disabled={isLoading} />
+            </div>
+            <Button type="submit" className="w-full" isLoading={isLoading}>
               Create Account
-            </button>
-          </div>
+            </Button>
+          </CardContent>
         </form>
-        <p className="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
+        <CardFooter className="flex flex-col gap-4">
+          <Button variant="outline" className="w-full" onClick={loginWithGoogle} disabled={isLoading}>
+            <Chrome className="mr-2 h-4 w-4" /> Sign up with Google
+          </Button>
+          <div className="mt-4 text-center text-sm">
           Already have an account?{' '}
-          <button onClick={() => setActiveView('login')} className="font-medium text-purple-600 hover:text-purple-500">
-            Sign in
-          </button>
-        </p>
-      </div>
+            <Button variant="link" className="p-0 h-auto" onClick={() => setActiveView('login')}>Login</Button>
+          </div>
+        </CardFooter>
+      </Card>
     </div>
   );
 }
