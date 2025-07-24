@@ -42,3 +42,11 @@ export interface Workspace {
   ownerId: string;
   memberIds: string[];
 }
+
+export interface UserWorkspaceMembership {
+  id: string;
+  workspaceId: string;
+  userId: string;
+  role: 'owner' | 'editor' | 'viewer';
+  joinedAt: Timestamp;
+}
