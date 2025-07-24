@@ -60,3 +60,42 @@ Strategia, așa cum este consolidată în **Planul V26**, este una inteligentă,
     2.  **Deschidere pentru Creatori Pro:** Vom permite altor utilizatori, cu un abonament plătit, să-și conecteze propriile conturi Etsy și să beneficieze de funcționalitățile de publicare automată.
     3.  **"Sparky Showcase Hub" (Plan V19):** Vom crea un marketplace intern unde creatorii pot vinde sau partaja *șabloane de proiecte* altor utilizatori ai platformei, creând o nouă sursă de venit și o comunitate activă.
     4.  **AI "Super-Creator" (Plan V13):** Aceasta este viziunea supremă. Sistemul va colecta automat date despre produsele care au succes (cele care se vând bine pe Etsy). Aceste date de înaltă calitate vor fi folosite pentru a antrena (fine-tune) continuu o versiune a modelului AI care este **personalizată pentru stilul dumneavoastră**. Astfel, Sparky va evolua de la un asistent generic la un partener de creație care vă înțelege perfect viziunea și generează conținut din ce în ce mai bun.
+
+    # Plan de Implementare: Sparky Factory Studio (V20.2)
+
+**Obiectiv:** Să creăm o nouă interfață unificată, "Sparky Factory Studio", care păstrează structura robustă și funcționalitățile avansate ale "Sparky Studio" (baza), dar o îmbunătățește vizual prin integrarea selectivă a componentelor și a esteticii "mobile-first" din aplicația "Lite".
+
+Această abordare inversează planul V20.1, pornind de la o fundație funcțională și adăugând elemente de design, ceea ce reduce riscul și accelerează îmbunătățirea experienței utilizatorului (UX/UI).
+
+---
+
+## Faza 1: Pregătirea Fundației și Crearea Sistemului de Design
+
+**Scop:** Să pregătim proiectul "Sparky Studio" pentru o transformare vizuală și să definim noile "cărămizi" de design.
+
+*   **Pasul 1.1: Auditul Componentelor "Lite"**
+    *   **Acțiune:** Analizăm aplicația "Lite" și identificăm elementele de UI cheie care îi conferă aspectul modern și curat: butoane, carduri, input-uri, paleta de culori, fonturi, spațiere și layout-ul general.
+
+*   **Pasul 1.2: Crearea unui Director pentru Componente de UI Reutilizabile (`/src/components/ui`)**
+    *   **Acțiune:** Creăm un nou director `src/components/ui`. Aici vom construi versiuni noi, stilizate, ale elementelor de bază (ex: `Button.tsx`, `Card.tsx`, `Input.tsx`), inspirate de "Lite". Acestea vor fi "blocurile de construcție" pentru noul design.
+
+*   **Pasul 1.3: Actualizarea Configurației Tailwind CSS**
+    *   **Acțiune:** Actualizăm fișierul `tailwind.config.js` pentru a include noua paletă de culori și fonturile definite la Pasul 1.1, asigurând consistența în întreaga aplicație.
+
+---
+
+## Faza 2: Integrarea Hibridă a Componentelor
+
+**Scop:** Să înlocuim treptat elementele vechi de UI din "Sparky Studio" cu noile componente din `src/components/ui` și să adaptăm layout-urile complexe.
+
+*   **Pasul 2.1: Înlocuirea Componentelor Atomice**
+    *   **Acțiune:** Parcurgem componentele existente din "Sparky Studio" (ex: `AdminPanel`, `WorkshopEditor`) și înlocuim elementele HTML standard (`<button>`, `<input>`) cu noile noastre componente React (ex: `<Button>`, `<Input>`). Acest lucru va schimba instantaneu și consistent aspectul aplicației.
+
+*   **Pasul 2.2: Refactorizarea Layout-urilor Principale**
+    *   **Acțiune:** Acesta este pasul cheie. Vom lua componentele mari, cum ar fi `AuthenticatedApp` sau `Studio`, și le vom restructura folosind principiile de design "mobile-first" de la "Lite". Vom folosi clase Tailwind CSS (flexbox, grid) pentru a ne asigura că layout-ul se adaptează perfect de la mobil la desktop.
+
+*   **Pasul 2.3: Integrarea "Gemini Canvas" în Noul Layout**
+    *   **Acțiune:** Implementăm interfața "Gemini Canvas" (panourile de Chat și Canvas) direct în acest nou layout hibrid, asigurându-ne că funcționează fluid atât în vizualizarea pe tab-uri (mobil), cât și în cea side-by-side (desktop).
+
+Acum, hai să începem refactorizarea `AuthenticatedApp.tsx` pentru a folosi un layout modern, "mobile-first".
+Creează o componentă `Select.tsx` în `src/components/ui` pentru a adăuga meniuri dropdown în sistemul de design.
