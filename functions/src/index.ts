@@ -3,31 +3,37 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
+import {onCall, HttpsError} from "firebase-functions/v2/https";
 
 admin.initializeApp();
 const db = admin.firestore();
 
-export const createProject = functions.https.onCall(async (data, context) => {
+interface CreateProjectData {
+  blueprintText: string;
+  originalPrompt: string;
+  workspaceId: string;
+}
+
+export const createProject = onCall<CreateProjectData>(async (request) => {
 	// 1. Authentication Check
-	if (!context.auth) {
-		throw new functions.https.HttpsError(
+	if (!request.auth) {
+		throw new HttpsError(
 			"unauthenticated",
 			"The function must be called while authenticated."
 		);
 	}
-	const userId = context.auth.uid;
+	const userId = request.auth.uid;
 
 	// 2. Data Validation
-	const { blueprintText, originalPrompt, workspaceId } = data;
+	const { blueprintText, originalPrompt, workspaceId } = request.data;
 	if (
 		!blueprintText ||
 		typeof blueprintText !== "string" ||
 		!workspaceId ||
 		typeof workspaceId !== "string"
 	) {
-		throw new functions.https.HttpsError(
+		throw new HttpsError(
 			"invalid-argument",
 			"The function must be called with blueprintText and workspaceId."
 		);
@@ -39,7 +45,7 @@ export const createProject = functions.https.onCall(async (data, context) => {
 		// The client sends a JSON string, we parse it here.
 		blueprintData = JSON.parse(blueprintText);
 	} catch (e) {
-		throw new functions.https.HttpsError(
+		throw new HttpsError(
 			"invalid-argument",
 			"The blueprintText is not valid JSON."
 		);
