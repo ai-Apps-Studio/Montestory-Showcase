@@ -3,98 +3,84 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { createContext, useState, useContext, useMemo, ReactNode } from 'react';
-import { Project, Template, ActiveView } from '../types';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
+import { db } from '@/firebase';
+import { useAuth } from './AuthContext';
+import { Workspace } from '@/types';
 
-// The shape of our application state
-interface AppState {
-  currentProject: Project | null;
-  activeProjectId: string | null;
-  currentTemplate: Template | null;
+type ActiveView = 'studio' | 'admin' | 'dashboard' | 'login' | 'signup';
+
+interface AppStateContextType {
   activeView: ActiveView;
-  infoMessage: string | null;
-  errorMessage: string | null;
-  canvasContent: string | null;
-  isLoading: boolean;
-}
-
-// The shape of our state update functions
-interface AppDispatch {
-  setCurrentProject: (project: Project | null) => void;
-  setActiveProjectId: (id: string | null) => void;
-  setCurrentTemplate: (template: Template | null) => void;
   setActiveView: (view: ActiveView) => void;
-  setInfoMessage: (message: string | null) => void;
-  setErrorMessage: (message: string | null) => void;
-  setIsLoading: (loading: boolean) => void;
-  setCanvasContent: (content: string | null) => void;
+  workspaces: Workspace[];
+  activeWorkspace: Workspace | null;
+  setActiveWorkspace: (workspace: Workspace | null) => void;
+  isLoadingWorkspaces: boolean;
 }
 
-// Create two separate contexts
-const AppStateContext = createContext<AppState | undefined>(undefined);
-const AppDispatchContext = createContext<AppDispatch | undefined>(undefined);
+const AppStateContext = createContext<AppStateContextType | undefined>(undefined);
 
-// The main provider component that holds the state logic
-export const AppProvider = ({ children }: { children: ReactNode }) => {
-  const [currentProject, setCurrentProject] = useState<Project | null>(null);
-  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
-  const [currentTemplate, setCurrentTemplate] = useState<Template | null>(null);
-  const [activeView, setActiveView] = useState<ActiveView>('login');
-  const [infoMessage, setInfoMessage] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [canvasContent, setCanvasContent] = useState<string | null>(null);
+export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const { currentUser } = useAuth();
+  const [activeView, setActiveView] = useState<ActiveView>('studio');
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [activeWorkspace, setActiveWorkspace] = useState<Workspace | null>(null);
+  const [isLoadingWorkspaces, setIsLoadingWorkspaces] = useState(true);
 
-  // Memoize the state object to prevent re-renders if state values are the same
-  const state: AppState = useMemo(() => ({
-    currentProject,
-    activeProjectId,
-    currentTemplate,
+  useEffect(() => {
+    if (currentUser) {
+      setIsLoadingWorkspaces(true);
+      const q = query(collection(db, 'workspaces'), where('memberIds', 'array-contains', currentUser.uid), orderBy('name'));
+
+      const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const fetchedWorkspaces: Workspace[] = [];
+        querySnapshot.forEach((doc) => {
+          fetchedWorkspaces.push({ id: doc.id, ...doc.data() } as Workspace);
+        });
+
+        setWorkspaces(fetchedWorkspaces);
+
+        // Set the first workspace as active by default, if not already set
+        if (fetchedWorkspaces.length > 0) {
+          if (!activeWorkspace || !fetchedWorkspaces.some(ws => ws.id === activeWorkspace.id)) {
+            setActiveWorkspace(fetchedWorkspaces[0]);
+          }
+        } else {
+          setActiveWorkspace(null);
+        }
+        setIsLoadingWorkspaces(false);
+      }, (error) => {
+        console.error("Error fetching workspaces: ", error);
+        setIsLoadingWorkspaces(false);
+      });
+
+      return () => unsubscribe();
+    } else {
+      // Reset state when user logs out
+      setWorkspaces([]);
+      setActiveWorkspace(null);
+      setIsLoadingWorkspaces(false);
+    }
+  }, [currentUser]); // Dependency array updated to re-run only on user change
+
+  const value = {
     activeView,
-    infoMessage,
-    errorMessage,
-    canvasContent,
-    isLoading,
-  }), [currentProject, activeProjectId, currentTemplate, activeView, infoMessage, errorMessage, canvasContent, isLoading]);
-
-  // Memoize the dispatch object. It's stable and will never change.
-  const dispatch: AppDispatch = useMemo(() => ({
-    setCurrentProject,
-    setActiveProjectId,
-    setCurrentTemplate,
     setActiveView,
-    setInfoMessage,
-    setErrorMessage,
-    setIsLoading,
-    setCanvasContent,
-  }), []);
+    workspaces,
+    activeWorkspace,
+    setActiveWorkspace,
+    isLoadingWorkspaces,
+  };
 
-  return (
-    <AppStateContext.Provider value={state}>
-      <AppDispatchContext.Provider value={dispatch}>
-        {children}
-      </AppDispatchContext.Provider>
-    </AppStateContext.Provider>
-  );
+  return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
 };
 
-// Custom hook to consume only the state
-export const useAppState = () => {
+export const useAppState = (): AppStateContextType => {
   const context = useContext(AppStateContext);
-  if (context === undefined) throw new Error('useAppState must be used within an AppProvider');
+  if (context === undefined) {
+    throw new Error('useAppState must be used within an AppProvider');
+  }
   return context;
-};
-
-// Custom hook to consume only the dispatch functions
-export const useAppDispatch = () => {
-  const context = useContext(AppDispatchContext);
-  if (context === undefined) throw new Error('useAppDispatch must be used within an AppProvider');
-  return context;
-};
-
-// Custom hook to consume both state and dispatch for convenience.
-export const useAppContext = () => {
-  const state = useAppState();
-  const dispatch = useAppDispatch();
-  return { ...state, ...dispatch };
 };
