@@ -10,7 +10,7 @@ import { db, storage } from '@/firebase.ts';
 import toast from 'react-hot-toast';
 import { Loader2, UploadCloud } from 'lucide-react';
 import { Project } from '../../types';
-import { Modal } from './Modal'; // Importăm componenta generică Modal
+import { Modal } from './Modal.tsx'; // Asigurăm importul explicit
 
 interface ProjectMetadataEditorProps {
   project: Project;
@@ -81,7 +81,7 @@ export function ProjectMetadataEditor({ project, onClose }: ProjectMetadataEdito
   );
 
   return (
-    <Modal title="Edit Marketplace Details" onClose={onClose} footer={modalFooter}>
+    <Modal title="Edit Portfolio & Marketplace Details" onClose={onClose} footer={modalFooter}>
       <form id="metadata-form" onSubmit={handleSave} className="space-y-4">
         <p className="text-sm text-gray-500">Project: <span className="font-medium text-purple-600">{project.title}</span></p>
         <div>
