@@ -10,6 +10,7 @@ import { collection, query, onSnapshot, orderBy } from 'firebase/firestore';
 import { Project } from '@/types';
 import { Loader2, PlusCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 
 export function Studio() {
   const { activeWorkspace } = useAppState();
@@ -69,12 +70,14 @@ export function Studio() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {projects.map(project => (
-            <div key={project.id} className="p-4 border rounded-lg bg-white dark:bg-stone-900 shadow-sm hover:shadow-md transition-shadow cursor-pointer">
-              <h3 className="font-semibold text-lg truncate">{project.title}</h3>
-              <p className="text-sm text-stone-500 dark:text-stone-400 mt-1">
-                Updated: {project.updatedDate?.toDate ? project.updatedDate.toDate().toLocaleDateString() : 'N/A'}
-              </p>
-            </div>
+            <Card key={project.id} className="hover:shadow-md transition-shadow cursor-pointer">
+              <CardHeader>
+                <CardTitle className="truncate">{project.title}</CardTitle>
+                <CardDescription>
+                  Updated: {project.updatedDate?.toDate ? project.updatedDate.toDate().toLocaleDateString() : 'N/A'}
+                </CardDescription>
+              </CardHeader>
+            </Card>
           ))}
         </div>
       )}
