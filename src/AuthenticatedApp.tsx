@@ -4,9 +4,11 @@
  */
 
 import React, { useState } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAppState } from './contexts/AppContext';
-import { Studio } from './components/views/Studio';
-import { AdminView } from './components/views/AdminView';
+import { Studio } from '@/components/views/Studio';
+import { AdminView } from '@/components/views/AdminView';
+import { ProjectDetailView } from '@/components/views/ProjectDetailView';
 import { AppSidebar, AppSidebarContent } from './components/ui/AppSidebar';
 import { Button } from './components/ui/Button';
 import { Sheet, SheetContent, SheetTrigger } from './components/ui/Sheet';
@@ -20,20 +22,9 @@ import { useAuth } from './contexts/AuthContext';
  * și o zonă de conținut principal pentru a afișa vizualizarea activă.
  */
 export function AuthenticatedApp() {
-  const { activeView } = useAppState();
+  const { activeWorkspace } = useAppState();
   const { isAdmin, currentUser, logout } = useAuth();
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
-
-  const renderActiveView = () => {
-    switch (activeView) {
-      case 'admin':
-        return isAdmin ? <AdminView /> : <Studio />;
-      case 'studio':
-      case 'dashboard':
-      default:
-        return <Studio />;
-    }
-  };
 
   return (
     <>
@@ -59,6 +50,9 @@ export function AuthenticatedApp() {
               </Sheet>
             </div>
             <div className="w-full flex-1 text-right">
+              {activeWorkspace && <span className="text-sm text-muted-foreground hidden sm:inline mr-4">
+                Workspace: {activeWorkspace.name}
+              </span>}
               <span className="text-sm mr-4">
                 Welcome, {currentUser?.displayName || currentUser?.email}
               </span>
@@ -68,7 +62,14 @@ export function AuthenticatedApp() {
               </Button>
             </div>
           </header>
-          <main className="flex-1 overflow-auto p-4">{renderActiveView()}</main>
+          <main className="flex-1 overflow-auto p-4 lg:p-6">
+            <Routes>
+              <Route path="/studio" element={<Studio />} />
+              {isAdmin && <Route path="/admin" element={<AdminView />} />}
+              <Route path="/project/:projectId" element={<ProjectDetailView />} />
+              <Route path="*" element={<Navigate to="/studio" replace />} />
+            </Routes>
+          </main>
         </div>
       </div>
     </>
