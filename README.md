@@ -1,13 +1,10 @@
-# Sparky Studio - Plan Strategic Curent
+# Sparky Studio
 
-Acest document servește ca un ghid de nivel înalt pentru direcția de dezvoltare a proiectului Sparky Studio.
+Sparky Studio este o aplicație web concepută pentru a ajuta creatorii să genereze, să gestioneze și să publice produse digitale, cu accent pe conținutul educațional. Utilizează AI pentru a asista la crearea de conținut și își propune să automatizeze publicarea pe piețe externe precum Etsy.
 
-## Viziune Generală
+---
 
-Obiectivul principal este să evoluăm **Sparky Studio** într-o platformă centrală unde creatorii Pro își pot genera, publica și gestiona produsele digitale direct în magazinele lor externe (Etsy, TPT, etc.).
-
-## Strategia Curentă: V20.2 - Sparky Factory Studio
-
+## Plan Strategic Curent: V20.2 - Sparky Factory Studio
 Planul actual este să creăm o nouă interfață unificată, "Sparky Factory Studio", care păstrează structura robustă și funcționalitățile avansate ale "Sparky Studio" (baza), dar o îmbunătățește vizual prin integrarea selectivă a componentelor și a esteticii "mobile-first".
 
 Această abordare inversează planul V20.1, pornind de la o fundație funcțională și adăugând elemente de design, ceea ce reduce riscul și accelerează îmbunătățirea experienței utilizatorului (UX/UI).
