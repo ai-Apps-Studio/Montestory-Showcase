@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Loader2, PlusCircle, Edit, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/Card';
 
 interface HelpDoc {
     id: string;
@@ -98,33 +99,38 @@ export function AdminView() {
 
             {/* Form for adding/editing */}
             {editingDoc && (
-                <div className="mb-6 p-6 border rounded-lg bg-stone-50 dark:bg-stone-800/20 space-y-4">
-                    <h2 className="text-xl font-semibold">{editingDoc.id ? 'Edit Document' : 'Create New Document'}</h2>
-                    <div>
-                        <label htmlFor="title" className="block text-sm font-medium mb-1">Title</label>
-                        <Input
-                            id="title"
-                            placeholder="Document Title"
-                            value={editingDoc.title || ''}
-                            onChange={e => setEditingDoc({ ...editingDoc, title: e.target.value })}
-                        />
-                    </div>
-                    <div>
-                        <label htmlFor="content" className="block text-sm font-medium mb-1">Content</label>
-                        <textarea
-                            id="content"
-                            rows={10}
-                            placeholder="Write the document content here..."
-                            value={editingDoc.content || ''}
-                            onChange={e => setEditingDoc({ ...editingDoc, content: e.target.value })}
-                            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                        />
-                    </div>
-                    <div className="flex justify-end gap-2">
+                <Card className="mb-6">
+                    <CardHeader>
+                        <CardTitle>{editingDoc.id ? 'Edit Document' : 'Create New Document'}</CardTitle>
+                        <CardDescription>Make changes to the document below. Click save when you're done.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div>
+                            <label htmlFor="title" className="block text-sm font-medium mb-1">Title</label>
+                            <Input
+                                id="title"
+                                placeholder="Document Title"
+                                value={editingDoc.title || ''}
+                                onChange={e => setEditingDoc({ ...editingDoc, title: e.target.value })}
+                            />
+                        </div>
+                        <div>
+                            <label htmlFor="content" className="block text-sm font-medium mb-1">Content</label>
+                            <textarea
+                                id="content"
+                                rows={10}
+                                placeholder="Write the document content here..."
+                                value={editingDoc.content || ''}
+                                onChange={e => setEditingDoc({ ...editingDoc, content: e.target.value })}
+                                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                            />
+                        </div>
+                    </CardContent>
+                    <CardFooter className="flex justify-end gap-2">
                         <Button variant="outline" onClick={() => setEditingDoc(null)}>Cancel</Button>
                         <Button onClick={handleSave} isLoading={isSubmitting}>Save Document</Button>
-                    </div>
-                </div>
+                    </CardFooter>
+                </Card>
             )}
 
             {/* List of existing documents */}
@@ -135,20 +141,18 @@ export function AdminView() {
             ) : (
                 <div className="space-y-4">
                     {docs.map(d => (
-                        <div key={d.id} className="p-4 border rounded-lg bg-white dark:bg-stone-900 flex justify-between items-center">
-                            <div>
-                                <h3 className="font-semibold text-lg">{d.title}</h3>
-                                <p className="text-sm text-stone-500 dark:text-stone-400 line-clamp-2">{d.content}</p>
-                            </div>
-                            <div className="flex gap-2 shrink-0 ml-4">
-                                <Button variant="ghost" size="icon" onClick={() => setEditingDoc(d)}>
-                                    <Edit className="h-4 w-4" />
-                                </Button>
-                                <Button variant="ghost" size="icon" onClick={() => handleDelete(d.id)}>
-                                    <Trash2 className="h-4 w-4 text-red-500" />
-                                </Button>
-                            </div>
-                        </div>
+                        <Card key={d.id}>
+                            <CardHeader className="flex flex-row items-center justify-between">
+                                <div>
+                                    <CardTitle>{d.title}</CardTitle>
+                                    <CardDescription className="line-clamp-2 mt-1 max-w-lg">{d.content}</CardDescription>
+                                </div>
+                                <div className="flex gap-2 shrink-0 ml-4">
+                                    <Button variant="ghost" size="icon" onClick={() => setEditingDoc(d)}><Edit className="h-4 w-4" /></Button>
+                                    <Button variant="ghost" size="icon" onClick={() => handleDelete(d.id)}><Trash2 className="h-4 w-4 text-red-500" /></Button>
+                                </div>
+                            </CardHeader>
+                        </Card>
                     ))}
                 </div>
             )}
