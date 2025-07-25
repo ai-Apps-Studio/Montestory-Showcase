@@ -38,3 +38,6 @@ Această abordare inversează planul V20.1, pornind de la o fundație funcționa
 
 *   **Pasul 2.3: Integrarea "Gemini Canvas" în Noul Layout**
     *   **Acțiune:** Implementăm interfața "Gemini Canvas" (panourile de Chat și Canvas) direct în acest nou layout hibrid, asigurându-ne că funcționează fluid atât în vizualizarea pe tab-uri (mobil), cât și în cea side-by-side (desktop).
+
+    Implementează o pagină de detalii a proiectului care se deschide la click pe un card de proiect.
+Adaugă funcționalitate de căutare în lista de proiecte din vizualizarea Studio.
