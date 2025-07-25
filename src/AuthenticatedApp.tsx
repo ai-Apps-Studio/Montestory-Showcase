@@ -6,8 +6,8 @@
 import React, { useState } from 'react';
 import { AppSidebar } from '@/components/ui/AppSidebar';
 import { CreateWorkspaceModal } from '@/components/ui/CreateWorkspaceModal';
-import { AppHeader } from '@/components/layout/AppHeader';
-import { MainContent } from '@/components/layout/MainContent';
+import { AppHeader } from '@/components/layout/AppHeader.tsx';
+import { MainContent } from '@/components/layout/MainContent.tsx';
 
 /**
  * Randează layout-ul principal al aplicației pentru un utilizator autentificat.
