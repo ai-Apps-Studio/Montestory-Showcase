@@ -11,11 +11,13 @@ import { Project } from '@/types';
 import { Loader2, PlusCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { CreateProjectFlow } from './CreateProjectFlow';
 
 export function Studio() {
   const { activeWorkspace } = useAppState();
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isCreateModalOpen, setCreateModalOpen] = useState(false);
 
   useEffect(() => {
     if (!activeWorkspace) {
@@ -51,36 +53,43 @@ export function Studio() {
   }
 
   return (
-    <div className="container mx-auto">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">
-          {activeWorkspace ? `Projects in ${activeWorkspace.name}` : 'Select a Workspace'}
-        </h1>
-        {activeWorkspace && (
-          <Button><PlusCircle className="mr-2 h-4 w-4" /> New Project</Button>
+    <>
+      <CreateProjectFlow isOpen={isCreateModalOpen} onOpenChange={setCreateModalOpen} />
+      <div className="container mx-auto">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-3xl font-bold">
+            {activeWorkspace ? `Projects in ${activeWorkspace.name}` : 'Select a Workspace'}
+          </h1>
+          {activeWorkspace && (
+            <Button onClick={() => setCreateModalOpen(true)}>
+              <PlusCircle className="mr-2 h-4 w-4" /> New Project
+            </Button>
+          )}
+        </div>
+
+        {projects.length === 0 && activeWorkspace ? (
+          <div className="text-center py-10 border-2 border-dashed rounded-lg">
+            <h2 className="text-xl font-semibold">No projects yet!</h2>
+            <p className="text-stone-500 dark:text-stone-400 mt-2 mb-4">Get started by creating your first project.</p>
+            <Button onClick={() => setCreateModalOpen(true)}>
+              <PlusCircle className="mr-2 h-4 w-4" /> Create First Project
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {projects.map(project => (
+              <Card key={project.id} className="hover:shadow-md transition-shadow cursor-pointer">
+                <CardHeader>
+                  <CardTitle className="truncate">{project.title}</CardTitle>
+                  <CardDescription>
+                    Updated: {project.updatedDate?.toDate ? project.updatedDate.toDate().toLocaleDateString() : 'N/A'}
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            ))}
+          </div>
         )}
       </div>
-
-      {projects.length === 0 && activeWorkspace ? (
-        <div className="text-center py-10 border-2 border-dashed rounded-lg">
-          <h2 className="text-xl font-semibold">No projects yet!</h2>
-          <p className="text-stone-500 dark:text-stone-400 mt-2 mb-4">Get started by creating your first project.</p>
-          <Button><PlusCircle className="mr-2 h-4 w-4" /> Create First Project</Button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {projects.map(project => (
-            <Card key={project.id} className="hover:shadow-md transition-shadow cursor-pointer">
-              <CardHeader>
-                <CardTitle className="truncate">{project.title}</CardTitle>
-                <CardDescription>
-                  Updated: {project.updatedDate?.toDate ? project.updatedDate.toDate().toLocaleDateString() : 'N/A'}
-                </CardDescription>
-              </CardHeader>
-            </Card>
-          ))}
-        </div>
-      )}
-    </div>
+    </>
   );
 }
