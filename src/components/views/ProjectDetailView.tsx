@@ -4,13 +4,14 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/firebase';
 import { Project } from '@/types';
-import { Loader2 } from 'lucide-react';
+import { Loader2, ArrowLeft } from 'lucide-react';
 import { useAppState } from '@/contexts/AppContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/Card';
+import { Button } from '../ui/Button';
 
 export function ProjectDetailView() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -51,6 +52,14 @@ export function ProjectDetailView() {
 
   return (
     <div className="container mx-auto p-4">
+        <div className="mb-6">
+            <Button asChild variant="outline">
+                <Link to="/studio">
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back to Projects
+                </Link>
+            </Button>
+        </div>
         <Card>
             <CardHeader>
                 <CardTitle className="text-3xl">{project.title}</CardTitle>
