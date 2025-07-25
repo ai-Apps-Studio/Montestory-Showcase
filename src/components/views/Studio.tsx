@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAppState } from '@/contexts/AppContext';
 import { db } from '@/firebase';
 import { collection, query, onSnapshot, orderBy } from 'firebase/firestore';
@@ -78,14 +79,16 @@ export function Studio() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {projects.map(project => (
-              <Card key={project.id} className="hover:shadow-md transition-shadow cursor-pointer">
-                <CardHeader>
-                  <CardTitle className="truncate">{project.title}</CardTitle>
-                  <CardDescription>
-                    Updated: {project.updatedDate?.toDate ? project.updatedDate.toDate().toLocaleDateString() : 'N/A'}
-                  </CardDescription>
-                </CardHeader>
-              </Card>
+              <Link to={`/project/${project.id}`} key={project.id} className="focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 rounded-lg">
+                <Card className="hover:shadow-md transition-shadow cursor-pointer h-full">
+                  <CardHeader>
+                    <CardTitle className="truncate">{project.title}</CardTitle>
+                    <CardDescription>
+                      Updated: {project.updatedDate?.toDate ? project.updatedDate.toDate().toLocaleDateString() : 'N/A'}
+                    </CardDescription>
+                  </CardHeader>
+                </Card>
+              </Link>
             ))}
           </div>
         )}
