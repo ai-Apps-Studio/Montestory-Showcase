@@ -3,11 +3,81 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { useAppState } from '@/contexts/AppContext';
+import { db } from '@/firebase';
+import { collection, query, onSnapshot, orderBy } from 'firebase/firestore';
+import { Project } from '@/types';
+import { Loader2, PlusCircle } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 
 export function Studio() {
+  const { activeWorkspace } = useAppState();
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    if (!activeWorkspace) {
+      setProjects([]);
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
+    const projectsQuery = query(
+      collection(db, 'workspaces', activeWorkspace.id, 'projects'),
+      orderBy('updatedDate', 'desc')
+    );
+
+    const unsubscribe = onSnapshot(projectsQuery, (snapshot) => {
+      const fetchedProjects = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
+      setProjects(fetchedProjects);
+      setIsLoading(false);
+    }, (error) => {
+      console.error("Error fetching projects:", error);
+      setIsLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [activeWorkspace]);
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center h-full">
+        <Loader2 className="h-8 w-8 animate-spin text-stone-500" />
+      </div>
+    );
+  }
+
   return (
-    <h1 className="text-2xl font-bold">Studio View</h1>
-    // TODO: Implement project list and creation UI here.
+    <div className="container mx-auto">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-3xl font-bold">
+          {activeWorkspace ? `Projects in ${activeWorkspace.name}` : 'Select a Workspace'}
+        </h1>
+        {activeWorkspace && (
+          <Button><PlusCircle className="mr-2 h-4 w-4" /> New Project</Button>
+        )}
+      </div>
+
+      {projects.length === 0 && activeWorkspace ? (
+        <div className="text-center py-10 border-2 border-dashed rounded-lg">
+          <h2 className="text-xl font-semibold">No projects yet!</h2>
+          <p className="text-stone-500 dark:text-stone-400 mt-2 mb-4">Get started by creating your first project.</p>
+          <Button><PlusCircle className="mr-2 h-4 w-4" /> Create First Project</Button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {projects.map(project => (
+            <div key={project.id} className="p-4 border rounded-lg bg-white dark:bg-stone-900 shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+              <h3 className="font-semibold text-lg truncate">{project.title}</h3>
+              <p className="text-sm text-stone-500 dark:text-stone-400 mt-1">
+                Updated: {project.updatedDate?.toDate ? project.updatedDate.toDate().toLocaleDateString() : 'N/A'}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
