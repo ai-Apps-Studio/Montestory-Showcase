@@ -97,5 +97,4 @@ Această abordare inversează planul V20.1, pornind de la o fundație funcționa
 *   **Pasul 2.3: Integrarea "Gemini Canvas" în Noul Layout**
     *   **Acțiune:** Implementăm interfața "Gemini Canvas" (panourile de Chat și Canvas) direct în acest nou layout hibrid, asigurându-ne că funcționează fluid atât în vizualizarea pe tab-uri (mobil), cât și în cea side-by-side (desktop).
 
-Acum, hai să începem refactorizarea `AuthenticatedApp.tsx` pentru a folosi un layout modern, "mobile-first".
-Creează o componentă `Select.tsx` în `src/components/ui` pentru a adăuga meniuri dropdown în sistemul de design.
+Refactorizează componenta `AdminView` pentru a afișa o listă de utilizatori din Firestore

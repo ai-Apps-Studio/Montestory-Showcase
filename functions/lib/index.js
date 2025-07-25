@@ -37,7 +37,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.createProject = void 0;
+exports.createWorkspace = exports.createProject = void 0;
 const admin = __importStar(require("firebase-admin"));
 const https_1 = require("firebase-functions/v2/https");
 admin.initializeApp();
@@ -87,5 +87,33 @@ exports.createProject = (0, https_1.onCall)(async (request) => {
     await newProjectRef.set(projectData);
     // 5. Return the full project data to the client
     return projectData;
+});
+exports.createWorkspace = (0, https_1.onCall)(async (request) => {
+    // 1. Authentication Check
+    if (!request.auth) {
+        throw new https_1.HttpsError("unauthenticated", "The function must be called while authenticated.");
+    }
+    const userId = request.auth.uid;
+    // 2. Data Validation
+    const { name } = request.data;
+    if (!name || typeof name !== "string" || name.length < 3) {
+        throw new https_1.HttpsError("invalid-argument", "The function must be called with a 'name' of at least 3 characters.");
+    }
+    // 3. Create documents in a batch for atomicity
+    const batch = db.batch();
+    // Workspace document
+    const workspaceRef = db.collection("workspaces").doc();
+    const workspaceData = {
+        id: workspaceRef.id,
+        name: name,
+        ownerId: userId,
+        memberIds: [userId],
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    };
+    batch.set(workspaceRef, workspaceData);
+    // 4. Commit the batch
+    await batch.commit();
+    // 5. Return the new workspace data
+    return workspaceData;
 });
 //# sourceMappingURL=index.js.map
