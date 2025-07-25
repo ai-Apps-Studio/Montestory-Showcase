@@ -17,6 +17,7 @@ import { Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { useAppState } from '@/contexts/AppContext';
+import { Textarea } from '@/components/ui/Textarea';
 
 const functions = getFunctions();
 // Assuming 'generateContent' and 'createProject' functions exist and are deployed.
@@ -101,7 +102,13 @@ export function CreateProjectFlow({ isOpen, onOpenChange }: CreateProjectFlowPro
 
         {step === 1 && (
           <div className="space-y-4 pt-4">
-            <textarea placeholder="e.g., 'A 10-page coloring book about jungle animals for toddlers'" rows={5} value={prompt} onChange={(e) => setPrompt(e.target.value)} disabled={isLoading} className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" />
+            <Textarea
+              placeholder="e.g., 'A 10-page coloring book about jungle animals for toddlers'"
+              rows={5}
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              disabled={isLoading}
+            />
             <DialogFooter>
               <Button onClick={handleGenerate} disabled={isLoading}>
                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
