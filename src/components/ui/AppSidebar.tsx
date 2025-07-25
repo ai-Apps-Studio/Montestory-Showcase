@@ -119,8 +119,3 @@ export function AppSidebar({ onOpenCreateWorkspaceModal }: AppSidebarProps) {
     </div>
   );
 }
-        </div>
-      </div>
-    </>
-  );
-}
