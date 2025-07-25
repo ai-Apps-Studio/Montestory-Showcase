@@ -5,9 +5,9 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Sun, Moon } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
-import { useAppDispatch, useAppState } from '../../contexts/AppContext';
-import { useTheme } from '../../contexts/ThemeContext';
+import { useAuth } from '../contexts/AuthContext';
+import { useAppDispatch, useAppState } from '../contexts/AppContext';
+import { useTheme } from '../contexts/ThemeContext';
 
 /**
  * A shared layout for authenticated pages, providing a consistent
