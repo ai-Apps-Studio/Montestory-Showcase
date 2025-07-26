@@ -11,6 +11,7 @@ import { Loader2, PlusCircle, Edit, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Textarea } from '@/components/ui/Textarea';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/Card';
+import { PageHeader } from '@/components/ui/PageHeader';
 
 interface HelpDoc {
     id: string;
@@ -90,13 +91,15 @@ export function AdminView() {
     };
 
     return (
-        <div className="container mx-auto p-4">
-            <div className="flex justify-between items-center mb-6">
-                <h1 className="text-3xl font-bold">Documentation Manager</h1>
+        <div>
+            <PageHeader 
+                title="Documentation Manager"
+                description="Create, edit, and delete help documents for users."
+            >
                 <Button onClick={() => setEditingDoc({ title: '', content: '' })}>
                     <PlusCircle className="mr-2 h-4 w-4" /> Add New Document
                 </Button>
-            </div>
+            </PageHeader>
 
             {/* Form for adding/editing */}
             {editingDoc && (
