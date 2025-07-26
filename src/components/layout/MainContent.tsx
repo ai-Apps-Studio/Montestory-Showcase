@@ -9,7 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Studio } from '@/components/views/Studio';
 import { AdminView } from '@/components/views/AdminView';
 import { ProjectDetailView } from '@/components/views/ProjectDetailView';
-import { GeminiLayout } from './GeminiLayout';
+import { GeminiLayout } from '@/components/layout/GeminiLayout';
 
 export function MainContent() {
   const { isAdmin } = useAuth();
