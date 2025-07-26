@@ -4,10 +4,10 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { ChatPanel } from '@/components/ChatPanel/ChatPanel.tsx';
-import { CanvasPanel } from '@/components/CanvasPanel/CanvasPanel.tsx';
-import { WorkshopEditor } from '@/components/editors/WorkshopEditor.tsx';
-import { Button } from '@/components/ui/Button';
+import { ChatPanel } from '../ChatPanel/ChatPanel.tsx';
+import { CanvasPanel } from '../CanvasPanel/CanvasPanel.tsx';
+import { WorkshopEditor } from '../editors/WorkshopEditor.tsx';
+import { Button } from '../ui/Button.tsx';
 
 const MOBILE_BREAKPOINT = 768; // Tailwind's `md` breakpoint
 
