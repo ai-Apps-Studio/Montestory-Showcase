@@ -3,8 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 import React, { useState, useEffect, useRef } from 'react';
-import { useAuth } from '@/contexts/AuthContext.tsx';
+import { useAuth } from '@/contexts/AuthContext';
 import { Loader2, Send, Sparkles, User } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 interface Message {
     id: string;
@@ -12,7 +14,7 @@ interface Message {
     sender: 'user' | 'ai';
 }
 
-export const ChatPanel: React.FC = () => {
+export function ChatPanel() {
     const { currentUser, generateContent } = useAuth();
     const [messages, setMessages] = useState<Message[]>([
         { id: '1', text: 'Hello! I am Sparky, your AI assistant. How can I help you create something amazing today?', sender: 'ai' }
@@ -36,6 +38,7 @@ export const ChatPanel: React.FC = () => {
         setIsSending(true);
 
         try {
+            // This assumes generateContent is a callable function that returns a specific structure.
             const result = await generateContent(promptText);
             const aiResponse: Message = { id: (Date.now() + 1).toString(), text: result.data.text, sender: 'ai' };
             setMessages(prev => [...prev, aiResponse]);
@@ -49,7 +52,7 @@ export const ChatPanel: React.FC = () => {
     };
 
     return (
-        <div className="flex flex-col h-full bg-white dark:bg-gray-800">
+        <div className="flex flex-col h-full bg-white dark:bg-gray-800 border-r border-stone-200 dark:border-stone-800">
             <div className="flex-grow overflow-y-auto p-4 space-y-6">
                 {messages.map(msg => (
                     <div key={msg.id} className={`flex items-start gap-3 ${msg.sender === 'user' ? 'justify-end' : ''}`}>
@@ -67,9 +70,24 @@ export const ChatPanel: React.FC = () => {
                 <div ref={messagesEndRef} />
             </div>
             <form onSubmit={handleSendMessage} className="p-4 border-t border-stone-200 dark:border-gray-700 flex items-center gap-3">
-                <input type="text" value={newMessage} onChange={(e) => setNewMessage(e.target.value)} placeholder="Ask Sparky anything..." className="form-input flex-grow bg-stone-100 dark:bg-gray-700 border-stone-200 dark:border-gray-600 rounded-full px-4" disabled={isSending} />
-                <button type="submit" className="bg-purple-600 text-white rounded-full p-2 hover:bg-purple-700 disabled:bg-purple-300" disabled={isSending || !newMessage.trim()}><Send size={20} /></button>
+                <Input 
+                    type="text" 
+                    value={newMessage} 
+                    onChange={(e) => setNewMessage(e.target.value)} 
+                    placeholder="Ask Sparky anything..." 
+                    className="flex-grow bg-stone-100 dark:bg-gray-700 border-stone-200 dark:border-gray-600 rounded-full px-4" 
+                    disabled={isSending} 
+                />
+                <Button 
+                    type="submit" 
+                    size="icon"
+                    className="rounded-full"
+                    isLoading={isSending} 
+                    disabled={!newMessage.trim()}
+                >
+                    <Send size={20} />
+                </Button>
             </form>
         </div>
     );
-};
+}

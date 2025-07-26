@@ -39,4 +39,8 @@ Această abordare inversează planul V20.1, pornind de la o fundație funcționa
 *   **Pasul 2.3: Integrarea "Gemini Canvas" în Noul Layout**
     *   **Acțiune:** Implementăm interfața "Gemini Canvas" (panourile de Chat și Canvas) direct în acest nou layout hibrid, asigurându-ne că funcționează fluid atât în vizualizarea pe tab-uri (mobil), cât și în cea side-by-side (desktop).
 
-    
+    Acum, integrează `ConfirmDialog` în `Studio.tsx` pentru a adăuga funcționalitatea de ștergere a proiectelor
+    Adaugă un mesaj de "Proiect negăsit" mai clar în `ProjectDetailView` pentru ID-uri invalide.
+    Implementează o stare de încărcare și de eroare în `WorkshopEditor`.
+    Adăugarea Navigării către Editor
+    Crearea Componentei WorkshopEditor
