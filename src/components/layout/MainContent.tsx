@@ -9,26 +9,19 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Studio } from '@/components/views/Studio';
 import { AdminView } from '@/components/views/AdminView';
 import { ProjectDetailView } from '@/components/views/ProjectDetailView';
-import { GeminiLayout } from '@/components/layout/GeminiLayout.tsx';
+import { EditorView } from '@/components/views/EditorView';
 
 
 export function MainContent() {
   const { isAdmin } = useAuth();
 
   return (
-    <main className="flex-1 overflow-auto p-4 lg:p-6">
+    <main className="flex-1 overflow-auto bg-white dark:bg-stone-900">
       <Routes>
-        <Route path="/studio" element={<Studio />} />
-        {isAdmin && <Route path="/admin" element={<AdminView />} />}
-        <Route
-          path="/editor"
-          element={
-            <GeminiLayout>
-              <div className="p-4">Editor Canvas Placeholder</div>
-            </GeminiLayout>
-          }
-        />
-        <Route path="/project/:projectId" element={<ProjectDetailView />} />
+      <Route path="/studio" element={<div className="p-4 lg:p-6"><Studio /></div>} />
+        {isAdmin && <Route path="/admin" element={<div className="p-4 lg:p-6"><AdminView /></div>} />}
+        <Route path="/editor" element={<EditorView />} />
+        <Route path="/project/:projectId" element={<div className="p-4 lg:p-6"><ProjectDetailView /></div>} /
         <Route path="*" element={<Navigate to="/studio" replace />} />
       </Routes>
     </main>
