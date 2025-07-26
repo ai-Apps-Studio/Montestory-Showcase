@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Studio } from '@/components/views/Studio';
 import { AdminView } from '@/components/views/AdminView';
 import { ProjectDetailView } from '@/components/views/ProjectDetailView';
+import { GeminiLayout } from './GeminiLayout';
 
 export function MainContent() {
   const { isAdmin } = useAuth();
@@ -18,6 +19,14 @@ export function MainContent() {
       <Routes>
         <Route path="/studio" element={<Studio />} />
         {isAdmin && <Route path="/admin" element={<AdminView />} />}
+        <Route
+          path="/editor"
+          element={
+            <GeminiLayout>
+              <div className="p-4">Editor Canvas Placeholder</div>
+            </GeminiLayout>
+          }
+        />
         <Route path="/project/:projectId" element={<ProjectDetailView />} />
         <Route path="*" element={<Navigate to="/studio" replace />} />
       </Routes>
