@@ -13,6 +13,7 @@ import { Loader2, PlusCircle } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { CreateProjectFlow } from './CreateProjectFlow';
 
 export function Studio() {
@@ -67,17 +68,17 @@ export function Studio() {
   return (
     <>
       <CreateProjectFlow isOpen={isCreateModalOpen} onOpenChange={setCreateModalOpen} />
-      <div className="container mx-auto">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold">
-            {activeWorkspace ? `Projects in ${activeWorkspace.name}` : 'Select a Workspace'}
-          </h1>
+      <div>
+        <PageHeader
+          title={activeWorkspace ? `Projects in ${activeWorkspace.name}` : 'Select a Workspace'}
+          description={activeWorkspace ? 'Manage your creative projects or start a new one.' : 'Please select a workspace to see your projects.'}
+        >
           {activeWorkspace && (
             <Button onClick={() => setCreateModalOpen(true)}>
               <PlusCircle className="mr-2 h-4 w-4" /> New Project
             </Button>
           )}
-        </div>
+        </PageHeader>
 
         {projects.length > 0 && activeWorkspace && (
           <div className="mb-6">
