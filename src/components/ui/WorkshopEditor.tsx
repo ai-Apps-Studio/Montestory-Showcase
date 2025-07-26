@@ -5,14 +5,25 @@
 
 import React from 'react';
 import { Project } from '../../types';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Loader2, Sparkles, AlertTriangle } from 'lucide-react';
 
 interface WorkshopEditorProps {
   project: Project | null;
   isParsing: boolean;
+  error: string | null;
 }
 
-export function WorkshopEditor({ project, isParsing }: WorkshopEditorProps) {
+export function WorkshopEditor({ project, isParsing, error }: WorkshopEditorProps) {
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full text-center p-8 bg-red-50 dark:bg-red-900/30 rounded-lg border border-red-200 dark:border-red-800">
+        <AlertTriangle className="h-12 w-12 text-red-500 mb-4" />
+        <h3 className="text-lg font-semibold text-red-700 dark:text-red-300">An Error Occurred</h3>
+        <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+      </div>
+    );
+  }
+
   if (isParsing) {
     return (
       <div className="flex flex-col items-center justify-center h-full text-center p-8 bg-stone-50 dark:bg-stone-800/50 rounded-lg">
