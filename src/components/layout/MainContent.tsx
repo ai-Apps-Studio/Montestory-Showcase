@@ -21,7 +21,7 @@ export function MainContent() {
       <Route path="/studio" element={<div className="p-4 lg:p-6"><Studio /></div>} />
         {isAdmin && <Route path="/admin" element={<div className="p-4 lg:p-6"><AdminView /></div>} />}
         <Route path="/editor" element={<EditorView />} />
-        <Route path="/project/:projectId" element={<div className="p-4 lg:p-6"><ProjectDetailView /></div>} /
+        <Route path="/project/:projectId" element={<div className="p-4 lg:p-6"><ProjectDetailView /></div>} />
         <Route path="*" element={<Navigate to="/studio" replace />} />
       </Routes>
     </main>
