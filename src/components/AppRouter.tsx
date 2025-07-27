@@ -13,6 +13,8 @@ import { useAppState } from '@/contexts/AppContext';
 // UI Components
 import { FullPageSpinner, ViewSpinner } from './ui/Spinners';
 import { ErrorBar } from './ui/ErrorBar';
+import { InfoBar } from './ui/InfoBar';
+import { ImageGalleryModal } from './modals/ImageGalleryModal';
 
 // Icons
 import { Loader2, Sparkles, LogOut, LayoutDashboard, Zap, Briefcase, Settings, Menu, X, Crown, LayoutGrid, Library, Tags, Palette } from 'lucide-react';
@@ -99,20 +101,56 @@ function AuthenticatedAppLayout() {
     const [globalError, setGlobalError] = useState<string | null>(
         'This is a sample global error. It can be dismissed.'
     );
+    const [globalInfo, setGlobalInfo] = useState<string | null>(
+        'Welcome to Sparky Studio! This is an informational message.'
+    );
+    const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+
+    // Mock data for the gallery
+    const mockImages = Array.from({ length: 12 }, (_, i) => ({
+        id: `${i + 1}`,
+        url: `https://picsum.photos/seed/${i + 1}/400/300`,
+        alt: `Sample image ${i + 1}`,
+    }));
+
+    const handleImageSelect = (imageUrl: string) => {
+        console.log(`Image selected: ${imageUrl}`);
+        // In a real app, you would use this URL to update a component's state
+        alert(`You selected: ${imageUrl}`);
+        setIsGalleryOpen(false);
+    };
 
     return (
         <div className="flex h-screen bg-stone-100 dark:bg-stone-900">
             <Sidebar />
             <main className="flex-1 overflow-y-auto p-6">
+                {/* Demo button to open the gallery */}
+                <div className="mb-4">
+                    <button
+                        onClick={() => setIsGalleryOpen(true)}
+                        className="rounded bg-purple-600 px-4 py-2 text-white hover:bg-purple-700"
+                    >Open Image Gallery</button>
+                </div>
                 {globalError && (
                     <div className="mb-4">
                         <ErrorBar message={globalError} onDismiss={() => setGlobalError(null)} />
+                    </div>
+                )}
+                {globalInfo && (
+                    <div className="mb-4">
+                        <InfoBar message={globalInfo} onDismiss={() => setGlobalInfo(null)} />
                     </div>
                 )}
                 <Suspense fallback={<ViewSpinner />}>
                     <Outlet />
                 </Suspense>
             </main>
+            <ImageGalleryModal
+                isOpen={isGalleryOpen}
+                onClose={() => setIsGalleryOpen(false)}
+                onSelectImage={handleImageSelect}
+                images={mockImages}
+            />
         </div>
     );
 }
