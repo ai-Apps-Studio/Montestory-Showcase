@@ -3,28 +3,23 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { memo, useCallback } from 'react';
-import { Project } from '../types';
+import React, { memo } from 'react';
+import { Project } from '@/types';
+import { Folder } from 'lucide-react';
 
 interface ProjectListItemProps {
   project: Project;
   onSelect: (project: Project) => void;
 }
 
-/**
- * A memoized component that displays a single project.
- * It only re-renders if its `project` or `onSelect` props change.
- */
-const ProjectListItemComponent = ({ project, onSelect }: ProjectListItemProps) => {
-  // This callback is memoized to ensure it's stable across re-renders,
-  // which is important for the memoization of this component to be effective.
-  const handleClick = useCallback(() => {
-    onSelect(project);
-  }, [onSelect, project]);
-
+const ProjectListItemComponent: React.FC<ProjectListItemProps> = ({ project, onSelect }) => {
   return (
-    <button onClick={handleClick} className="w-full text-left p-2 hover:bg-stone-700 rounded transition-colors duration-150">
-      {project.name}
+    <button
+      onClick={() => onSelect(project)}
+      className="group flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-sm font-medium text-stone-700 hover:bg-purple-100 dark:text-stone-300 dark:hover:bg-stone-700"
+    >
+      <Folder size={16} className="flex-shrink-0 text-stone-500 dark:text-stone-400" />
+      <span className="truncate">{project.title || 'Untitled Project'}</span>
     </button>
   );
 };
