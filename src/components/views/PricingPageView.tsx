@@ -3,24 +3,20 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import { memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle, Sparkles, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { MAX_FREE_AI_GENERATIONS_PER_MONTH, MAX_FREE_PROJECTS } from '@/constants';
 
-// These constants can be moved to a central config file later
-const MAX_FREE_PROJECTS = 3;
-const MAX_FREE_AI_GENERATIONS_PER_MONTH = 10;
-
-export function PricingPageView() {
+const PricingPageViewComponent = () => {
   const navigate = useNavigate();
 
   const handleUpgradeClick = () => {
     // In a real app, this would navigate to a Stripe checkout page.
     // For now, we can navigate to a placeholder or settings.
-    alert("Redirecting to checkout... (Not yet implemented)");
-    // navigate('/checkout'); 
+    navigate('/upgrade');
   };
 
   return (
@@ -72,4 +68,6 @@ export function PricingPageView() {
       </div>
     </div>
   );
-}
+};
+
+export const PricingPageView = memo(PricingPageViewComponent);

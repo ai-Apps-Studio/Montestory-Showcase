@@ -5,23 +5,17 @@
 
 import React from 'react';
 
-interface PageHeaderProps {
+export interface PageHeaderProps {
   title: string;
   description?: string;
-  children?: React.ReactNode; // For action buttons or other controls
+  className?: string; // Allow className to be passed for custom styling
 }
 
-export function PageHeader({ title, description, children }: PageHeaderProps) {
+export const PageHeader: React.FC<PageHeaderProps> = ({ title, description, className = '' }) => {
   return (
-    <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-      <div className="flex-1">
-        <h1 className="text-2xl md:text-3xl font-bold tracking-tight">{title}</h1>
-        {description && (
-          <p className="text-stone-500 dark:text-stone-400 mt-1">{description}</p>
-        )}
-      </div>
-      {children && <div className="flex-shrink-0">{children}</div>}
+    <div className={`mb-8 ${className}`}>
+      <h1 className="text-4xl font-extrabold tracking-tight text-stone-900 dark:text-stone-100 sm:text-5xl">{title}</h1>
+      {description && <p className="mt-4 text-lg text-stone-600 dark:text-stone-400">{description}</p>}
     </div>
   );
-}
-
+};

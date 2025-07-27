@@ -15,71 +15,66 @@ import {
   EmailAuthProvider,
   reauthenticateWithCredential,
   deleteUser as firebaseDeleteUser,
+  GoogleAuthProvider,
+  signInWithPopup,
 } from 'firebase/auth';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import {
-  collection,
-  addDoc,
-  getDocs,
-  query,
-  where,
-  serverTimestamp,
-  orderBy,
-} from 'firebase/firestore';
-import { httpsCallable, HttpsCallableResult } from 'firebase/functions';
-import { app, auth, db, functions, storage } from '@/firebase.ts';
-import { Template, Project } from '../types';
+import { httpsCallable } from 'firebase/functions';
+import { auth, functions, storage } from '@/firebase.ts';
 
 interface AuthContextType {
   currentUser: User | null;
-  isLoading: boolean;
+  loading: boolean;
   isAdmin: boolean;
   login: (email: string, password: string) => Promise<void>;
-  signup: (email: string, password: string, displayName: string) => Promise<void>;
+  loginWithGoogle: () => Promise<void>;
+  signup: (email: string, password: string, displayName?: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUserProfile: (profileData: { displayName?: string; photoURL?: string }) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   deleteAccount: (password: string) => Promise<void>;
   uploadProfilePicture: (file: File) => Promise<void>;
   revokeAllSessions: () => Promise<void>;
-  generateContent: (prompt: string) => Promise<HttpsCallableResult<{text: string}>>;
-  createProjectFromBlueprint: (blueprint: object) => Promise<string>;
-  getShowcaseTemplates: () => Promise<Template[]>;
-  getUserProjects: () => Promise<Project[]>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// IMPORTANT: Replace this with the User UID you copied from the Firebase Console.
-const ADMIN_UID = "8xAPV6tNUEbdt8lqX1di0xh8Gwi1";
-
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setCurrentUser(user);
-      // Check if the logged-in user is the administrator
-      if (user && user.uid === ADMIN_UID) {
-        console.log("Admin user detected.");
-        setIsAdmin(true);
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        // Best practice: Use custom claims for roles instead of hardcoded UIDs.
+        // An admin role can be set on the user's token from a backend function.
+        const idTokenResult = await user.getIdTokenResult();
+        setIsAdmin(idTokenResult.claims.admin === true);
+        setCurrentUser(user);
       } else {
         setIsAdmin(false);
+        setCurrentUser(null);
       }
-      setIsLoading(false);
+      setLoading(false);
     });
     return unsubscribe;
   }, []);
 
-  const login = async (email, password) => {
-    await signInWithEmailAndPassword(auth, email, password);
+  const login = (email: string, password: string) => {
+    return signInWithEmailAndPassword(auth, email, password).then(() => {});
   };
 
-  const signup = async (email, password, displayName) => {
+  const loginWithGoogle = () => {
+    const provider = new GoogleAuthProvider();
+    return signInWithPopup(auth, provider).then(() => {});
+  };
+
+  const signup = async (email: string, password: string, displayName?: string) => {
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-    await updateProfile(userCredential.user, { displayName });
+    if (displayName) {
+      await updateProfile(userCredential.user, { displayName });
+    }
   };
 
   const logout = async () => {
@@ -92,14 +87,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     await reauthenticateWithCredential(currentUser, credential);
   };
 
-  const updateUserProfile = async (profileData) => {
+  const updateUserProfile = async (profileData: { displayName?: string; photoURL?: string }) => {
     if (!currentUser) throw new Error("User not authenticated");
     await updateProfile(currentUser, profileData);
     await currentUser.reload();
     setCurrentUser(auth.currentUser);
   };
 
-  const uploadProfilePicture = async (file) => {
+  const uploadProfilePicture = async (file: File) => {
     if (!currentUser) throw new Error("User not authenticated");
     const storageRef = ref(storage, `profilePictures/${currentUser.uid}/${file.name}`);
     const snapshot = await uploadBytes(storageRef, file);
@@ -107,13 +102,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     await updateUserProfile({ photoURL });
   };
 
-  const changePassword = async (currentPassword, newPassword) => {
+  const changePassword = async (currentPassword: string, newPassword: string) => {
     if (!currentUser) throw new Error("User not authenticated");
     await reauthenticate(currentPassword);
     await updatePassword(currentUser, newPassword);
   };
 
-  const deleteAccount = async (password) => {
+  const deleteAccount = async (password: string) => {
     if (!currentUser) throw new Error("User not authenticated");
     await reauthenticate(password);
     await firebaseDeleteUser(currentUser);
@@ -125,58 +120,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     await revoke();
   };
 
-  const generateContent = (prompt: string) => {
-    if (!currentUser) {
-      throw new Error('User not authenticated to generate content.');
-    }
-    const callGenerate = httpsCallable<{prompt: string}, {text: string}>(functions, 'generateContent');
-    return callGenerate({ prompt });
-  };
-
-  const createProjectFromBlueprint = async (blueprint: object): Promise<string> => {
-    if (!currentUser) {
-      throw new Error('User not authenticated to create a project.');
-    }
-    const projectsCollection = collection(db, 'projects');
-    const newProjectDoc = await addDoc(projectsCollection, {
-      ...blueprint,
-      ownerId: currentUser.uid,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    return newProjectDoc.id;
-  };
-
-  const getShowcaseTemplates = async (): Promise<Template[]> => {
-    const templatesCollection = collection(db, 'templates');
-    const q = query(templatesCollection, where('status', '==', 'approved'));
-    const querySnapshot = await getDocs(q);
-    const templates = querySnapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data(),
-    })) as Template[];
-    return templates;
-  };
-
-  const getUserProjects = async (): Promise<Project[]> => {
-    if (!currentUser) {
-      throw new Error('User not authenticated to fetch projects.');
-    }
-    const projectsCollection = collection(db, 'projects');
-    const q = query(projectsCollection, where('userId', '==', currentUser.uid), orderBy('creationDate', 'desc'));
-    const querySnapshot = await getDocs(q);
-    const projects = querySnapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data(),
-    })) as Project[];
-    return projects;
-  };
-
   const value = {
     currentUser,
-    isLoading,
+    loading,
     isAdmin,
     login,
+    loginWithGoogle,
     signup,
     logout,
     updateUserProfile,
@@ -184,15 +133,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     deleteAccount,
     uploadProfilePicture,
     revokeAllSessions,
-    generateContent,
-    createProjectFromBlueprint,
-    getShowcaseTemplates,
-    getUserProjects,
   };
 
   return (
     <AuthContext.Provider value={value}>
-      {!isLoading && children}
+      {!loading && children}
     </AuthContext.Provider>
   );
 };

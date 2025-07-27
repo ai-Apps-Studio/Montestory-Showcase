@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, createContext, useContext } from 'react';
+import { useState, memo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { loadStripe } from '@stripe/stripe-js';
@@ -12,18 +12,18 @@ import toast from 'react-hot-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { Crown, Sparkles, Loader2 } from 'lucide-react';
+import { Crown, Sparkles } from 'lucide-react';
 import { MAX_FREE_AI_GENERATIONS_PER_MONTH, MAX_FREE_PROJECTS, STRIPE_PUBLISHABLE_KEY, STRIPE_PREMIUM_PRICE_ID_PLACEHOLDER } from '@/constants';
 
-// Context to provide the reason for the upgrade prompt
+// Define the type for the reason passed in navigation state
 export type UpgradeReason = 'ai_limit' | 'project_limit' | 'premium_module' | null;
 
 // Initialize Stripe and Firebase Functions
-const stripePromise = STRIPE_PUBLISHABLE_KEY ? loadStripe(STRIPE_PUBLISHABLE_KEY) : null;
+const stripePromise = STRIPE_PUBLISHABLE_KEY.startsWith('pk_') ? loadStripe(STRIPE_PUBLISHABLE_KEY) : null;
 const functions = getFunctions();
 const createCheckoutSession = httpsCallable(functions, 'createCheckoutSession');
 
-export const UpgradeToPremiumView: React.FC = () => {
+const UpgradeToPremiumViewComponent: React.FC = () => {
   const { currentUser } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -39,13 +39,11 @@ export const UpgradeToPremiumView: React.FC = () => {
     reasonMessage = `This feature or module is exclusive to Premium users. Upgrade to unlock this and many more advanced capabilities!`;
   }
 
+  const isStripeConfigured = stripePromise && STRIPE_PREMIUM_PRICE_ID_PLACEHOLDER !== 'price_YOUR_STRIPE_PREMIUM_PRICE_ID_HERE';
+
   const handleUpgrade = async () => {
-    if (!stripePromise || !currentUser) {
+    if (!isStripeConfigured || !currentUser) {
       toast.error("Stripe or user not initialized. Please try again.");
-      return;
-    }
-    if (STRIPE_PREMIUM_PRICE_ID_PLACEHOLDER === 'price_YOUR_STRIPE_PREMIUM_PRICE_ID_HERE') {
-      toast.error("Stripe Price ID is not configured. Payment cannot proceed.");
       return;
     }
 
@@ -82,15 +80,17 @@ export const UpgradeToPremiumView: React.FC = () => {
           <li>Access to all Premium Modules & Features</li>
           <li>Unlimited AI Generations</li>
           <li>Priority Support & Commercial License</li>
-          <li>No Watermarks on Assets</li>
         </ul>
       </div>
-      <Button onClick={handleUpgrade} isLoading={isRedirecting} disabled={isRedirecting || !stripePromise || STRIPE_PREMIUM_PRICE_ID_PLACEHOLDER === 'price_YOUR_STRIPE_PREMIUM_PRICE_ID_HERE'} size="lg" className="w-full">
+      <Button onClick={handleUpgrade} isLoading={isRedirecting} disabled={isRedirecting || !isStripeConfigured} size="lg" className="w-full">
         <Sparkles size={20} className="mr-2"/>
-        {STRIPE_PREMIUM_PRICE_ID_PLACEHOLDER === 'price_YOUR_STRIPE_PREMIUM_PRICE_ID_HERE' ? 'Stripe Not Configured' : 'Upgrade Now'}
+        {!isStripeConfigured ? 'Stripe Not Configured' : 'Upgrade Now'}
       </Button>
-      {STRIPE_PREMIUM_PRICE_ID_PLACEHOLDER === 'price_YOUR_STRIPE_PREMIUM_PRICE_ID_HERE' && <p className="text-xs text-red-500 mt-2">Note: Stripe Price ID is not configured. Payment will not work.</p>}
+      {!isStripeConfigured && <p className="text-xs text-red-500 mt-2">Note: Stripe is not configured by the developer. Payment will not work.</p>}
       <button onClick={() => navigate('/studio')} className="mt-4 text-sm text-purple-600 hover:underline">Maybe later</button>
     </div>
   );
 };
+
+export const UpgradeToPremiumView = memo(UpgradeToPremiumViewComponent);
+

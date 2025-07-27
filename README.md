@@ -39,8 +39,8 @@ Această abordare inversează planul V20.1, pornind de la o fundație funcționa
 *   **Pasul 2.3: Integrarea "Gemini Canvas" în Noul Layout**
     *   **Acțiune:** Implementăm interfața "Gemini Canvas" (panourile de Chat și Canvas) direct în acest nou layout hibrid, asigurându-ne că funcționează fluid atât în vizualizarea pe tab-uri (mobil), cât și în cea side-by-side (desktop).
 
-    Acum, integrează `ConfirmDialog` în `Studio.tsx` pentru a adăuga funcționalitatea de ștergere a proiectelor
-    Adaugă un mesaj de "Proiect negăsit" mai clar în `ProjectDetailView` pentru ID-uri invalide.
-    Implementează o stare de încărcare și de eroare în `WorkshopEditor`.
-    Adăugarea Navigării către Editor
-    Crearea Componentei WorkshopEditor
+Add a "Save Project" button to the `WorkshopEditor` to persist the generated project in Firestore.
+Refine the AI prompt in `generateProjectFromPrompt` to also suggest a few components.
+consolidetate the `LoginView.tsx` component that is referenced in `App.tsx`.
+continua dezvoltarea si implementarea planurilor in mai multi pasi mici si cu mai multe prompturi si cu cate un singur fisier de modificat per prompt si cu blocuri de cod mici. refactureaza unde consideri necesar. dami comenzile pentru git la fiecare modificare
+Continue migrating the src/view components, starting with `TemplateDetailView.tsx`, ShowcaseView, PricingPageView, TaxonomiesManagerView, WelcomeView, RenderUpgradeToPremiumView

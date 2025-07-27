@@ -25,7 +25,8 @@ interface AppState {
 type AppAction =
   | { type: 'SET_WORKSPACES'; payload: Workspace[] }
   | { type: 'SET_ACTIVE_WORKSPACE'; payload: Workspace | null }
-  | { type: 'SET_IS_LOADING_WORKSPACES'; payload: boolean };
+  | { type: 'SET_IS_LOADING_WORKSPACES'; payload: boolean }
+  | { type: 'RESET_STATE' };
 
 const initialState: AppState = {
   workspaces: [],
@@ -36,7 +37,7 @@ const initialState: AppState = {
 function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case 'SET_WORKSPACES':
-      return { ...state, workspaces: action.payload, isLoadingWorkspaces: false };
+      return { ...state, workspaces: action.payload };
     case 'SET_ACTIVE_WORKSPACE':
       // Persist the active workspace ID to localStorage
       if (action.payload) {
@@ -47,6 +48,9 @@ function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, activeWorkspace: action.payload };
     case 'SET_IS_LOADING_WORKSPACES':
       return { ...state, isLoadingWorkspaces: action.payload };
+    case 'RESET_STATE':
+      localStorage.removeItem('activeWorkspaceId');
+      return { ...initialState, isLoadingWorkspaces: false };
     default:
       return state;
   }
@@ -103,10 +107,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
 
       return () => unsubscribe();
     } else {
-      // Reset state when user logs out
-      dispatch({ type: 'SET_WORKSPACES', payload: [] });
-      dispatch({ type: 'SET_ACTIVE_WORKSPACE', payload: null });
-      dispatch({ type: 'SET_IS_LOADING_WORKSPACES', payload: false });
+      dispatch({ type: 'RESET_STATE' });
     }
   }, [currentUser]);
 
