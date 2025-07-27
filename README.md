@@ -41,6 +41,5 @@ Această abordare inversează planul V20.1, pornind de la o fundație funcționa
 
 Add a "Save Project" button to the `WorkshopEditor` to persist the generated project in Firestore.
 Refine the AI prompt in `generateProjectFromPrompt` to also suggest a few components.
-consolidetate the `LoginView.tsx` component that is referenced in `App.tsx`.
 continua dezvoltarea si implementarea planurilor in mai multi pasi mici si cu mai multe prompturi si cu cate un singur fisier de modificat per prompt si cu blocuri de cod mici. refactureaza unde consideri necesar. dami comenzile pentru git la fiecare modificare
-Continue migrating the src/view components, starting with `TemplateDetailView.tsx`, ShowcaseView, PricingPageView, TaxonomiesManagerView, WelcomeView, RenderUpgradeToPremiumView
+Continue migrating the src/components, starting with AppRouter.tsx, ErrorBar, ImageGalleryModal, InfoBar, ProjectList, ProjectListItem, ProjectToolbar, PublishTemplateModal
