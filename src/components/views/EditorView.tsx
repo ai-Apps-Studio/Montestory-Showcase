@@ -3,114 +3,65 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { getFunctions, httpsCallable } from 'firebase/functions';
-import { ChatPanel } from '@/components/ui/ChatPanel';
-import { CanvasPanel } from '@/components/ui/CanvasPanel';
-import { WorkshopEditor } from '@/components/ui/WorkshopEditor';
-import { Button } from '@/components/ui/Button';
-import { Project, Message } from '@/types';
-import toast from 'react-hot-toast';
+import React, { useState } from 'react';
+import { ProjectToolbar } from '../ui/ProjectToolbar';
+import { PublishTemplateModal } from '../modals/PublishTemplateModal';
 
-const functions = getFunctions();
-// This callable function should take a prompt and return a complete Project object.
-const generateProjectFromPrompt = httpsCallable<{ prompt: string }, Project>(functions, 'generateProjectFromPrompt');
+// Mock data for a project to demonstrate functionality
+const mockProject = {
+  id: 'proj_editor_1',
+  title: 'Interactive Learning Module',
+  description: 'A module for teaching basic algebra.',
+};
 
-const initialMessages: Message[] = [
-    { id: '1', text: 'Hello! I am Sparky, your AI assistant. How can I help you create something amazing today?', sender: 'ai' }
-];
+export const EditorView: React.FC = () => {
+  const [isSaving, setIsSaving] = useState(false);
+  const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
 
-const MOBILE_BREAKPOINT = 768; // Tailwind's `md` breakpoint
+  const handleSave = () => {
+    console.log('Saving project...');
+    setIsSaving(true);
+    setTimeout(() => {
+      setIsSaving(false);
+      console.log('Project saved!');
+    }, 1500);
+  };
 
-/**
- * Renders the main editor view, which includes the chat panel and the workshop canvas.
- * This component manages the responsive layout and all state for the editor.
- */
-export function EditorView() {
-  const [activeTab, setActiveTab] = useState<'chat' | 'canvas'>('chat');
-  const [isMobile, setIsMobile] = useState(false);
-
-  // Centralized state management for the editor logic
-  const [project, setProject] = useState<Project | null>(null);
-  const [isParsing, setIsParsing] = useState<boolean>(false);
-  const [messages, setMessages] = useState<Message[]>(initialMessages);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-    const handleResize = () => setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  /**
-   * Handles the logic for generating a project from a user prompt by calling a Firebase Function.
-   * This function orchestrates the entire user-AI interaction flow.
-   */
-  const handleSendMessage = useCallback(async (message: string) => {
-    const userMessage: Message = { id: Date.now().toString(), text: message, sender: 'user' };
-    setMessages(prev => [...prev, userMessage]);
-
-    setIsParsing(true);
-    setError(null);
-    setProject(null);
-
-    let aiResponse: Message;
-
-    try {
-      const result = await generateProjectFromPrompt({ prompt: message });
-      const newProject = result.data;
-      if (!newProject || !newProject.id) {
-        throw new Error("The AI returned an invalid project structure.");
-      }
-      setProject(newProject);
-      aiResponse = { id: Date.now().toString(), text: `I've created a draft for your project: "${newProject.title}". You can see it on the canvas.`, sender: 'ai' };
-    } catch (err: any) {
-      console.error("Error calling Firebase Function:", err);
-      const errorText = err.message || "The AI failed to generate a valid project. Please try rephrasing your request.";
-      setError(errorText);
-      aiResponse = { id: Date.now().toString(), text: errorText, sender: 'ai' };
-      toast.error(errorText);
-    } finally {
-      setIsParsing(false);
+  const handleDelete = () => {
+    if (window.confirm('Are you sure you want to delete this project? This action cannot be undone.')) {
+      console.log('Deleting project...');
+      // In a real app, you would call a function to delete the project from the database.
     }
-    
-    setMessages(prev => [...prev, aiResponse]);
-  }, []);
+  };
 
-  // Mobile View with Bottom Tabs
-  if (isMobile) {
-    return (
-      <div className="flex flex-col h-full">
-        <div className="flex-grow overflow-y-auto">
-          {activeTab === 'chat' && <ChatPanel messages={messages} onSendMessage={handleSendMessage} isGenerating={isParsing} />}
-          {activeTab === 'canvas' && <CanvasPanel><WorkshopEditor project={project} isParsing={isParsing} error={error} /></CanvasPanel>}
-        </div>
-        <div className="flex-shrink-0 grid grid-cols-2 gap-px border-t bg-stone-100 dark:bg-stone-900">
-          <Button
-            variant={activeTab === 'chat' ? 'secondary' : 'ghost'}
-            className="rounded-none h-12"
-            onClick={() => setActiveTab('chat')}
-          >
-            Chat
-          </Button>
-          <Button
-            variant={activeTab === 'canvas' ? 'secondary' : 'ghost'}
-            className="rounded-none h-12"
-            onClick={() => setActiveTab('canvas')}
-          >
-            Canvas
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  const handleExport = () => {
+    console.log('Exporting project...');
+    // In a real app, this would trigger a download or an export process.
+  };
 
-  // Desktop View with Side-by-Side Panels
+  const handlePublishTemplate = async (templateData: { name: string; description: string; category: string; }) => {
+    console.log('Publishing template with data:', templateData);
+    // Simulate an API call to the backend
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    console.log('Template published successfully!');
+  };
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[350px_1fr] lg:grid-cols-[400px_1fr] h-full">
-      <ChatPanel messages={messages} onSendMessage={handleSendMessage} isGenerating={isParsing} />
-      <CanvasPanel><WorkshopEditor project={project} isParsing={isParsing} error={error} /></CanvasPanel>
+    <div className="space-y-6">
+      <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-stone-800 dark:text-stone-100">{mockProject.title}</h1>
+          <p className="text-stone-500 dark:text-stone-400">Now in editing mode</p>
+        </div>
+        <ProjectToolbar onSave={handleSave} onPublish={() => setIsPublishModalOpen(true)} onExport={handleExport} onDelete={handleDelete} isSaving={isSaving} />
+      </header>
+
+      <div className="min-h-[60vh] rounded-lg border-2 border-dashed border-stone-300 bg-white p-8 text-center dark:border-stone-600 dark:bg-stone-800/50">
+        <h2 className="text-xl font-semibold text-stone-700 dark:text-stone-200">Editor Canvas</h2>
+        <p className="mt-2 text-stone-500 dark:text-stone-400">This is where the main content editor for the project will be.</p>
+      </div>
+
+      <PublishTemplateModal isOpen={isPublishModalOpen} onClose={() => setIsPublishModalOpen(false)} onPublish={handlePublishTemplate} projectName={mockProject.title} />
     </div>
   );
-}
+};
