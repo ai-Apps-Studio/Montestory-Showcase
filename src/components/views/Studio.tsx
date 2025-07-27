@@ -5,16 +5,18 @@
 
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { useAppState } from '@/contexts/AppContext';
 import { db } from '@/firebase';
-import { collection, query, onSnapshot, orderBy } from 'firebase/firestore';
+import { collection, query, onSnapshot, orderBy, doc, deleteDoc } from 'firebase/firestore';
 import { Project } from '@/types';
-import { Loader2, PlusCircle } from 'lucide-react';
+import { Loader2, PlusCircle, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { Card, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { CreateProjectFlow } from './CreateProjectFlow';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 export function Studio() {
   const { activeWorkspace } = useAppState();
@@ -56,6 +58,18 @@ export function Studio() {
     );
     setFilteredProjects(filtered);
   }, [searchTerm, projects]);
+
+  const handleDeleteProject = async (projectId: string) => {
+    if (!activeWorkspace) return;
+    const projectRef = doc(db, 'workspaces', activeWorkspace.id, 'projects', projectId);
+    try {
+      await deleteDoc(projectRef);
+      toast.success('Project deleted successfully!');
+    } catch (error) {
+      console.error('Error deleting project: ', error);
+      toast.error('Failed to delete project.');
+    }
+  };
 
   if (isLoading) {
     return (
@@ -106,17 +120,29 @@ export function Studio() {
             </div>
           ) :
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {filteredProjects.map(project => (
-              <Link to={`/project/${project.id}`} key={project.id} className="focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 rounded-lg">
-                <Card className="hover:shadow-md transition-shadow cursor-pointer h-full">
-                  <CardHeader>
+            {filteredProjects.map((project) => (
+              <Card key={project.id} className="flex flex-col justify-between group hover:shadow-md transition-shadow">
+                <Link to={`/project/${project.id}`} className="block h-full flex-grow focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 rounded-lg">
+                  <CardHeader className="flex-grow">
                     <CardTitle className="truncate">{project.title}</CardTitle>
                     <CardDescription>
                       Updated: {project.updatedDate?.toDate ? project.updatedDate.toDate().toLocaleDateString() : 'N/A'}
                     </CardDescription>
                   </CardHeader>
-                </Card>
-              </Link>
+                </Link>
+                <CardFooter className="p-2 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                  <ConfirmDialog
+                    trigger={
+                      <Button variant="destructive" size="icon" onClick={(e) => e.stopPropagation()}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    }
+                    title="Are you sure?"
+                    description="This action cannot be undone. This will permanently delete the project."
+                    onConfirm={() => handleDeleteProject(project.id)}
+                  />
+                </CardFooter>
+              </Card>
             ))}
           </div>
         )}
