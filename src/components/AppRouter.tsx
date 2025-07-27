@@ -10,6 +10,10 @@ import { Routes, Route, NavLink, Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAppState } from '@/contexts/AppContext';
 
+// UI Components
+import { FullPageSpinner, ViewSpinner } from './ui/Spinners';
+import { ErrorBar } from './ui/ErrorBar';
+
 // Icons
 import { Loader2, Sparkles, LogOut, LayoutDashboard, Zap, Briefcase, Settings, Menu, X, Crown, LayoutGrid, Library, Tags, Palette } from 'lucide-react';
 
@@ -25,20 +29,6 @@ const TaxonomiesManagerView = React.lazy(() => import('./views/TaxonomiesManager
 const WelcomeView = React.lazy(() => import('./views/WelcomeView').then(m => ({ default: m.WelcomeView })));
 const UpgradeToPremiumView = React.lazy(() => import('./views/UpgradeToPremiumView').then(m => ({ default: m.UpgradeToPremiumView })));
 const LoginView = React.lazy(() => import('./views/LoginView'));
-
-// --- UI Components ---
-
-const FullPageSpinner = () => (
-  <div className="flex h-screen w-screen items-center justify-center bg-stone-50 dark:bg-stone-900">
-    <Loader2 className="h-12 w-12 animate-spin text-purple-600" />
-  </div>
-);
-
-const ViewSpinner = () => (
-    <div className="flex h-full w-full items-center justify-center p-12">
-        <Loader2 className="h-8 w-8 animate-spin text-purple-500" />
-    </div>
-);
 
 // --- Layout Components ---
 
@@ -105,10 +95,20 @@ function Sidebar() {
 }
 
 function AuthenticatedAppLayout() {
+    // In a real app, this error state would likely be managed by a global context (e.g., AppContext)
+    const [globalError, setGlobalError] = useState<string | null>(
+        'This is a sample global error. It can be dismissed.'
+    );
+
     return (
         <div className="flex h-screen bg-stone-100 dark:bg-stone-900">
             <Sidebar />
-            <main className="flex-1 overflow-y-auto">
+            <main className="flex-1 overflow-y-auto p-6">
+                {globalError && (
+                    <div className="mb-4">
+                        <ErrorBar message={globalError} onDismiss={() => setGlobalError(null)} />
+                    </div>
+                )}
                 <Suspense fallback={<ViewSpinner />}>
                     <Outlet />
                 </Suspense>
