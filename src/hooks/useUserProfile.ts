@@ -4,10 +4,14 @@
  */
 import { useState, useEffect } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
-import { db } from '../firebase';
-import { useAuth } from '../AuthContext';
-import type { UserProfile } from '../types';
+import { db } from '@/firebase';
+import { useAuth } from '@/contexts/AuthContext';
+import type { UserProfile } from '@/types';
 
+/**
+ * A custom hook to fetch and listen for real-time updates to the current user's profile document.
+ * @returns An object containing the user's profile data, loading state, and any potential error.
+ */
 export const useUserProfile = () => {
   const { currentUser } = useAuth();
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
