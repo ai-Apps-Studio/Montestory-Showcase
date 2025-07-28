@@ -6,15 +6,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { db } from '@/firebase';
 import {
   collection,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  doc,
-  serverTimestamp,
-  query,
-  orderBy,
-  onSnapshot,
-  Timestamp,
+  addDoc, updateDoc, deleteDoc, doc, serverTimestamp, Timestamp
 } from 'firebase/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { Button } from '@/components/ui/Button';
@@ -25,46 +17,14 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useAppState } from '@/contexts/AppContext';
+import { useHelpDocs, HelpDoc } from '@/hooks/useHelpDocs';
 import { TunerAdminView } from './TunerAdminView';
-
-interface HelpDoc {
-    id: string;
-    title: string;
-    content: string;
-    createdAt: Timestamp;
-}
 
 export function AdminView() {
     const { isAdmin } = useAppState();
-    const [docs, setDocs] = useState<HelpDoc[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const { docs, isLoading: isLoadingDocs } = useHelpDocs(isAdmin);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [editingDoc, setEditingDoc] = useState<Partial<HelpDoc> | null>(null);
-
-    // Set up a real-time listener for the documents collection
-    useEffect(() => {
-        // Only fetch data if the user is confirmed to be an admin
-        if (!isAdmin) {
-            setIsLoading(false);
-            return;
-        }
-
-        const docsCollectionRef = collection(db, 'docs');
-        const q = query(docsCollectionRef, orderBy('createdAt', 'desc'));
-
-        const unsubscribe = onSnapshot(q, (snapshot) => {
-            const fetchedDocs = snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id } as HelpDoc));
-            setDocs(fetchedDocs);
-            setIsLoading(false);
-        }, (error) => {
-            console.error("Error fetching documents: ", error);
-            toast.error("Failed to fetch documentation.");
-            setIsLoading(false);
-        });
-
-        // Cleanup the listener when the component unmounts
-        return () => unsubscribe();
-    }, [isAdmin]); // Re-run effect if admin status changes
 
     const handleSave = useCallback(async () => {
         if (!editingDoc || !editingDoc.title?.trim() || !editingDoc.content?.trim()) {
@@ -104,7 +64,7 @@ export function AdminView() {
         }
     }, []);
 
-    if (!isAdmin && !isLoading) {
+    if (!isAdmin && !isLoadingDocs) {
         return (
             <div className="p-6 flex flex-col items-center text-center">
                 <ShieldAlert className="h-12 w-12 text-red-500" />
@@ -167,7 +127,7 @@ export function AdminView() {
                         </Card>
                     )}
 
-                    {isLoading ? (
+                    {isLoadingDocs ? (
                         <div className="flex justify-center items-center p-10">
                             <Loader2 className="h-8 w-8 animate-spin text-stone-400" />
                         </div>
