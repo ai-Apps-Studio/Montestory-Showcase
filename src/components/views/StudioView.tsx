@@ -20,7 +20,7 @@ import {
   CardTitle,
   CardDescription,
 } from '@/components/ui/Card';
-import { Loader2, Trash2 } from 'lucide-react';
+import { Loader2, Trash2, ShieldAlert } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 interface StudioViewProps {
@@ -111,21 +111,27 @@ export function StudioView({ project, onBack }: StudioViewProps) {
                         <Textarea id="project-description" placeholder="A short description of what this project is about." value={projectDescription} onChange={(e) => setProjectDescription(e.target.value)} disabled={isSubmitting} />
                     </div>
                 </CardContent>
-                <CardFooter className="flex justify-between items-center">
-                    <div>
-                        <Button variant="destructive" onClick={handleDelete} disabled={isSubmitting}>
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete Project
-                        </Button>
-                    </div>
-                    <div className="flex gap-2">
-                        <Button variant="outline" onClick={onBack} disabled={isSubmitting}>Back</Button>
-                        <Button onClick={handleSave} disabled={isSubmitting || !projectName.trim()}>
-                            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Save Changes
-                        </Button>
-                    </div>
+                <CardFooter className="flex justify-end gap-2">
+                    <Button variant="outline" onClick={onBack} disabled={isSubmitting}>Back</Button>
+                    <Button onClick={handleSave} disabled={isSubmitting || !projectName.trim()}>
+                        {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Save Changes
+                    </Button>
                 </CardFooter>
+            </Card>
+
+            <Card className="mt-6 border-red-500/50 dark:border-red-500/30">
+                <CardHeader>
+                    <CardTitle className="text-red-600 dark:text-red-500 flex items-center gap-2"><ShieldAlert size={20} /> Danger Zone</CardTitle>
+                    <CardDescription>These actions are permanent and cannot be undone.</CardDescription>
+                </CardHeader>
+                <CardContent className="flex justify-between items-center">
+                    <div className="flex-grow">
+                        <p className="font-semibold">Delete this project</p>
+                        <p className="text-sm text-stone-500">Once you delete a project, there is no going back.</p>
+                    </div>
+                    <Button variant="destructive" onClick={handleDelete} disabled={isSubmitting}><Trash2 className="mr-2 h-4 w-4" />Delete Project</Button>
+                </CardContent>
             </Card>
         </div>
     );
