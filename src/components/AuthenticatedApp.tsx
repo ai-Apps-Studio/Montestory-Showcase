@@ -10,8 +10,9 @@ import { Project } from '@/types';
 import { ProjectList } from './ProjectList';
 import { StudioView } from './views/StudioView';
 import { CreateProjectView } from './views/CreateProjectView';
+import { WorkshopEditor } from './WorkshopEditor';
 import { Button } from './ui/Button';
-import { Loader2, Archive } from 'lucide-react';
+import { Loader2, Archive, Sparkles } from 'lucide-react';
 import { PageHeader } from './ui/PageHeader';
 import { ArchivedProjectsView } from './views/ArchivedProjectsView';
 
@@ -69,9 +70,14 @@ function ProjectsDashboard() {
                 title="Projects"
                 description={`Projects in the "${activeWorkspace.name}" workspace.`}
             >
-                <Link to="/archive">
-                    <Button variant="outline"><Archive className="mr-2 h-4 w-4" /> View Archive</Button>
-                </Link>
+                <div className="flex items-center gap-2">
+                    <Link to="/workshop">
+                        <Button><Sparkles className="mr-2 h-4 w-4" /> AI Workshop</Button>
+                    </Link>
+                    <Link to="/archive">
+                        <Button variant="outline"><Archive className="mr-2 h-4 w-4" /> View Archive</Button>
+                    </Link>
+                </div>
             </PageHeader>
             <ProjectList onProjectSelect={setSelectedProject} onCreateNew={() => setIsCreating(true)} />
         </main>
@@ -89,6 +95,7 @@ export function AuthenticatedApp() {
         <Routes>
             <Route path="/" element={<ProjectsDashboard />} />
             <Route path="/archive" element={<ArchivedProjectsView />} />
+            <Route path="/workshop" element={<WorkshopEditor />} />
         </Routes>
     );
 }
