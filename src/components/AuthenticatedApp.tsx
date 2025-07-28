@@ -7,27 +7,10 @@ import React, { useState, useEffect } from 'react';
 import { useAppState } from '@/contexts/AppContext';
 import { Project } from '@/types';
 import { ProjectList } from './ProjectList';
+import { StudioView } from './views/StudioView';
 import { CreateProjectView } from './views/CreateProjectView';
-import { Button } from './ui/Button';
 import { Loader2 } from 'lucide-react';
 import { PageHeader } from './ui/PageHeader';
-
-// Placeholder for the main creation/editing interface
-const StudioView = ({ project, onBack }: { project: Project, onBack: () => void }) => (
-    <div>
-        <Button variant="outline" onClick={onBack} className="mb-4">
-            &larr; Back to Projects
-        </Button>
-        <PageHeader
-            title={`Editing: ${project.name}`}
-            description={project.description || 'Continue working on your project.'}
-        />
-        <div className="mt-6 p-8 border rounded-lg bg-stone-50 text-center dark:bg-stone-800 dark:border-stone-700">
-            <h2 className="text-xl font-bold">Studio Interface</h2>
-            <p>The full project editor for "{project.name}" will be implemented here.</p>
-        </div>
-    </div>
-);
 
 export function AuthenticatedApp() {
     const { activeWorkspace, isLoadingWorkspaces, projects } = useAppState();
