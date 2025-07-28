@@ -16,7 +16,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { CreateProjectFlow } from './CreateProjectFlow';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useProjects } from '@/hooks/useProjects';
-import { Alert, AlertDescription, AlertTitle } from '../ui/Alert';
+import { Alert, AlertDescription, AlertTitle } from '../ui/Alert.tsx';
 import { AlertTriangle } from 'lucide-react';
 
 export function Studio() {
