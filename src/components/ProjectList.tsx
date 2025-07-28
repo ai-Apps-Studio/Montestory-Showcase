@@ -25,16 +25,25 @@ interface ProjectListProps {
 export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) {
   const { projects, isLoadingProjects } = useAppState();
   const [searchTerm, setSearchTerm] = useState('');
+  const [sortBy, setSortBy] = useState('modifiedDate'); // 'modifiedDate' or 'name'
 
-  const filteredProjects = useMemo(() => {
-    if (!searchTerm.trim()) {
-      return projects;
-    }
-    return projects.filter(project =>
+  const sortedAndFilteredProjects = useMemo(() => {
+    const filtered = projects.filter(project =>
       project.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
-  }, [projects, searchTerm]);
 
+    filtered.sort((a, b) => {
+      if (sortBy === 'name') {
+        return a.name.localeCompare(b.name);
+      }
+      // Default to sorting by modifiedDate (newest first)
+      const dateA = a.modifiedDate?.toMillis() || a.createdDate.toMillis();
+      const dateB = b.modifiedDate?.toMillis() || b.createdDate.toMillis();
+      return dateB - dateA;
+    });
+
+    return filtered;
+  }, [projects, searchTerm, sortBy]);
 
   if (isLoadingProjects) {
     return (
@@ -61,22 +70,36 @@ export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) 
 
   return (
     <>
-      <div className="mt-6 mb-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-500" />
+      <div className="mt-6 mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="relative flex-grow sm:flex-grow-0">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-500 dark:text-stone-400" />
           <Input
             type="text"
-            placeholder="Search projects by name..."
-            className="w-full pl-10 sm:w-72"
+            placeholder="Search projects..."
+            className="w-full pl-10 sm:w-64"
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
           />
         </div>
+        <div className="flex items-center gap-2 self-end sm:self-center">
+          <label htmlFor="sort-by" className="text-sm font-medium text-stone-600 dark:text-stone-300">
+            Sort by:
+          </label>
+          <select
+            id="sort-by"
+            value={sortBy}
+            onChange={e => setSortBy(e.target.value)}
+            className="block w-auto rounded-md border-stone-300 bg-white py-2 pl-3 pr-10 text-sm focus:border-purple-500 focus:outline-none focus:ring-purple-500 dark:border-stone-600 dark:bg-stone-800"
+          >
+            <option value="modifiedDate">Last Modified</option>
+            <option value="name">Name (A-Z)</option>
+          </select>
+        </div>
       </div>
 
-      {filteredProjects.length > 0 ? (
+      {sortedAndFilteredProjects.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredProjects.map(project => (
+          {sortedAndFilteredProjects.map(project => (
             <Card
               key={project.id}
               onClick={() => onProjectSelect(project)}
