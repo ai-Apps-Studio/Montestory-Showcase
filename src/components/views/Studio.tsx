@@ -16,8 +16,27 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { CreateProjectFlow } from './CreateProjectFlow';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useProjects } from '@/hooks/useProjects';
-import { Alert, AlertDescription, AlertTitle } from '../ui/Alert.tsx';
 import { AlertTriangle } from 'lucide-react';
+
+// --- Embedded Alert Components ---
+// NOTE: These components were moved here from a separate file (ui/Alert.tsx)
+// to resolve a persistent build error related to module resolution.
+
+const Alert: React.FC<React.HTMLAttributes<HTMLDivElement> & { variant?: 'destructive' }> = ({ className, ...props }) => {
+  // Simplified classes for the specific use case in this file.
+  const baseClasses = "relative w-full rounded-lg border p-4 [&>svg~*]:pl-7 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4";
+  const variantClasses = "border-destructive/50 text-destructive dark:border-destructive [&>svg]:text-destructive";
+  return <div role="alert" className={`${baseClasses} ${variantClasses} ${className || ''}`} {...props} />;
+};
+
+const AlertTitle: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = ({ className, ...props }) => (
+  <h5 className={`mb-1 font-medium leading-none tracking-tight ${className || ''}`} {...props} />
+);
+
+const AlertDescription: React.FC<React.HTMLAttributes<HTMLParagraphElement>> = ({ className, ...props }) => (
+  <div className={`text-sm [&_p]:leading-relaxed ${className || ''}`} {...props} />
+);
+// --- End of Embedded Alert Components ---
 
 export function Studio() {
   const { activeWorkspace } = useAppState();
