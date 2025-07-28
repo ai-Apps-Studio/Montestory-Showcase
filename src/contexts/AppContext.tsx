@@ -73,50 +73,46 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
   const [state, dispatch] = useReducer(appReducer, initialState);
 
   useEffect(() => {
-    if (currentUser) {
-      // First, check for admin claims to determine the user's role.
-      currentUser.getIdTokenResult().then((idTokenResult) => {
+    if (!currentUser) {
+      dispatch({ type: 'RESET_STATE' });
+      return;
+    }
+
+    // This will hold the listener cleanup function
+    let unsubscribe = () => {};
+
+    const setupWorkspaceListener = async () => {
+      try {
+        // Await the token result to ensure we have the latest claims
+        const idTokenResult = await currentUser.getIdTokenResult();
         const userIsAdmin = !!idTokenResult.claims.admin;
         dispatch({ type: 'SET_IS_ADMIN', payload: userIsAdmin });
         dispatch({ type: 'SET_IS_LOADING_WORKSPACES', payload: true });
 
         // Build the query based on the user's role.
         const workspacesRef = collection(db, 'workspaces');
-        let q;
+        const q = userIsAdmin
+          ? query(workspacesRef, orderBy('name')) // Admins see all workspaces
+          : query( // Regular users see only their workspaces
+              workspacesRef,
+              where('memberIds', 'array-contains', currentUser.uid),
+              orderBy('name')
+            );
 
-        if (userIsAdmin) {
-          // Admins can see all workspaces.
-          q = query(workspacesRef, orderBy('name'));
-        } else {
-          // Regular users only see workspaces they are members of.
-          q = query(
-            workspacesRef,
-            where('memberIds', 'array-contains', currentUser.uid),
-            orderBy('name')
-          );
-        }
-
-        const unsubscribe = onSnapshot(
+        // Assign the listener to the unsubscribe variable in the outer scope
+        unsubscribe = onSnapshot(
           q,
           (querySnapshot) => {
             const fetchedWorkspaces: Workspace[] = [];
             querySnapshot.forEach((doc) => {
               fetchedWorkspaces.push({ id: doc.id, ...doc.data() } as Workspace);
             });
-
             dispatch({ type: 'SET_WORKSPACES', payload: fetchedWorkspaces });
 
             const lastActiveId = localStorage.getItem('activeWorkspaceId');
             const lastActiveWorkspace = fetchedWorkspaces.find(ws => ws.id === lastActiveId);
-
-            if (lastActiveWorkspace) {
-              dispatch({ type: 'SET_ACTIVE_WORKSPACE', payload: lastActiveWorkspace });
-            } else if (fetchedWorkspaces.length > 0) {
-              dispatch({ type: 'SET_ACTIVE_WORKSPACE', payload: fetchedWorkspaces[0] });
-            } else {
-              dispatch({ type: 'SET_ACTIVE_WORKSPACE', payload: null });
-            }
-            
+            const newActiveWorkspace = lastActiveWorkspace || fetchedWorkspaces[0] || null;
+            dispatch({ type: 'SET_ACTIVE_WORKSPACE', payload: newActiveWorkspace });
             dispatch({ type: 'SET_IS_LOADING_WORKSPACES', payload: false });
           },
           (error) => {
@@ -124,11 +120,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
             dispatch({ type: 'SET_IS_LOADING_WORKSPACES', payload: false });
           }
         );
-        return () => unsubscribe();
-      });
-    } else {
-      dispatch({ type: 'RESET_STATE' });
-    }
+      } catch (error) {
+        console.error("Error setting up workspace listener:", error);
+        dispatch({ type: 'SET_IS_LOADING_WORKSPACES', payload: false });
+      }
+    };
+
+    setupWorkspaceListener();
+
+    // The effect cleanup function, which will be called on unmount
+    return () => unsubscribe();
   }, [currentUser]);
 
   return (
