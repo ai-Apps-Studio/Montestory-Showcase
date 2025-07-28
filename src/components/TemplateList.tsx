@@ -4,31 +4,16 @@
  */
 
 import React from 'react';
+import { Template } from '@/types';
 import { Loader2, AlertCircle, LayoutGrid, Sparkles } from 'lucide-react';
-
-// In a real app, this would be imported from '@/types'
-interface Template {
-  id: string;
-  title: string;
-  creatorName: string;
-  numberOfUses: number;
-}
+import { useTemplates } from '@/hooks/useTemplates';
 
 interface TemplateListProps {
   onTemplateSelect: (template: Template) => void;
-  // In a future step, this will be connected to a real data source.
 }
 
-// Mock data for demonstration purposes.
-const mockTemplates: Template[] = [
-  { id: 'tpl_1', title: 'Coloring Book Starter', creatorName: 'Sparky Admin', numberOfUses: 152 },
-  { id: 'tpl_2', title: 'Educational Flashcards', creatorName: 'Jane Doe', numberOfUses: 89 },
-  { id: 'tpl_3', title: 'Weekly Lesson Planner', creatorName: 'Sparky Admin', numberOfUses: 210 },
-];
-
 export function TemplateList({ onTemplateSelect }: TemplateListProps) {
-  const isLoading = false; // Placeholder for data fetching state
-  const error = null; // Placeholder for error state
+  const { templates, isLoading, error } = useTemplates();
 
   if (isLoading) {
     return (
@@ -41,7 +26,7 @@ export function TemplateList({ onTemplateSelect }: TemplateListProps) {
   if (error) {
     return (
       <div className="p-2 text-sm text-red-600 flex items-center gap-2">
-        <AlertCircle size={16} /> {error}
+        <AlertCircle size={16} /> Failed to load templates.
       </div>
     );
   }
@@ -53,7 +38,7 @@ export function TemplateList({ onTemplateSelect }: TemplateListProps) {
         Start from a Template
       </h2>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {mockTemplates.map((template) => (
+        {templates.map((template) => (
           <button
             key={template.id}
             onClick={() => onTemplateSelect(template)}
@@ -65,11 +50,11 @@ export function TemplateList({ onTemplateSelect }: TemplateListProps) {
                 {template.title}
               </h3>
               <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-                by {template.creatorName}
+                by {template.creatorName || 'Sparky Studio'}
               </p>
             </div>
             <p className="mt-4 text-xs text-stone-400 dark:text-stone-500">
-              Used {template.numberOfUses} times
+              Used {template.numberOfUses || 0} times
             </p>
           </button>
         ))}
