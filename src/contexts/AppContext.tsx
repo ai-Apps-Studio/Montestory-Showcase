@@ -20,18 +20,21 @@ interface AppState {
   workspaces: Workspace[];
   activeWorkspace: Workspace | null;
   isLoadingWorkspaces: boolean;
+  isAdmin: boolean;
 }
 
 type AppAction =
   | { type: 'SET_WORKSPACES'; payload: Workspace[] }
   | { type: 'SET_ACTIVE_WORKSPACE'; payload: Workspace | null }
   | { type: 'SET_IS_LOADING_WORKSPACES'; payload: boolean }
+  | { type: 'SET_IS_ADMIN'; payload: boolean }
   | { type: 'RESET_STATE' };
 
 const initialState: AppState = {
   workspaces: [],
   activeWorkspace: null,
   isLoadingWorkspaces: true,
+  isAdmin: false,
 };
 
 function appReducer(state: AppState, action: AppAction): AppState {
@@ -48,6 +51,8 @@ function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, activeWorkspace: action.payload };
     case 'SET_IS_LOADING_WORKSPACES':
       return { ...state, isLoadingWorkspaces: action.payload };
+    case 'SET_IS_ADMIN':
+      return { ...state, isAdmin: action.payload };
     case 'RESET_STATE':
       localStorage.removeItem('activeWorkspaceId');
       return { ...initialState, isLoadingWorkspaces: false };
@@ -69,43 +74,58 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
 
   useEffect(() => {
     if (currentUser) {
-      dispatch({ type: 'SET_IS_LOADING_WORKSPACES', payload: true });
-      const q = query(
-        collection(db, 'workspaces'),
-        where('memberIds', 'array-contains', currentUser.uid),
-        orderBy('name')
-      );
+      // First, check for admin claims to determine the user's role.
+      currentUser.getIdTokenResult().then((idTokenResult) => {
+        const userIsAdmin = !!idTokenResult.claims.admin;
+        dispatch({ type: 'SET_IS_ADMIN', payload: userIsAdmin });
+        dispatch({ type: 'SET_IS_LOADING_WORKSPACES', payload: true });
 
-      const unsubscribe = onSnapshot(
-        q,
-        (querySnapshot) => {
-          const fetchedWorkspaces: Workspace[] = [];
-          querySnapshot.forEach((doc) => {
-            fetchedWorkspaces.push({ id: doc.id, ...doc.data() } as Workspace);
-          });
+        // Build the query based on the user's role.
+        const workspacesRef = collection(db, 'workspaces');
+        let q;
 
-          dispatch({ type: 'SET_WORKSPACES', payload: fetchedWorkspaces });
-
-          const lastActiveId = localStorage.getItem('activeWorkspaceId');
-          const lastActiveWorkspace = fetchedWorkspaces.find(ws => ws.id === lastActiveId);
-
-          if (lastActiveWorkspace) {
-            dispatch({ type: 'SET_ACTIVE_WORKSPACE', payload: lastActiveWorkspace });
-          } else if (fetchedWorkspaces.length > 0) {
-            dispatch({ type: 'SET_ACTIVE_WORKSPACE', payload: fetchedWorkspaces[0] });
-          } else {
-            dispatch({ type: 'SET_ACTIVE_WORKSPACE', payload: null });
-          }
-          
-          dispatch({ type: 'SET_IS_LOADING_WORKSPACES', payload: false });
-        },
-        (error) => {
-          console.error('Error fetching workspaces: ', error);
-          dispatch({ type: 'SET_IS_LOADING_WORKSPACES', payload: false });
+        if (userIsAdmin) {
+          // Admins can see all workspaces.
+          q = query(workspacesRef, orderBy('name'));
+        } else {
+          // Regular users only see workspaces they are members of.
+          q = query(
+            workspacesRef,
+            where('memberIds', 'array-contains', currentUser.uid),
+            orderBy('name')
+          );
         }
-      );
 
-      return () => unsubscribe();
+        const unsubscribe = onSnapshot(
+          q,
+          (querySnapshot) => {
+            const fetchedWorkspaces: Workspace[] = [];
+            querySnapshot.forEach((doc) => {
+              fetchedWorkspaces.push({ id: doc.id, ...doc.data() } as Workspace);
+            });
+
+            dispatch({ type: 'SET_WORKSPACES', payload: fetchedWorkspaces });
+
+            const lastActiveId = localStorage.getItem('activeWorkspaceId');
+            const lastActiveWorkspace = fetchedWorkspaces.find(ws => ws.id === lastActiveId);
+
+            if (lastActiveWorkspace) {
+              dispatch({ type: 'SET_ACTIVE_WORKSPACE', payload: lastActiveWorkspace });
+            } else if (fetchedWorkspaces.length > 0) {
+              dispatch({ type: 'SET_ACTIVE_WORKSPACE', payload: fetchedWorkspaces[0] });
+            } else {
+              dispatch({ type: 'SET_ACTIVE_WORKSPACE', payload: null });
+            }
+            
+            dispatch({ type: 'SET_IS_LOADING_WORKSPACES', payload: false });
+          },
+          (error) => {
+            console.error('Error fetching workspaces: ', error);
+            dispatch({ type: 'SET_IS_LOADING_WORKSPACES', payload: false });
+          }
+        );
+        return () => unsubscribe();
+      });
     } else {
       dispatch({ type: 'RESET_STATE' });
     }
