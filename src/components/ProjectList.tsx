@@ -4,10 +4,9 @@
  */
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { Loader2, Folder, FilePlus, Search } from 'lucide-react';
+import { Loader2, Folder, FilePlus, Search, LayoutGrid, List } from 'lucide-react';
 import { Project } from '@/types';
 import { useAppState, useAppDispatch } from '@/contexts/AppContext';
-import { Skeleton } from '@/components/ui/Skeleton';
 import { useIsIntersecting } from '@/hooks/useIsIntersecting';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -24,19 +23,6 @@ interface ProjectListProps {
   onCreateNew: () => void;
 }
 
-const SkeletonCard = () => (
-  <Card>
-    <CardHeader>
-      <Skeleton className="h-5 w-3/4" />
-      <Skeleton className="h-4 w-full mt-2" />
-      <Skeleton className="h-4 w-1/2 mt-1" />
-    </CardHeader>
-    <CardFooter>
-      <Skeleton className="h-3 w-1/3" />
-    </CardFooter>
-  </Card>
-);
-
 export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) {
   const {
     projects,
@@ -48,6 +34,7 @@ export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) 
   } = useAppState();
   const dispatch = useAppDispatch();
   const [searchTerm, setSearchTerm] = useState('');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [loaderRef, isIntersecting] = useIsIntersecting({
     root: null,
     rootMargin: '200px', // Start loading 200px before the element is visible
@@ -69,19 +56,13 @@ export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) 
 
   if (isLoadingProjects) {
     return (
-      <>
-        <div className="mt-6 mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <Skeleton className="h-10 w-full sm:w-64" />
-          <Skeleton className="h-10 w-36" />
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, i) => <SkeletonCard key={i} />)}
-        </div>
-      </>
+      <div className="flex justify-center p-4">
+        <Loader2 className="animate-spin text-stone-400" />
+      </div>
     );
   }
 
-  if (projects.length === 0 && !isLoadingProjects) {
+  if (projects.length === 0) {
     return (
       <div className="mt-10 flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-stone-300 p-12 text-center dark:border-stone-700">
         <Folder size={48} className="text-stone-400" />
@@ -109,7 +90,7 @@ export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) 
             onChange={e => setSearchTerm(e.target.value)}
           />
         </div>
-        <div className="flex items-center gap-2 self-end sm:self-center">
+        <div className="flex items-center gap-4 self-end sm:self-center">
           <label htmlFor="sort-by" className="text-sm font-medium text-stone-600 dark:text-stone-300">
             Sort by:
           </label>
@@ -122,34 +103,74 @@ export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) 
             <option value="modifiedDate">Last Modified</option>
             <option value="name">Name (A-Z)</option>
           </select>
+          <div className="flex items-center rounded-md bg-stone-200 p-0.5 dark:bg-stone-700">
+            <Button
+              variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('grid')}
+              aria-label="Grid view"
+              className="h-8 w-8 p-0"
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </Button>
+            <Button
+              variant={viewMode === 'list' ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('list')}
+              aria-label="List view"
+              className="h-8 w-8 p-0"
+            >
+              <List className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       </div>
 
       {filteredProjects.length > 0 ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredProjects.map(project => (
-            <Card
-              key={project.id}
-              onClick={() => onProjectSelect(project)}
-              className="cursor-pointer transition-all hover:border-purple-400 hover:shadow-lg"
-            >
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
+        viewMode === 'grid' ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filteredProjects.map(project => (
+              <Card
+                key={project.id}
+                onClick={() => onProjectSelect(project)}
+                className="cursor-pointer transition-all hover:border-purple-400 hover:shadow-lg"
+              >
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Folder size={16} className="text-purple-500" />
+                    {project.name}
+                  </CardTitle>
+                  <CardDescription className="line-clamp-2">
+                    {project.description || 'No description available.'}
+                  </CardDescription>
+                </CardHeader>
+                <CardFooter>
+                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                    Last modified: {project.modifiedDate?.toDate().toLocaleDateString() || 'N/A'}
+                  </p>
+                </CardFooter>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {filteredProjects.map(project => (
+              <div
+                key={project.id}
+                onClick={() => onProjectSelect(project)}
+                className="flex cursor-pointer items-center justify-between rounded-md border border-stone-200 bg-white p-3 transition-all hover:border-purple-400 hover:shadow-md dark:border-stone-700 dark:bg-stone-800"
+              >
+                <div className="flex items-center gap-3">
                   <Folder size={16} className="text-purple-500" />
-                  {project.name}
-                </CardTitle>
-                <CardDescription className="line-clamp-2">
-                  {project.description || 'No description available.'}
-                </CardDescription>
-              </CardHeader>
-              <CardFooter>
+                  <span className="font-medium text-stone-800 dark:text-stone-100">{project.name}</span>
+                </div>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
                   Last modified: {project.modifiedDate?.toDate().toLocaleDateString() || 'N/A'}
                 </p>
-              </CardFooter>
-            </Card>
-          ))}
-        </div>
+              </div>
+            ))}
+          </div>
+        )
       ) : (
         <div className="mt-10 flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-stone-300 p-12 text-center dark:border-stone-700">
           <Search size={48} className="text-stone-400" />
