@@ -3,12 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAppState } from '@/contexts/AppContext';
-import { db } from '@/firebase';
-import { collection, query, onSnapshot, orderBy, doc, deleteDoc } from 'firebase/firestore';
 import { Project } from '@/types';
 import { Loader2, PlusCircle, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
@@ -17,39 +15,16 @@ import { Card, CardHeader, CardTitle, CardDescription, CardFooter } from '@/comp
 import { PageHeader } from '@/components/ui/PageHeader';
 import { CreateProjectFlow } from './CreateProjectFlow';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { useProjects } from '@/hooks/useProjects';
+import { Alert, AlertDescription, AlertTitle } from '../ui/Alert';
+import { AlertTriangle } from 'lucide-react';
 
 export function Studio() {
   const { activeWorkspace } = useAppState();
-  const [projects, setProjects] = useState<Project[]>([]);
+  const { projects, isLoading, error, archiveProject } = useProjects();
   const [searchTerm, setSearchTerm] = useState('');
   const [filteredProjects, setFilteredProjects] = useState<Project[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
-
-  useEffect(() => {
-    if (!activeWorkspace) {
-      setProjects([]);
-      setIsLoading(false);
-      return;
-    }
-
-    setIsLoading(true);
-    const projectsQuery = query(
-      collection(db, 'workspaces', activeWorkspace.id, 'projects'),
-      orderBy('updatedDate', 'desc')
-    );
-
-    const unsubscribe = onSnapshot(projectsQuery, (snapshot) => {
-      const fetchedProjects = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
-      setProjects(fetchedProjects);
-      setIsLoading(false);
-    }, (error) => {
-      console.error("Error fetching projects:", error);
-      setIsLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, [activeWorkspace]);
 
   useEffect(() => {
     const lowercasedFilter = searchTerm.toLowerCase();
@@ -59,17 +34,15 @@ export function Studio() {
     setFilteredProjects(filtered);
   }, [searchTerm, projects]);
 
-  const handleDeleteProject = async (projectId: string) => {
-    if (!activeWorkspace) return;
-    const projectRef = doc(db, 'workspaces', activeWorkspace.id, 'projects', projectId);
+  const handleArchiveProject = useCallback(async (projectId: string) => {
     try {
-      await deleteDoc(projectRef);
-      toast.success('Project deleted successfully!');
+      await archiveProject(projectId);
+      toast.success('Project archived successfully!');
     } catch (error) {
-      console.error('Error deleting project: ', error);
-      toast.error('Failed to delete project.');
+      console.error('Error archiving project: ', error);
+      toast.error('Failed to archive project.');
     }
-  };
+  }, [archiveProject]);
 
   if (isLoading) {
     return (
@@ -79,6 +52,15 @@ export function Studio() {
     );
   }
 
+  if (error) {
+    return (
+      <Alert variant="destructive">
+        <AlertTriangle className="h-4 w-4" />
+        <AlertTitle>Error</AlertTitle>
+        <AlertDescription>{error}</AlertDescription>
+      </Alert>
+    );
+  }
   return (
     <>
       <CreateProjectFlow isOpen={isCreateModalOpen} onOpenChange={setCreateModalOpen} />
@@ -138,8 +120,8 @@ export function Studio() {
                       </Button>
                     }
                     title="Are you sure?"
-                    description="This action cannot be undone. This will permanently delete the project."
-                    onConfirm={() => handleDeleteProject(project.id)}
+                    description="This will archive the project. It won't be visible here but can be recovered later."
+                    onConfirm={() => handleArchiveProject(project.id)}
                   />
                 </CardFooter>
               </Card>
