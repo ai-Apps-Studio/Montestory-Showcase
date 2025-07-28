@@ -48,9 +48,6 @@ if (admin.apps.length === 0) {
     admin.initializeApp();
 }
 const db = admin.firestore();
-// Define environment variables for the Vertex AI configuration.
-const project = (0, params_1.defineString)("GCLOUD_PROJECT");
-const location = (0, params_1.defineString)("GCLOUD_LOCATION");
 // This will now serve as a fallback if the Firestore config is not available.
 const defaultTunedModelName = (0, params_1.defineString)("TUNED_MODEL_NAME");
 /**
@@ -78,7 +75,13 @@ async function getTunedModelName() {
 let generativeModel; // Using 'any' to simplify GenerativeModel type
 async function getGenerativeModel() {
     if (!generativeModel) {
-        const vertex_ai = new vertexai_1.VertexAI({ project: project.value(), location: location.value() });
+        // These are automatically set in the Cloud Functions runtime environment.
+        const project = process.env.GCLOUD_PROJECT;
+        const location = process.env.GCLOUD_LOCATION;
+        if (!project || !location) {
+            throw new https_1.HttpsError("failed-precondition", "The GCLOUD_PROJECT and GCLOUD_LOCATION environment variables are not set.");
+        }
+        const vertex_ai = new vertexai_1.VertexAI({ project, location });
         const modelName = await getTunedModelName();
         generativeModel = vertex_ai.getGenerativeModel({
             model: modelName,

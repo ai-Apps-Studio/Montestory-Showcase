@@ -3,36 +3,6 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper function to validate the schema of a new project document.
-    function isNewProject(data) {
-      let requiredKeys = ['name', 'ownerId', 'createdAt'];
-      return data.keys().hasAll(requiredKeys) && data.keys().hasOnly(requiredKeys)
-          && data.name is string && data.name.size() > 0 && data.name.size() <= 100
-          && data.ownerId == request.auth.uid;
-    }
-
-    match /projects/{projectId} {
-      // A user must be authenticated to perform any action.
-      // The user's UID must match the ownerId on the document for read, update, and delete.
-      function isOwner() {
-        return request.auth != null && request.auth.uid == resource.data.ownerId;
-      }
-
-      // Allow read and delete only for the document owner.
-      allow read, delete: if isOwner();
-
-      // Allow creation if the user is authenticated and the new document has a valid schema.
-      allow create: if request.auth != null && isNewProject(request.resource.data)
-                    && request.resource.data.createdAt == request.time;
-
-      // Allow update only for the owner, and only for specific fields.
-      allow update: if isOwner()
-                    // Only the 'name' field can be changed.
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
-                    // The new name must be a valid non-empty string.
-                    && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100;
-    }
-
     // User profile documents
     match /users/{userId} {
       // A user can create their own profile document.
@@ -42,7 +12,53 @@ service cloud.firestore {
       allow read, update: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Add rules for other collections here...
+     // Workspaces collection - This was missing and caused the permissions error.
+    match /workspaces/{workspaceId} {
+      // Helper to check if the user is a member of the workspace.
+      // Assumes a 'members' array of UIDs on the workspace document.
+      function isMember() {
+        return request.auth.uid in resource.data.members;
+      }
+
+      // Allow read, update, and delete by workspace members.
+      allow read, update, delete: if request.auth != null && isMember();
+
+      // Allow creation by any authenticated user.
+      allow create: if request.auth != null;
+
+      // Projects subcollection - This matches the structure used in your app.
+      match /projects/{projectId} {
+        // Helper to check if the user is a member of the parent workspace.
+        function isWorkspaceMember() {
+          return get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.members.hasAny([request.auth.uid]);
+        }
+
+        // Helper to check if the user is the owner of the project.
+        function isProjectOwner() {
+          return request.auth.uid == resource.data.ownerId;
+        }
+
+        // Allow read for any member of the workspace.
+        allow read: if request.auth != null && isWorkspaceMember();
+
+        // Allow delete only for the project owner.
+        allow delete: if request.auth != null && isProjectOwner();
+
+        // Allow creation for any workspace member, validating the new data.
+        // This adapts your original logic. Assumes project has 'title' and 'ownerId'.
+        allow create: if request.auth != null && isWorkspaceMember()
+                      && request.resource.data.ownerId == request.auth.uid
+                      && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 100
+                      && request.resource.data.createdDate == request.time
+                      && request.resource.data.updatedDate == request.time;
+
+        // Allow update only for the project owner, and only for specific fields.
+        allow update: if request.auth != null && isProjectOwner()
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'updatedDate'])
+                      && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 100
+                      && request.resource.data.updatedDate == request.time;
+      }
+    }
 
   }
 }

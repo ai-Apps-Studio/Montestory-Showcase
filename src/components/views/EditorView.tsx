@@ -4,8 +4,51 @@
  */
 
 import React, { useState } from 'react';
-import { ProjectToolbar } from '../ui/ProjectToolbar';
+import { Save, Upload, Share2, Trash2, Loader2 } from 'lucide-react';
 import { PublishTemplateModal } from '../modals/PublishTemplateModal';
+
+// --- ProjectToolbar Component ---
+// NOTE: This component was moved here from a separate file (ui/ProjectToolbar.tsx)
+// to resolve a persistent build error related to module resolution.
+interface ProjectToolbarProps {
+  onSave: () => void;
+  onPublish: () => void;
+  onExport: () => void;
+  onDelete: () => void;
+  isSaving?: boolean;
+}
+
+const ProjectToolbar: React.FC<ProjectToolbarProps> = ({
+  onSave,
+  onPublish,
+  onExport,
+  onDelete,
+  isSaving = false,
+}) => {
+  return (
+    <div className="flex items-center space-x-2 rounded-lg bg-white p-2 shadow-md dark:bg-stone-800">
+      <button
+        onClick={onSave}
+        disabled={isSaving}
+        className="flex items-center gap-2 rounded-md bg-purple-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-purple-700 disabled:cursor-not-allowed disabled:bg-purple-400"
+      >
+        {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+        {isSaving ? 'Saving...' : 'Save'}
+      </button>
+      <button onClick={onPublish} className="flex items-center gap-2 rounded-md bg-green-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-green-600">
+        <Upload size={16} /> Publish
+      </button>
+      <button onClick={onExport} className="flex items-center gap-2 rounded-md bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-600">
+        <Share2 size={16} /> Export
+      </button>
+      <div className="flex-grow" />
+      <button onClick={onDelete} className="flex items-center gap-2 rounded-md bg-red-100 px-3 py-2 text-sm font-semibold text-red-600 transition-colors hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50">
+        <Trash2 size={16} />
+      </button>
+    </div>
+  );
+};
+// --- End of ProjectToolbar Component ---
 
 // Mock data for a project to demonstrate functionality
 const mockProject = {

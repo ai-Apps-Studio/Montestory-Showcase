@@ -16,6 +16,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { CreateProjectFlow } from './CreateProjectFlow';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useProjects } from '@/hooks/useProjects';
+import { useModalManager } from '@/hooks/useModalManager';
 import { AlertTriangle } from 'lucide-react';
 
 // --- Embedded Alert Components ---
@@ -43,7 +44,7 @@ export function Studio() {
   const { projects, isLoading, error, archiveProject } = useProjects();
   const [searchTerm, setSearchTerm] = useState('');
   const [filteredProjects, setFilteredProjects] = useState<Project[]>([]);
-  const [isCreateModalOpen, setCreateModalOpen] = useState(false);
+  const { isOpen: isCreateModalOpen, openModal: openCreateModal, setIsOpen: setCreateModalOpen } = useModalManager();
 
   useEffect(() => {
     const lowercasedFilter = searchTerm.toLowerCase();
@@ -89,7 +90,7 @@ export function Studio() {
           description={activeWorkspace ? 'Manage your creative projects or start a new one.' : 'Please select a workspace to see your projects.'}
         >
           {activeWorkspace && (
-            <Button onClick={() => setCreateModalOpen(true)}>
+            <Button onClick={openCreateModal}>
               <PlusCircle className="mr-2 h-4 w-4" /> New Project
             </Button>
           )}
@@ -109,7 +110,7 @@ export function Studio() {
           <div className="text-center py-10 border-2 border-dashed rounded-lg">
             <h2 className="text-xl font-semibold">No projects yet!</h2>
             <p className="text-stone-500 dark:text-stone-400 mt-2 mb-4">Get started by creating your first project.</p>
-            <Button onClick={() => setCreateModalOpen(true)}>
+            <Button onClick={openCreateModal}>
               <PlusCircle className="mr-2 h-4 w-4" /> Create First Project
             </Button>
           </div>

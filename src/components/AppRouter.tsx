@@ -14,7 +14,9 @@ import { FullPageSpinner, ViewSpinner } from './ui/Spinners';
 import { ErrorBar } from './ui/ErrorBar';
 import { InfoBar } from './ui/InfoBar';
 import { ImageGalleryModal } from './modals/ImageGalleryModal';
+import { CreateWorkspaceModal } from './ui/CreateWorkspaceModal';
 import { Sidebar } from './layout/Sidebar';
+import { AdminRoute } from './auth/AdminRoute';
 
 // Lazy-loaded views
 const Studio = React.lazy(() => import('./views/Studio').then(m => ({ default: m.Studio })));
@@ -27,6 +29,7 @@ const ShowcaseView = React.lazy(() => import('./views/ShowcaseView').then(m => (
 const TaxonomiesManagerView = React.lazy(() => import('./views/TaxonomiesManagerView').then(m => ({ default: m.TaxonomiesManagerView })));
 const WelcomeView = React.lazy(() => import('./views/WelcomeView').then(m => ({ default: m.WelcomeView })));
 const UpgradeToPremiumView = React.lazy(() => import('./views/UpgradeToPremiumView').then(m => ({ default: m.UpgradeToPremiumView })));
+const AdminView = React.lazy(() => import('./views/AdminView').then(m => ({ default: m.AdminView })));
 const LoginView = React.lazy(() => import('./views/LoginView'));
 
 function AuthenticatedAppLayout() {
@@ -38,6 +41,7 @@ function AuthenticatedAppLayout() {
         'Welcome to Sparky Studio! This is an informational message.'
     );
     const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+    const [isCreateWorkspaceModalOpen, setCreateWorkspaceModalOpen] = useState(false);
 
     // Mock data for the gallery
     const mockImages = Array.from({ length: 12 }, (_, i) => ({
@@ -55,7 +59,7 @@ function AuthenticatedAppLayout() {
 
     return (
         <div className="flex h-screen bg-stone-100 dark:bg-stone-900">
-            <Sidebar />
+            <Sidebar onOpenCreateWorkspaceModal={() => setCreateWorkspaceModalOpen(true)} />
             <main className="flex-1 overflow-y-auto p-6">
                 {/* Demo button to open the gallery */}
                 <div className="mb-4">
@@ -84,6 +88,10 @@ function AuthenticatedAppLayout() {
                 onSelectImage={handleImageSelect}
                 images={mockImages}
             />
+            <CreateWorkspaceModal
+                isOpen={isCreateWorkspaceModalOpen}
+                onOpenChange={setCreateWorkspaceModalOpen}
+            />
         </div>
     );
 }
@@ -111,6 +119,9 @@ export function AppRouter() {
           <Route path="settings" element={<SettingsView />} />
           <Route path="pricing" element={<PricingPageView />} />
           <Route path="upgrade" element={<UpgradeToPremiumView />} />
+          <Route path="admin" element={<AdminRoute />}>
+            <Route index element={<AdminView />} />
+          </Route>
           <Route path="*" element={<Navigate to="/studio" replace />} />
         </Route>
       ) : (

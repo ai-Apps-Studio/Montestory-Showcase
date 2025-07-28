@@ -41,5 +41,5 @@ Această abordare inversează planul V20.1, pornind de la o fundație funcționa
 
 Add a "Save Project" button to the `WorkshopEditor` to persist the generated project in Firestore.
 Refine the AI prompt in `generateProjectFromPrompt` to also suggest a few components.
-continua dezvoltarea si implementarea planurilor in mai multi pasi mici si cu mai multe prompturi si cu cate un singur fisier de modificat per prompt si cu blocuri de cod mici. refactureaza unde consideri necesar. dami comenzile pentru git la fiecare modificare
-Continue migrating the src/components, starting with AppRouter.tsx, ErrorBar, ImageGalleryModal, InfoBar, ProjectList, ProjectListItem, ProjectToolbar, PublishTemplateModal
+continua dezvoltarea si implementarea planurilor in mai multi pasi mici si cu mai multe prompturi si cu cate un singur fisier de modificat per prompt si cu blocuri de cod mici. refactureaza unde consideri necesar. dami comenzile pentru git commit la fiecare modificare
+verifica, consolideaza si Refactorizează logica de fetch a proiectelor din src/components/hooks/ incepand cu useGlobalAppSettings, useModalManager, useProjectAssets, useProjectDeepLink, useProjects, useRouteGuard, useRouteGuard, useRouteGuard, useTaxonomies, useTemplates, useUserProfile, useUserProjects, useWorkspaces
