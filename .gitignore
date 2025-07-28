@@ -27,4 +27,4 @@ dist-ssr
 *.sln
 *.sw?
 .runtimeconfig.json
-service-account-key.json
+serviceAccountKey.json

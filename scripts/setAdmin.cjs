@@ -11,9 +11,9 @@ const admin = require('firebase-admin');
 
 // --- CONFIGURATION ---
 // 1. Download your service account key from Firebase Console > Project Settings > Service accounts
-//    and save it in your project root as `service-account-key.json`.
+//    and save it in your project root as `serviceAccountKey.json`.
 //    IMPORTANT: Your .gitignore file is already configured to keep this file private.
-const serviceAccount = require('../service-account-key.json');
+const serviceAccount = require('../serviceAccountKey.json');
 
 // 2. Find the UID of the user you want to make an admin from the Firebase Console > Authentication tab.
 const UID_TO_MAKE_ADMIN = '8xAPV6tNUEbdt8lqX1di0xh8Gwi1';
