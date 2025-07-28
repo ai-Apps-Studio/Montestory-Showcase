@@ -22,6 +22,30 @@ function assertIsAdmin(request: CallableRequest): void {
   }
 }
 
+// --- Admin & Configuration Functions ---
+
+/**
+ * Grants admin role to a user by setting a custom claim.
+ * Requires admin privileges.
+ */
+export const grantAdminRole = onCall<{uid: string}>(async (request) => {
+    assertIsAdmin(request);
+    const { uid } = request.data;
+
+    if (typeof uid !== 'string' || uid.length === 0) {
+        throw new HttpsError('invalid-argument', 'A valid user UID string is required.');
+    }
+
+    try {
+        await admin.auth().setCustomUserClaims(uid, { admin: true });
+        logger.info(`Admin role granted to user ${uid} by admin ${request.auth?.uid}`);
+        return { success: true, message: `Successfully granted admin role to user ${uid}.` };
+    } catch (error) {
+        logger.error(`Error granting admin role to ${uid}:`, error);
+        throw new HttpsError("internal", "Failed to set custom user claims.");
+    }
+});
+
 /**
  * Updates the active AI model endpoint in the app's configuration.
  * Requires admin privileges.
@@ -51,6 +75,51 @@ export const updateActiveModelEndpoint = onCall<{ newEndpoint: string }>(async (
 });
 
 /**
+ * Publishes a project to external platforms like Etsy or TPT.
+ * Requires admin privileges.
+ */
+export const publishProduct = onCall<{
+    projectId: string;
+    platforms: string[];
+    title: string;
+    description: string;
+    price: number;
+    imageUrls: string[];
+}>(async (request) => {
+    assertIsAdmin(request);
+    const { projectId, platforms, title, description, price, imageUrls } = request.data;
+    const results: { [key: string]: { success: boolean; listingId?: string; error?: string } } = {};
+
+    if (!projectId || !platforms || !title || !description || price == null || !imageUrls) {
+        throw new HttpsError('invalid-argument', 'Missing essential data for publication.');
+    }
+
+    logger.info(`Admin ${request.auth?.uid} initiated publication for project ${projectId} to platforms: ${platforms.join(', ')}`);
+
+    if (platforms.includes('etsy')) {
+        try {
+            // TODO: Implement actual Etsy API logic here.
+            logger.info(`Simulating Etsy publication for project ${projectId}`);
+            results.etsy = { success: true, listingId: `etsy_placeholder_${Date.now()}` };
+        } catch (error: any) {
+            logger.error(`Error publishing to Etsy for project ${projectId}:`, error);
+            results.etsy = { success: false, error: error.message };
+        }
+    }
+
+    if (platforms.includes('tpt')) {
+        // TODO: Implement actual TPT API logic here.
+        logger.warn(`TPT publication for project ${projectId} is not yet implemented.`);
+        results.tpt = { success: false, error: 'TPT API not implemented yet.' };
+    }
+
+    return { status: 'completed', results };
+});
+
+
+// --- AI Training Data & Seeding Functions ---
+
+/**
  * Seeds the database with "golden examples" from a training file.
  * This function reads a .jsonl file from Cloud Storage and creates
  * corresponding projects and templates in Firestore.
@@ -75,7 +144,6 @@ export const seedGoldenExamples = onCall<{filePath: string}>(async (request) => 
             throw new HttpsError('not-found', `The file ${filePath} does not exist in the default bucket.`);
         }
 
-        // Correctly access the Buffer from the returned array before calling .toString()
         const fileContents = (await file.download())[0].toString('utf-8');
         const lines = fileContents.split('\n').filter(line => line.trim() !== '');
         let lineCount = 0;
@@ -114,6 +182,33 @@ export const seedGoldenExamples = onCall<{filePath: string}>(async (request) => 
     }
 });
 
+/**
+ * Marks a project's generated content to be included in the next training data export.
+ */
+export const markForTuning = onCall<{ projectId: string; originalPrompt: string }>(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "The function must be called while authenticated.");
+  }
+  const {projectId, originalPrompt} = request.data;
+  if (!projectId || !originalPrompt) {
+    throw new HttpsError("invalid-argument", "Missing 'projectId' or 'originalPrompt'.");
+  }
+
+  try {
+    const trainingDocRef = db.collection("ai_training_data").doc(projectId);
+    await trainingDocRef.set({
+      prompt: originalPrompt,
+      is_for_training: true,
+      exported_to_gcs: false,
+      markedAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, {merge: true});
+    logger.info(`Project ${projectId} marked for tuning by user ${request.auth.uid}.`);
+    return {success: true, message: "Project successfully marked for tuning."};
+  } catch (error) {
+    logger.error("Error marking project for tuning:", error);
+    throw new HttpsError("internal", "Failed to mark project for tuning.");
+  }
+});
 
 /**
  * A scheduled function that runs daily to collect new training data,
@@ -130,7 +225,6 @@ export const dailyDataCollector = onSchedule("every 24 hours", async () => {
 
   if (snapshot.empty) {
     logger.info("No new training data to collect today.");
-    // Scheduled functions should not return a value.
     return;
   }
 
@@ -139,7 +233,6 @@ export const dailyDataCollector = onSchedule("every 24 hours", async () => {
 
   snapshot.forEach(doc => {
     const data = doc.data();
-    // Assuming the data has `input_text` and `output_text` fields
     const line = JSON.stringify({
       input_text: data.prompt,
       output_text: data.completion,
@@ -150,7 +243,7 @@ export const dailyDataCollector = onSchedule("every 24 hours", async () => {
 
   const date = new Date().toISOString().split('T')[0];
   const fileName = `training-export-${date}.jsonl`;
-  const bucket = storage.bucket('vertex-bucket-sparky-firebase'); // Use the dedicated Vertex AI bucket
+  const bucket = storage.bucket('vertex-bucket-sparky-firebase');
 
   const file = bucket.file(`training-data/${fileName}`);
 
@@ -158,7 +251,6 @@ export const dailyDataCollector = onSchedule("every 24 hours", async () => {
     await file.save(jsonlContent, { contentType: 'application/jsonl' });
     logger.info(`Successfully uploaded ${fileName} to Cloud Storage.`);
 
-    // After successful upload, mark documents as exported
     const batch = db.batch();
     docsToUpdate.forEach(ref => {
       batch.update(ref, { exported_to_gcs: true });
@@ -168,42 +260,26 @@ export const dailyDataCollector = onSchedule("every 24 hours", async () => {
 
   } catch (error) {
     logger.error("Failed to upload training data or update documents:", error);
-    // The error is logged, no need to return anything.
     return;
   }
 });
 
-// --- Existing Functions ---
-
-export const markForTuning = onCall<{ projectId: string; originalPrompt: string }>(async (request) => {
-  if (!request.auth) {
-    throw new HttpsError("unauthenticated", "The function must be called while authenticated.");
-  }
-  const {projectId, originalPrompt} = request.data;
-  if (!projectId || !originalPrompt) {
-    throw new HttpsError("invalid-argument", "Missing 'projectId' or 'originalPrompt'.");
-  }
-
-  try {
-    const trainingDocRef = db.collection("ai_training_data").doc(projectId);
-    await trainingDocRef.set({
-      prompt: originalPrompt,
-      is_for_training: true,
-      exported_to_gcs: false, // Add this flag for the collector
-      markedAt: admin.firestore.FieldValue.serverTimestamp(),
-    }, {merge: true});
-    logger.info(`Project ${projectId} marked for tuning.`);
-    return {success: true, message: "Project successfully marked for tuning."};
-  } catch (error) {
-    logger.error("Error marking project for tuning:", error);
-    throw new HttpsError("internal", "Failed to mark project for tuning.");
-  }
-});
-
+/**
+ * Triggered when a new training data file is uploaded to Cloud Storage.
+ * This function should initiate the Vertex AI fine-tuning job.
+ */
 export const triggerVertexAIFineTune = onObjectFinalized({
   bucket: "vertex-bucket-sparky-firebase",
 }, async (event: StorageEvent) => {
-  logger.info(`New training data file detected: ${event.data.name}`);
-  // Placeholder for Vertex AI fine-tuning job logic
+  const filePath = event.data.name;
+  if (!filePath.startsWith('training-data/')) {
+    logger.info(`File ${filePath} is not a training file, skipping tuning job.`);
+    return;
+  }
+
+  logger.info(`New training data file detected: ${filePath}. Initiating fine-tuning job.`);
+  // TODO: Add logic to call Vertex AI SDK to start a new fine-tuning job
+  // using the file at `gs://${event.data.bucket}/${filePath}`.
+  // After starting the job, you might want to log the job ID.
   return;
 });
