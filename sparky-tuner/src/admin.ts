@@ -3,46 +3,46 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import * as functions from 'firebase-functions';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { logger } from 'firebase-functions/v2';
 import * as admin from 'firebase-admin';
 
 /**
- * O funcție apelabilă (callable) pentru a acorda privilegii de administrator unui utilizator.
+ * Grants admin role to a user by setting a custom claim.
+ * This is a callable function that requires the caller to be an admin.
  *
- * Această funcție trebuie apelată cu un obiect `data` care conține `uid`.
- * Doar un utilizator autentificat care are deja un custom claim `admin: true` poate apela cu succes această funcție.
- *
- * @param {object} data - Obiectul trimis de client.
- * @param {string} data.uid - UID-ul utilizatorului căruia i se vor acorda privilegiile.
- * @param {functions.https.CallableContext} context - Contextul de autentificare al funcției.
- * @returns {Promise<{message: string}>} Un mesaj de succes.
+ * @param {object} data - The data sent from the client.
+ * @param {string} data.uid - The UID of the user to grant admin privileges.
+ * @returns {Promise<{success: boolean, message: string}>} A success message.
  */
-export const grantAdminRole = functions.https.onCall(async (data, context) => {
-  // Pas 1: Verificare de securitate esențială
-  // Verificăm dacă utilizatorul care apelează funcția este deja un administrator.
-  if (context.auth?.token?.admin !== true) {
-    throw new functions.https.HttpsError(
+export const grantAdminRole = onCall<{uid: string}>(async (request) => {
+  // Step 1: Essential security check
+  // Verify that the user calling the function is already an admin.
+  if (request.auth?.token?.admin !== true) {
+    logger.warn(`Non-admin user ${request.auth?.uid} attempted to grant admin role.`);
+    throw new HttpsError(
       'permission-denied',
-      'Doar un administrator poate acorda privilegii de administrator.'
+      'Only an administrator can grant admin privileges.'
     );
   }
 
-  // Pas 2: Validarea datelor de intrare
-  const uid = data.uid;
+  // Step 2: Validate the input data
+  const { uid } = request.data;
   if (typeof uid !== 'string' || uid.length === 0) {
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       'invalid-argument',
-      'Funcția trebuie apelată cu un argument "uid" valid.'
+      'The function must be called with a valid "uid" argument.'
     );
   }
 
   try {
-    // Pas 3: Setarea custom claim-ului pentru utilizatorul țintă
+    // Step 3: Set the custom claim for the target user
     await admin.auth().setCustomUserClaims(uid, { admin: true });
-    return { message: `Succes! Utilizatorul cu UID ${uid} a fost promovat la rolul de administrator.` };
+    const successMsg = `Successfully granted admin role to user ${uid}.`;
+    logger.info(`${successMsg} (granted by admin ${request.auth?.uid})`);
+    return { success: true, message: successMsg };
   } catch (error) {
-    console.error('Eroare la setarea custom claims:', error);
-    throw new functions.https.HttpsError('internal', 'A apărut o eroare internă la setarea rolului.');
+    logger.error(`Error setting custom claims for UID ${uid}:`, error);
+    throw new HttpsError('internal', 'An internal error occurred while setting the role.');
   }
 });
-
