@@ -3,14 +3,70 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAppState, useAppDispatch } from '@/contexts/AppContext';
 import { db } from '@/firebase';
 import { doc, updateDoc, writeBatch, collection, serverTimestamp, Timestamp } from 'firebase/firestore';
-import { AVAILABLE_COMPONENT_TYPES } from '@/components/config/constants';
 import { Project, WorkshopComponent, Workspace, UserWorkspaceMembership } from '@/types';
+
+// --- DEFINIȚIE MUTATĂ AICI PENTRU A REZOLVA EROAREA DE BUILD ---
+interface ComponentTypeDefinition {
+  id: string;
+  name: string;
+  renderConfigEditor?: (
+    currentConfig: Record<string, any>,
+    onConfigChange: (field: string, value: any) => void
+  ) => React.ReactNode;
+}
+
+const AVAILABLE_COMPONENT_TYPES: ComponentTypeDefinition[] = [
+  {
+    id: 'coloringPage',
+    name: 'Coloring Page',
+    renderConfigEditor: (currentConfig, onConfigChange) => (
+      React.createElement('div', null,
+        React.createElement('label', { htmlFor: 'coloringPageSubject', className: 'block text-sm font-medium text-stone-700' }, 'Primary Subject/Theme for Image'),
+        React.createElement('input', {
+          type: 'text',
+          id: 'coloringPageSubject',
+          name: 'imageSubject',
+          className: 'form-input mt-1', // Asigură-te că ai stiluri globale pentru .form-input
+          value: currentConfig.imageSubject || "",
+          onChange: (e: React.ChangeEvent<HTMLInputElement>) => onConfigChange('imageSubject', e.target.value),
+          placeholder: 'e.g., Friendly Dragon, Space Adventure'
+        }),
+        React.createElement('p', { className: 'text-xs text-stone-500 mt-1' }, 'This subject will guide the AI image generation for this specific coloring page.')
+      )
+    )
+  },
+  { id: 'certificate', name: 'Certificate of Achievement' },
+  { id: 'activitySheet', name: 'Activity Sheet' },
+  { id: 'instructionGuide', name: 'Instruction Guide' },
+  { id: 'storyPage', name: 'Story Page' },
+  {
+    id: 'customText',
+    name: 'Custom Text Block',
+    renderConfigEditor: (currentConfig, onConfigChange) => (
+      React.createElement('div', null,
+        React.createElement('label', { htmlFor: 'customTextContent', className: 'block text-sm font-medium text-stone-700' }, 'Text Content'),
+        React.createElement('textarea', {
+          id: 'customTextContent',
+          name: 'textContent',
+          rows: 5,
+          className: 'form-input mt-1', // Asigură-te că ai stiluri globale pentru .form-input
+          value: currentConfig.textContent || "",
+          onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => onConfigChange('textContent', e.target.value),
+          placeholder: 'Enter your custom text here...'
+        })
+      )
+    )
+  },
+  { id: 'placeholder', name: 'Generic Placeholder' },
+];
+// --- SFÂRȘIT DEFINIȚIE MUTATĂ ---
+
 
 /**
  * A comprehensive hook to manage the state and submission logic for the application's primary modals.
