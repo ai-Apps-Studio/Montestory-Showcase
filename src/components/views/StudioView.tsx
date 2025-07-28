@@ -1,0 +1,101 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState, useCallback, useEffect } from 'react';
+import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/firebase';
+import { useAppState } from '@/contexts/AppContext';
+import { Project } from '@/types';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
+import { PageHeader } from '@/components/ui/PageHeader';
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from '@/components/ui/Card';
+import { Loader2 } from 'lucide-react';
+import toast from 'react-hot-toast';
+
+interface StudioViewProps {
+  project: Project;
+  onBack: () => void;
+}
+
+export function StudioView({ project, onBack }: StudioViewProps) {
+    const { activeWorkspace } = useAppState();
+    const [projectName, setProjectName] = useState(project.name);
+    const [projectDescription, setProjectDescription] = useState(project.description || '');
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    // Update local state if the project prop changes (e.g., user selects another project)
+    useEffect(() => {
+        setProjectName(project.name);
+        setProjectDescription(project.description || '');
+    }, [project]);
+
+    const handleSave = useCallback(async () => {
+        if (!activeWorkspace) {
+            toast.error("No active workspace selected.");
+            return;
+        }
+        if (!projectName.trim()) {
+            toast.error("Project name is required.");
+            return;
+        }
+
+        setIsSubmitting(true);
+        try {
+            const projectRef = doc(db, 'workspaces', activeWorkspace.id, 'projects', project.id);
+            await updateDoc(projectRef, {
+                name: projectName,
+                description: projectDescription,
+                modifiedDate: serverTimestamp(),
+            });
+            toast.success("Project updated successfully!");
+        } catch (error) {
+            console.error("Error updating project: ", error);
+            toast.error("Failed to update project.");
+        } finally {
+            setIsSubmitting(false);
+        }
+    }, [projectName, projectDescription, activeWorkspace, project.id]);
+
+    return (
+        <div>
+            <Button variant="outline" onClick={onBack} className="mb-4">
+                &larr; Back to Projects
+            </Button>
+            <PageHeader title={`Editing: ${project.name}`} description="Update your project details below." />
+            <Card className="mt-6 animate-in fade-in-50">
+                <CardHeader>
+                    <CardTitle>Edit Project</CardTitle>
+                    <CardDescription>Change the name and description of your project.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div>
+                        <label htmlFor="project-name" className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">Project Name</label>
+                        <Input id="project-name" placeholder="e.g., 'Safari Adventure Workshop'" value={projectName} onChange={(e) => setProjectName(e.target.value)} disabled={isSubmitting} />
+                    </div>
+                    <div>
+                        <label htmlFor="project-description" className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">Description (Optional)</label>
+                        <Textarea id="project-description" placeholder="A short description of what this project is about." value={projectDescription} onChange={(e) => setProjectDescription(e.target.value)} disabled={isSubmitting} />
+                    </div>
+                </CardContent>
+                <CardFooter className="flex justify-end gap-2">
+                    <Button variant="outline" onClick={onBack} disabled={isSubmitting}>Back</Button>
+                    <Button onClick={handleSave} disabled={isSubmitting || !projectName.trim()}>
+                        {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Save Changes
+                    </Button>
+                </CardFooter>
+            </Card>
+        </div>
+    );
+}
