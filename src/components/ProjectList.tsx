@@ -7,6 +7,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Loader2, Folder, FilePlus, Search } from 'lucide-react';
 import { Project } from '@/types';
 import { useAppState, useAppDispatch } from '@/contexts/AppContext';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useIsIntersecting } from '@/hooks/useIsIntersecting';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -22,6 +23,19 @@ interface ProjectListProps {
   onProjectSelect: (project: Project) => void;
   onCreateNew: () => void;
 }
+
+const SkeletonCard = () => (
+  <Card>
+    <CardHeader>
+      <Skeleton className="h-5 w-3/4" />
+      <Skeleton className="h-4 w-full mt-2" />
+      <Skeleton className="h-4 w-1/2 mt-1" />
+    </CardHeader>
+    <CardFooter>
+      <Skeleton className="h-3 w-1/3" />
+    </CardFooter>
+  </Card>
+);
 
 export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) {
   const {
@@ -55,13 +69,19 @@ export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) 
 
   if (isLoadingProjects) {
     return (
-      <div className="flex justify-center p-4">
-        <Loader2 className="animate-spin text-stone-400" />
-      </div>
+      <>
+        <div className="mt-6 mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <Skeleton className="h-10 w-full sm:w-64" />
+          <Skeleton className="h-10 w-36" />
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, i) => <SkeletonCard key={i} />)}
+        </div>
+      </>
     );
   }
 
-  if (projects.length === 0) {
+  if (projects.length === 0 && !isLoadingProjects) {
     return (
       <div className="mt-10 flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-stone-300 p-12 text-center dark:border-stone-700">
         <Folder size={48} className="text-stone-400" />
