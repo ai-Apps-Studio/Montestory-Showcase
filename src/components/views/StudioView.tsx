@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useCallback, useEffect } from 'react';
-import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/firebase';
 import { useAppState } from '@/contexts/AppContext';
 import { Project } from '@/types';
@@ -20,7 +20,7 @@ import {
   CardTitle,
   CardDescription,
 } from '@/components/ui/Card';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 interface StudioViewProps {
@@ -67,6 +67,29 @@ export function StudioView({ project, onBack }: StudioViewProps) {
         }
     }, [projectName, projectDescription, activeWorkspace, project.id]);
 
+    const handleDelete = useCallback(async () => {
+        if (!activeWorkspace) {
+            toast.error("No active workspace selected.");
+            return;
+        }
+
+        if (!window.confirm("Are you sure you want to permanently delete this project? This action cannot be undone.")) {
+            return;
+        }
+
+        setIsSubmitting(true);
+        try {
+            const projectRef = doc(db, 'workspaces', activeWorkspace.id, 'projects', project.id);
+            await deleteDoc(projectRef);
+            toast.success("Project deleted successfully.");
+            onBack(); // Go back to the project list
+        } catch (error) {
+            console.error("Error deleting project: ", error);
+            toast.error("Failed to delete project.");
+            setIsSubmitting(false);
+        }
+    }, [activeWorkspace, project.id, onBack]);
+
     return (
         <div>
             <Button variant="outline" onClick={onBack} className="mb-4">
@@ -88,12 +111,20 @@ export function StudioView({ project, onBack }: StudioViewProps) {
                         <Textarea id="project-description" placeholder="A short description of what this project is about." value={projectDescription} onChange={(e) => setProjectDescription(e.target.value)} disabled={isSubmitting} />
                     </div>
                 </CardContent>
-                <CardFooter className="flex justify-end gap-2">
-                    <Button variant="outline" onClick={onBack} disabled={isSubmitting}>Back</Button>
-                    <Button onClick={handleSave} disabled={isSubmitting || !projectName.trim()}>
-                        {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Save Changes
-                    </Button>
+                <CardFooter className="flex justify-between items-center">
+                    <div>
+                        <Button variant="destructive" onClick={handleDelete} disabled={isSubmitting}>
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete Project
+                        </Button>
+                    </div>
+                    <div className="flex gap-2">
+                        <Button variant="outline" onClick={onBack} disabled={isSubmitting}>Back</Button>
+                        <Button onClick={handleSave} disabled={isSubmitting || !projectName.trim()}>
+                            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Save Changes
+                        </Button>
+                    </div>
                 </CardFooter>
             </Card>
         </div>
