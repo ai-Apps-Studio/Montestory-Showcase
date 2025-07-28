@@ -9,7 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAppState, useAppDispatch } from '@/contexts/AppContext';
 import { db } from '@/firebase';
 import { doc, updateDoc, writeBatch, collection, serverTimestamp, Timestamp } from 'firebase/firestore';
-import { AVAILABLE_COMPONENT_TYPES } from '@/config/constants';
+import { AVAILABLE_COMPONENT_TYPES } from '@/components/config/constants';
 import { Project, WorkshopComponent, Workspace, UserWorkspaceMembership } from '@/types';
 
 /**
