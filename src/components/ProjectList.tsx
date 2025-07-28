@@ -3,10 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Loader2, Folder, FilePlus, Search } from 'lucide-react';
 import { Project } from '@/types';
-import { useAppState } from '@/contexts/AppContext';
+import { useAppState, useAppDispatch } from '@/contexts/AppContext';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import {
@@ -22,44 +22,24 @@ interface ProjectListProps {
   onCreateNew: () => void;
 }
 
-const PROJECTS_PER_PAGE = 8;
-
 export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) {
-  const { projects, isLoadingProjects } = useAppState();
+  const {
+    projects,
+    isLoadingProjects,
+    sortBy,
+    hasMore,
+    loadMore,
+    isLoadingMore,
+  } = useAppState();
+  const dispatch = useAppDispatch();
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortBy, setSortBy] = useState('modifiedDate'); // 'modifiedDate' or 'name'
-  const [currentPage, setCurrentPage] = useState(1);
 
-  const sortedAndFilteredProjects = useMemo(() => {
-    const filtered = projects.filter(project =>
+  // Client-side search on the currently loaded projects
+  const filteredProjects = useMemo(() => {
+    return projects.filter(project =>
       project.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
-
-    filtered.sort((a, b) => {
-      if (sortBy === 'name') {
-        return a.name.localeCompare(b.name);
-      }
-      // Default to sorting by modifiedDate (newest first)
-      const dateA = a.modifiedDate?.toMillis() || a.createdDate.toMillis();
-      const dateB = b.modifiedDate?.toMillis() || b.createdDate.toMillis();
-      return dateB - dateA;
-    });
-
-    return filtered;
-  }, [projects, searchTerm, sortBy]);
-
-  // Reset to the first page whenever the search term or sort order changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, sortBy]);
-
-  const paginatedProjects = useMemo(() => {
-    const startIndex = (currentPage - 1) * PROJECTS_PER_PAGE;
-    const endIndex = startIndex + PROJECTS_PER_PAGE;
-    return sortedAndFilteredProjects.slice(startIndex, endIndex);
-  }, [sortedAndFilteredProjects, currentPage]);
-
-  const totalPages = Math.ceil(sortedAndFilteredProjects.length / PROJECTS_PER_PAGE);
+  }, [projects, searchTerm]);
 
   if (isLoadingProjects) {
     return (
@@ -69,7 +49,7 @@ export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) 
     );
   }
 
-  if (projects.length === 0 && !isLoadingProjects) {
+  if (projects.length === 0) {
     return (
       <div className="mt-10 flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-stone-300 p-12 text-center dark:border-stone-700">
         <Folder size={48} className="text-stone-400" />
@@ -104,7 +84,7 @@ export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) 
           <select
             id="sort-by"
             value={sortBy}
-            onChange={e => setSortBy(e.target.value)}
+            onChange={e => dispatch({ type: 'SET_SORT_BY', payload: e.target.value })}
             className="block w-auto rounded-md border-stone-300 bg-white py-2 pl-3 pr-10 text-sm focus:border-purple-500 focus:outline-none focus:ring-purple-500 dark:border-stone-600 dark:bg-stone-800"
           >
             <option value="modifiedDate">Last Modified</option>
@@ -113,9 +93,9 @@ export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) 
         </div>
       </div>
 
-      {paginatedProjects.length > 0 ? (
+      {filteredProjects.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {paginatedProjects.map(project => (
+          {filteredProjects.map(project => (
             <Card
               key={project.id}
               onClick={() => onProjectSelect(project)}
@@ -146,22 +126,15 @@ export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) 
         </div>
       )}
 
-      {totalPages > 1 && (
+      {!isLoadingProjects && hasMore && (
         <div className="mt-8 flex items-center justify-center gap-4">
           <Button
             variant="outline"
-            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-            disabled={currentPage === 1}
+            onClick={loadMore}
+            disabled={isLoadingMore}
           >
-            Previous
-          </Button>
-          <span className="text-sm font-medium">Page {currentPage} of {totalPages}</span>
-          <Button
-            variant="outline"
-            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-            disabled={currentPage === totalPages}
-          >
-            Next
+            {isLoadingMore && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Load More
           </Button>
         </div>
       )}
