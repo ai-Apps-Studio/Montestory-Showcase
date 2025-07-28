@@ -2,9 +2,20 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { db } from '@/firebase';
-import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, query, orderBy } from 'firebase/firestore';
+import {
+  collection,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  doc,
+  serverTimestamp,
+  query,
+  orderBy,
+  onSnapshot,
+  Timestamp,
+} from 'firebase/firestore';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Loader2, PlusCircle, Edit, Trash2 } from 'lucide-react';
@@ -17,7 +28,7 @@ interface HelpDoc {
     id: string;
     title: string;
     content: string;
-    createdAt?: any;
+    createdAt: Timestamp;
 }
 
 export function AdminView() {
@@ -26,73 +37,68 @@ export function AdminView() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [editingDoc, setEditingDoc] = useState<Partial<HelpDoc> | null>(null);
 
-    const docsCollectionRef = collection(db, 'docs');
+    // Set up a real-time listener for the documents collection
+    useEffect(() => {
+        const docsCollectionRef = collection(db, 'docs');
+        const q = query(docsCollectionRef, orderBy('createdAt', 'desc'));
 
-    const fetchDocs = async () => {
-        setIsLoading(true);
-        try {
-            const q = query(docsCollectionRef, orderBy('createdAt', 'desc'));
-            const data = await getDocs(q);
-            setDocs(data.docs.map((doc) => ({ ...doc.data(), id: doc.id } as HelpDoc)));
-        } catch (error) {
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+            const fetchedDocs = snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id } as HelpDoc));
+            setDocs(fetchedDocs);
+            setIsLoading(false);
+        }, (error) => {
             console.error("Error fetching documents: ", error);
             toast.error("Failed to fetch documentation.");
-        } finally {
             setIsLoading(false);
-        }
-    };
+        });
 
-    useEffect(() => {
-        fetchDocs();
+        // Cleanup the listener when the component unmounts
+        return () => unsubscribe();
     }, []);
 
-    const handleSave = async () => {
-        if (!editingDoc || !editingDoc.title || !editingDoc.content) {
+    const handleSave = useCallback(async () => {
+        if (!editingDoc || !editingDoc.title?.trim() || !editingDoc.content?.trim()) {
             toast.error("Title and content are required.");
             return;
         }
         setIsSubmitting(true);
         try {
-            if (editingDoc.id) {
-                const docRef = doc(db, 'docs', editingDoc.id);
-                await updateDoc(docRef, { title: editingDoc.title, content: editingDoc.content });
+            const { id, title, content } = editingDoc;
+            if (id) {
+                // Update existing document
+                const docRef = doc(db, 'docs', id);
+                await updateDoc(docRef, { title, content });
                 toast.success("Document updated successfully!");
             } else {
-                await addDoc(docsCollectionRef, {
-                    title: editingDoc.title,
-                    content: editingDoc.content,
-                    createdAt: serverTimestamp()
-                });
+                // Create new document
+                const docsCollectionRef = collection(db, 'docs');
+                await addDoc(docsCollectionRef, { title, content, createdAt: serverTimestamp() });
                 toast.success("Document created successfully!");
             }
-            setEditingDoc(null);
-            await fetchDocs();
+            setEditingDoc(null); // Close the form
         } catch (error) {
             console.error("Error saving document: ", error);
             toast.error("Failed to save document.");
         } finally {
             setIsSubmitting(false);
         }
-    };
+    }, [editingDoc]);
 
-    const handleDelete = async (id: string) => {
-        if (window.confirm("Are you sure you want to delete this document?")) {
-            setIsLoading(true);
+    const handleDelete = useCallback(async (id: string) => {
+        if (window.confirm("Are you sure you want to delete this document? This action cannot be undone.")) {
             try {
                 await deleteDoc(doc(db, 'docs', id));
                 toast.success("Document deleted.");
-                await fetchDocs();
             } catch (error) {
                 console.error("Error deleting document: ", error);
                 toast.error("Failed to delete document.");
-                setIsLoading(false);
             }
         }
-    };
+    }, []);
 
     return (
         <div>
-            <PageHeader 
+            <PageHeader
                 title="Documentation Manager"
                 description="Create, edit, and delete help documents for users."
             >
@@ -103,10 +109,10 @@ export function AdminView() {
 
             {/* Form for adding/editing */}
             {editingDoc && (
-                <Card className="mb-6">
+                <Card className="mb-6 animate-in fade-in-50">
                     <CardHeader>
                         <CardTitle>{editingDoc.id ? 'Edit Document' : 'Create New Document'}</CardTitle>
-                        <CardDescription>Make changes to the document below. Click save when you're done.</CardDescription>
+                        <CardDescription>Make changes and click save when you're done.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div>
@@ -119,7 +125,7 @@ export function AdminView() {
                             />
                         </div>
                         <div>
-                            <label htmlFor="content" className="block text-sm font-medium mb-1">Content</label>
+                            <label htmlFor="content" className="block text-sm font-medium mb-1">Content (Markdown supported)</label>
                             <Textarea
                                 id="content"
                                 rows={10}
@@ -131,7 +137,10 @@ export function AdminView() {
                     </CardContent>
                     <CardFooter className="flex justify-end gap-2">
                         <Button variant="outline" onClick={() => setEditingDoc(null)}>Cancel</Button>
-                        <Button onClick={handleSave} isLoading={isSubmitting}>Save Document</Button>
+                        <Button onClick={handleSave} disabled={isSubmitting}>
+                            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Save Document
+                        </Button>
                     </CardFooter>
                 </Card>
             )}
@@ -139,14 +148,14 @@ export function AdminView() {
             {/* List of existing documents */}
             {isLoading ? (
                 <div className="flex justify-center items-center p-10">
-                    <Loader2 className="h-8 w-8 animate-spin" />
+                    <Loader2 className="h-8 w-8 animate-spin text-stone-400" />
                 </div>
             ) : (
                 <div className="space-y-4">
                     {docs.map(d => (
                         <Card key={d.id}>
-                            <CardHeader className="flex flex-row items-center justify-between">
-                                <div>
+                            <CardHeader className="flex flex-row items-start justify-between">
+                                <div className="flex-1">
                                     <CardTitle>{d.title}</CardTitle>
                                     <CardDescription className="line-clamp-2 mt-1 max-w-lg">{d.content}</CardDescription>
                                 </div>
