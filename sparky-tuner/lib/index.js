@@ -37,7 +37,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.triggerVertexAIFineTune = exports.markForTuning = exports.dailyDataCollector = exports.seedGoldenExamples = exports.updateActiveModelEndpoint = void 0;
+exports.triggerVertexAIFineTune = exports.dailyDataCollector = exports.markForTuning = exports.seedGoldenExamples = exports.publishProduct = exports.updateActiveModelEndpoint = exports.grantAdminRole = void 0;
 const admin = __importStar(require("firebase-admin"));
 const v2_1 = require("firebase-functions/v2");
 const https_1 = require("firebase-functions/v2/https");
@@ -54,6 +54,27 @@ function assertIsAdmin(request) {
         throw new https_1.HttpsError("permission-denied", "This function requires administrator privileges.");
     }
 }
+// --- Admin & Configuration Functions ---
+/**
+ * Grants admin role to a user by setting a custom claim.
+ * Requires admin privileges.
+ */
+exports.grantAdminRole = (0, https_1.onCall)(async (request) => {
+    assertIsAdmin(request);
+    const { uid } = request.data;
+    if (typeof uid !== 'string' || uid.length === 0) {
+        throw new https_1.HttpsError('invalid-argument', 'A valid user UID string is required.');
+    }
+    try {
+        await admin.auth().setCustomUserClaims(uid, { admin: true });
+        v2_1.logger.info(`Admin role granted to user ${uid} by admin ${request.auth?.uid}`);
+        return { success: true, message: `Successfully granted admin role to user ${uid}.` };
+    }
+    catch (error) {
+        v2_1.logger.error(`Error granting admin role to ${uid}:`, error);
+        throw new https_1.HttpsError("internal", "Failed to set custom user claims.");
+    }
+});
 /**
  * Updates the active AI model endpoint in the app's configuration.
  * Requires admin privileges.
@@ -80,6 +101,37 @@ exports.updateActiveModelEndpoint = (0, https_1.onCall)(async (request) => {
     }
 });
 /**
+ * Publishes a project to external platforms like Etsy or TPT.
+ * Requires admin privileges.
+ */
+exports.publishProduct = (0, https_1.onCall)(async (request) => {
+    assertIsAdmin(request);
+    const { projectId, platforms, title, description, price, imageUrls } = request.data;
+    const results = {};
+    if (!projectId || !platforms || !title || !description || price == null || !imageUrls) {
+        throw new https_1.HttpsError('invalid-argument', 'Missing essential data for publication.');
+    }
+    v2_1.logger.info(`Admin ${request.auth?.uid} initiated publication for project ${projectId} to platforms: ${platforms.join(', ')}`);
+    if (platforms.includes('etsy')) {
+        try {
+            // TODO: Implement actual Etsy API logic here.
+            v2_1.logger.info(`Simulating Etsy publication for project ${projectId}`);
+            results.etsy = { success: true, listingId: `etsy_placeholder_${Date.now()}` };
+        }
+        catch (error) {
+            v2_1.logger.error(`Error publishing to Etsy for project ${projectId}:`, error);
+            results.etsy = { success: false, error: error.message };
+        }
+    }
+    if (platforms.includes('tpt')) {
+        // TODO: Implement actual TPT API logic here.
+        v2_1.logger.warn(`TPT publication for project ${projectId} is not yet implemented.`);
+        results.tpt = { success: false, error: 'TPT API not implemented yet.' };
+    }
+    return { status: 'completed', results };
+});
+// --- AI Training Data & Seeding Functions ---
+/**
  * Seeds the database with "golden examples" from a training file.
  * This function reads a .jsonl file from Cloud Storage and creates
  * corresponding projects and templates in Firestore.
@@ -100,7 +152,6 @@ exports.seedGoldenExamples = (0, https_1.onCall)(async (request) => {
         if (!exists) {
             throw new https_1.HttpsError('not-found', `The file ${filePath} does not exist in the default bucket.`);
         }
-        // Correctly access the Buffer from the returned array before calling .toString()
         const fileContents = (await file.download())[0].toString('utf-8');
         const lines = fileContents.split('\n').filter(line => line.trim() !== '');
         let lineCount = 0;
@@ -135,54 +186,8 @@ exports.seedGoldenExamples = (0, https_1.onCall)(async (request) => {
     }
 });
 /**
- * A scheduled function that runs daily to collect new training data,
- * format it as JSONL, and upload it to Cloud Storage for fine-tuning.
+ * Marks a project's generated content to be included in the next training data export.
  */
-exports.dailyDataCollector = (0, scheduler_1.onSchedule)("every 24 hours", async () => {
-    v2_1.logger.info("Starting daily data collection for AI training.");
-    const trainingDataQuery = db.collection("ai_training_data")
-        .where("is_for_training", "==", true)
-        .where("exported_to_gcs", "==", false);
-    const snapshot = await trainingDataQuery.get();
-    if (snapshot.empty) {
-        v2_1.logger.info("No new training data to collect today.");
-        // Scheduled functions should not return a value.
-        return;
-    }
-    let jsonlContent = "";
-    const docsToUpdate = [];
-    snapshot.forEach(doc => {
-        const data = doc.data();
-        // Assuming the data has `input_text` and `output_text` fields
-        const line = JSON.stringify({
-            input_text: data.prompt,
-            output_text: data.completion,
-        });
-        jsonlContent += line + "\n";
-        docsToUpdate.push(doc.ref);
-    });
-    const date = new Date().toISOString().split('T')[0];
-    const fileName = `training-export-${date}.jsonl`;
-    const bucket = storage.bucket('vertex-bucket-sparky-firebase'); // Use the dedicated Vertex AI bucket
-    const file = bucket.file(`training-data/${fileName}`);
-    try {
-        await file.save(jsonlContent, { contentType: 'application/jsonl' });
-        v2_1.logger.info(`Successfully uploaded ${fileName} to Cloud Storage.`);
-        // After successful upload, mark documents as exported
-        const batch = db.batch();
-        docsToUpdate.forEach(ref => {
-            batch.update(ref, { exported_to_gcs: true });
-        });
-        await batch.commit();
-        v2_1.logger.info(`Marked ${docsToUpdate.length} documents as exported.`);
-    }
-    catch (error) {
-        v2_1.logger.error("Failed to upload training data or update documents:", error);
-        // The error is logged, no need to return anything.
-        return;
-    }
-});
-// --- Existing Functions ---
 exports.markForTuning = (0, https_1.onCall)(async (request) => {
     if (!request.auth) {
         throw new https_1.HttpsError("unauthenticated", "The function must be called while authenticated.");
@@ -196,10 +201,10 @@ exports.markForTuning = (0, https_1.onCall)(async (request) => {
         await trainingDocRef.set({
             prompt: originalPrompt,
             is_for_training: true,
-            exported_to_gcs: false, // Add this flag for the collector
+            exported_to_gcs: false,
             markedAt: admin.firestore.FieldValue.serverTimestamp(),
         }, { merge: true });
-        v2_1.logger.info(`Project ${projectId} marked for tuning.`);
+        v2_1.logger.info(`Project ${projectId} marked for tuning by user ${request.auth.uid}.`);
         return { success: true, message: "Project successfully marked for tuning." };
     }
     catch (error) {
@@ -207,11 +212,66 @@ exports.markForTuning = (0, https_1.onCall)(async (request) => {
         throw new https_1.HttpsError("internal", "Failed to mark project for tuning.");
     }
 });
+/**
+ * A scheduled function that runs daily to collect new training data,
+ * format it as JSONL, and upload it to Cloud Storage for fine-tuning.
+ */
+exports.dailyDataCollector = (0, scheduler_1.onSchedule)("every 24 hours", async () => {
+    v2_1.logger.info("Starting daily data collection for AI training.");
+    const trainingDataQuery = db.collection("ai_training_data")
+        .where("is_for_training", "==", true)
+        .where("exported_to_gcs", "==", false);
+    const snapshot = await trainingDataQuery.get();
+    if (snapshot.empty) {
+        v2_1.logger.info("No new training data to collect today.");
+        return;
+    }
+    let jsonlContent = "";
+    const docsToUpdate = [];
+    snapshot.forEach(doc => {
+        const data = doc.data();
+        const line = JSON.stringify({
+            input_text: data.prompt,
+            output_text: data.completion,
+        });
+        jsonlContent += line + "\n";
+        docsToUpdate.push(doc.ref);
+    });
+    const date = new Date().toISOString().split('T')[0];
+    const fileName = `training-export-${date}.jsonl`;
+    const bucket = storage.bucket('vertex-bucket-sparky-firebase');
+    const file = bucket.file(`training-data/${fileName}`);
+    try {
+        await file.save(jsonlContent, { contentType: 'application/jsonl' });
+        v2_1.logger.info(`Successfully uploaded ${fileName} to Cloud Storage.`);
+        const batch = db.batch();
+        docsToUpdate.forEach(ref => {
+            batch.update(ref, { exported_to_gcs: true });
+        });
+        await batch.commit();
+        v2_1.logger.info(`Marked ${docsToUpdate.length} documents as exported.`);
+    }
+    catch (error) {
+        v2_1.logger.error("Failed to upload training data or update documents:", error);
+        return;
+    }
+});
+/**
+ * Triggered when a new training data file is uploaded to Cloud Storage.
+ * This function should initiate the Vertex AI fine-tuning job.
+ */
 exports.triggerVertexAIFineTune = (0, storage_1.onObjectFinalized)({
     bucket: "vertex-bucket-sparky-firebase",
 }, async (event) => {
-    v2_1.logger.info(`New training data file detected: ${event.data.name}`);
-    // Placeholder for Vertex AI fine-tuning job logic
+    const filePath = event.data.name;
+    if (!filePath.startsWith('training-data/')) {
+        v2_1.logger.info(`File ${filePath} is not a training file, skipping tuning job.`);
+        return;
+    }
+    v2_1.logger.info(`New training data file detected: ${filePath}. Initiating fine-tuning job.`);
+    // TODO: Add logic to call Vertex AI SDK to start a new fine-tuning job
+    // using the file at `gs://${event.data.bucket}/${filePath}`.
+    // After starting the job, you might want to log the job ID.
     return;
 });
 //# sourceMappingURL=index.js.map
