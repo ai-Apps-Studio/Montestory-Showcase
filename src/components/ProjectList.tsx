@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Loader2, Folder, FilePlus, Search } from 'lucide-react';
 import { Project } from '@/types';
 import { useAppState } from '@/contexts/AppContext';
@@ -22,10 +22,13 @@ interface ProjectListProps {
   onCreateNew: () => void;
 }
 
+const PROJECTS_PER_PAGE = 8;
+
 export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) {
   const { projects, isLoadingProjects } = useAppState();
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState('modifiedDate'); // 'modifiedDate' or 'name'
+  const [currentPage, setCurrentPage] = useState(1);
 
   const sortedAndFilteredProjects = useMemo(() => {
     const filtered = projects.filter(project =>
@@ -44,6 +47,19 @@ export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) 
 
     return filtered;
   }, [projects, searchTerm, sortBy]);
+
+  // Reset to the first page whenever the search term or sort order changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, sortBy]);
+
+  const paginatedProjects = useMemo(() => {
+    const startIndex = (currentPage - 1) * PROJECTS_PER_PAGE;
+    const endIndex = startIndex + PROJECTS_PER_PAGE;
+    return sortedAndFilteredProjects.slice(startIndex, endIndex);
+  }, [sortedAndFilteredProjects, currentPage]);
+
+  const totalPages = Math.ceil(sortedAndFilteredProjects.length / PROJECTS_PER_PAGE);
 
   if (isLoadingProjects) {
     return (
@@ -97,9 +113,9 @@ export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) 
         </div>
       </div>
 
-      {sortedAndFilteredProjects.length > 0 ? (
+      {paginatedProjects.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {sortedAndFilteredProjects.map(project => (
+          {paginatedProjects.map(project => (
             <Card
               key={project.id}
               onClick={() => onProjectSelect(project)}
@@ -127,6 +143,26 @@ export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) 
           <Search size={48} className="text-stone-400" />
           <h3 className="mt-4 text-lg font-semibold">No Projects Found</h3>
           <p className="mt-1 text-sm text-stone-500">Your search for "{searchTerm}" did not match any projects.</p>
+        </div>
+      )}
+
+      {totalPages > 1 && (
+        <div className="mt-8 flex items-center justify-center gap-4">
+          <Button
+            variant="outline"
+            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+            disabled={currentPage === 1}
+          >
+            Previous
+          </Button>
+          <span className="text-sm font-medium">Page {currentPage} of {totalPages}</span>
+          <Button
+            variant="outline"
+            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+            disabled={currentPage === totalPages}
+          >
+            Next
+          </Button>
         </div>
       )}
     </>
