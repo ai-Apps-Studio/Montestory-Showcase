@@ -93,12 +93,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     let unsubscribe = () => {};
 
     const setupWorkspaceListener = async () => {
+      dispatch({ type: 'SET_IS_LOADING_WORKSPACES', payload: true });
       try {
         // Await the token result to ensure we have the latest claims
         const idTokenResult = await currentUser.getIdTokenResult();
         const userIsAdmin = !!idTokenResult.claims.admin;
         dispatch({ type: 'SET_IS_ADMIN', payload: userIsAdmin });
-        dispatch({ type: 'SET_IS_LOADING_WORKSPACES', payload: true });
 
         // Build the query based on the user's role.
         const workspacesRef = collection(db, 'workspaces');
