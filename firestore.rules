@@ -3,62 +3,73 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // User profile documents
-    match /users/{userId} {
-      // A user can create their own profile document.
-      allow create: if request.auth != null && request.auth.uid == userId;
-
-      // A user can read and update their own profile document.
-      allow read, update: if request.auth != null && request.auth.uid == userId;
+    // Helper function to check if the user is an authenticated admin
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
     }
 
-     // Workspaces collection - This was missing and caused the permissions error.
+    // Helper function to check if the user is a member of a specific workspace
+    // This is crucial for securing subcollections as well.
+    function isWorkspaceMember(workspaceId) {
+      // Use `get()` to read the parent workspace document.
+      // This requires the user to have 'get' permission on the workspace, which is granted below.
+      return request.auth != null && request.auth.uid in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.memberIds;
+    }
+
+    // Rules for Workspaces
     match /workspaces/{workspaceId} {
-      // Helper to check if the user is a member of the workspace.
-      // Assumes a 'members' array of UIDs on the workspace document.
-      function isMember() {
-        return request.auth.uid in resource.data.members;
+      // Admins can query the entire collection.
+      // Regular users' queries must include `where('memberIds', 'array-contains', request.auth.uid)`.
+      // The `get` rule secures individual document access.
+      allow list: if isAdmin();
+      allow get: if isAdmin() || isWorkspaceMember(workspaceId);
+
+      // Only admins can create, update, or delete workspaces.
+      // This is a simplification. You might want more granular control,
+      // e.g., allowing members with an 'owner' role to update.
+      allow create, update, delete: if isAdmin();
+
+      // Rules for Projects (subcollection of workspaces)
+      match /projects/{projectId} {
+        // Users can read/write projects only if they are members of the parent workspace.
+        // This is a simple and effective rule that covers create, update, delete.
+        allow read, write: if isWorkspaceMember(workspaceId);
       }
 
-      // Allow read, update, and delete by workspace members.
-      allow read, update, delete: if request.auth != null && isMember();
-
-      // Allow creation by any authenticated user.
-      allow create: if request.auth != null;
-
-      // Projects subcollection - This matches the structure used in your app.
-      match /projects/{projectId} {
-        // Helper to check if the user is a member of the parent workspace.
-        function isWorkspaceMember() {
-          return get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.members.hasAny([request.auth.uid]);
-        }
-
-        // Helper to check if the user is the owner of the project.
-        function isProjectOwner() {
-          return request.auth.uid == resource.data.ownerId;
-        }
-
-        // Allow read for any member of the workspace.
-        allow read: if request.auth != null && isWorkspaceMember();
-
-        // Allow delete only for the project owner.
-        allow delete: if request.auth != null && isProjectOwner();
-
-        // Allow creation for any workspace member, validating the new data.
-        // This adapts your original logic. Assumes project has 'title' and 'ownerId'.
-        allow create: if request.auth != null && isWorkspaceMember()
-                      && request.resource.data.ownerId == request.auth.uid
-                      && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 100
-                      && request.resource.data.createdDate == request.time
-                      && request.resource.data.updatedDate == request.time;
-
-        // Allow update only for the project owner, and only for specific fields.
-        allow update: if request.auth != null && isProjectOwner()
-                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'updatedDate'])
-                      && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 100
-                      && request.resource.data.updatedDate == request.time;
+      // Rules for other workspace subcollections (Categories, Tags, Visual Styles)
+      // These are managed from the app and should be restricted.
+      // A simple approach is to allow access only to workspace members.
+      match /workshopCategories/{categoryId} {
+        allow read, write: if isWorkspaceMember(workspaceId);
+      }
+      match /workshopTags/{tagId} {
+        allow read, write: if isWorkspaceMember(workspaceId);
+      }
+      match /visualStyles/{styleId} {
+        allow read, write: if isWorkspaceMember(workspaceId);
       }
     }
 
+    // Rules for Help Documentation, managed in AdminView
+    match /docs/{docId} {
+      // Any authenticated user can read help documents.
+      allow read: if request.auth != null;
+      // Only admins can create, update, or delete help documents.
+      allow write: if isAdmin();
+    }
+
+    // Rules for Templates, used in TemplateList
+    match /templates/{templateId} {
+      // Any authenticated user can read templates.
+      allow read: if request.auth != null;
+      // Only admins can create, update, or delete templates.
+      allow write: if isAdmin();
+    }
+
+    // Rules for User Profiles
+    match /users/{userId} {
+      // A user can create, read, and update their own profile document.
+      allow read, update, create: if request.auth != null && request.auth.uid == userId;
+    }
   }
 }
