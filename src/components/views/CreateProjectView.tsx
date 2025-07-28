@@ -51,6 +51,7 @@ export function CreateProjectView({ onProjectCreated, onBack }: CreateProjectVie
                 description: projectDescription,
                 createdDate: serverTimestamp(),
                 modifiedDate: serverTimestamp(),
+                isArchived: false, // Explicitly set new projects as not archived
             });
             toast.success("Project created successfully!");
             onProjectCreated(newDoc.id);

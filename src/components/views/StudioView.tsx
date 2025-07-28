@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useCallback, useEffect } from 'react';
-import { doc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/firebase';
 import { useAppState } from '@/contexts/AppContext';
 import { Project } from '@/types';
@@ -20,7 +20,7 @@ import {
   CardTitle,
   CardDescription,
 } from '@/components/ui/Card';
-import { Loader2, Trash2, ShieldAlert } from 'lucide-react';
+import { Loader2, Archive, ShieldAlert } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 interface StudioViewProps {
@@ -67,25 +67,25 @@ export function StudioView({ project, onBack }: StudioViewProps) {
         }
     }, [projectName, projectDescription, activeWorkspace, project.id]);
 
-    const handleDelete = useCallback(async () => {
+    const handleArchive = useCallback(async () => {
         if (!activeWorkspace) {
             toast.error("No active workspace selected.");
             return;
         }
 
-        if (!window.confirm("Are you sure you want to permanently delete this project? This action cannot be undone.")) {
+        if (!window.confirm("Are you sure you want to archive this project? It will be hidden from the main list but can be restored later.")) {
             return;
         }
 
         setIsSubmitting(true);
         try {
             const projectRef = doc(db, 'workspaces', activeWorkspace.id, 'projects', project.id);
-            await deleteDoc(projectRef);
-            toast.success("Project deleted successfully.");
+            await updateDoc(projectRef, { isArchived: true, modifiedDate: serverTimestamp() });
+            toast.success("Project archived successfully.");
             onBack(); // Go back to the project list
         } catch (error) {
-            console.error("Error deleting project: ", error);
-            toast.error("Failed to delete project.");
+            console.error("Error archiving project: ", error);
+            toast.error("Failed to archive project.");
             setIsSubmitting(false);
         }
     }, [activeWorkspace, project.id, onBack]);
@@ -120,17 +120,17 @@ export function StudioView({ project, onBack }: StudioViewProps) {
                 </CardFooter>
             </Card>
 
-            <Card className="mt-6 border-red-500/50 dark:border-red-500/30">
+            <Card className="mt-6 border-amber-500/50 dark:border-amber-500/30">
                 <CardHeader>
-                    <CardTitle className="text-red-600 dark:text-red-500 flex items-center gap-2"><ShieldAlert size={20} /> Danger Zone</CardTitle>
-                    <CardDescription>These actions are permanent and cannot be undone.</CardDescription>
+                    <CardTitle className="text-amber-600 dark:text-amber-500 flex items-center gap-2"><ShieldAlert size={20} /> Project Status</CardTitle>
+                    <CardDescription>Archiving a project will hide it from your main project list.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex justify-between items-center">
                     <div className="flex-grow">
-                        <p className="font-semibold">Delete this project</p>
-                        <p className="text-sm text-stone-500">Once you delete a project, there is no going back.</p>
+                        <p className="font-semibold">Archive this project</p>
+                        <p className="text-sm text-stone-500">You can restore archived projects later.</p>
                     </div>
-                    <Button variant="destructive" onClick={handleDelete} disabled={isSubmitting}><Trash2 className="mr-2 h-4 w-4" />Delete Project</Button>
+                    <Button variant="outline" onClick={handleArchive} disabled={isSubmitting}><Archive className="mr-2 h-4 w-4" />Archive Project</Button>
                 </CardContent>
             </Card>
         </div>
