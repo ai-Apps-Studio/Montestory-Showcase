@@ -3,63 +3,60 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
+import { db } from '@/firebase';
 import {
   collection,
   query,
   where,
-  onSnapshot,
   orderBy,
-  doc,
-  updateDoc,
+  onSnapshot,
+  Timestamp,
 } from 'firebase/firestore';
-import { db } from '@/firebase';
-import { useAppState } from '@/contexts/AppContext';
-import { Project } from '@/types';
+import { Workspace, Project } from '@/types';
+import toast from 'react-hot-toast';
 
-/**
- * Custom hook to manage fetching and archiving projects for the active workspace.
- * @returns An object containing projects, loading state, error state, and an archive function.
- */
-export function useProjects() {
-  const { activeWorkspace } = useAppState();
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export function useProjects(activeWorkspace: Workspace | null) {
+    const [projects, setProjects] = useState<Project[]>([]);
+    const [isLoadingProjects, setIsLoadingProjects] = useState(true);
+    const [error, setError] = useState<Error | null>(null);
 
-  useEffect(() => {
-    if (!activeWorkspace) {
-      setProjects([]);
-      setIsLoading(false);
-      return;
-    }
+    useEffect(() => {
+        if (!activeWorkspace) {
+            setProjects([]);
+            setIsLoadingProjects(false);
+            return;
+        }
 
-    setIsLoading(true);
-    setError(null);
+        setIsLoadingProjects(true);
+        setError(null);
+        const projectsRef = collection(db, 'workspaces', activeWorkspace.id, 'projects');
+        const q = query(
+            projectsRef,
+            where("isArchived", "==", false), // Only fetch projects that are not archived
+            orderBy('createdDate', 'desc')
+        );
 
-    const projectsRef = collection(db, "workspaces", activeWorkspace.id, "projects");
-    const q = query(projectsRef, where("status", "!=", "archived"), orderBy("status"), orderBy("updatedDate", "desc"));
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+            const fetchedProjects: Project[] = [];
+            snapshot.forEach((doc) => {
+                const data = doc.data();
+                if (!data.createdDate) {
+                    data.createdDate = Timestamp.now();
+                }
+                fetchedProjects.push({ id: doc.id, ...data } as Project);
+            });
+            setProjects(fetchedProjects);
+            setIsLoadingProjects(false);
+        }, (err) => {
+            console.error("Error fetching projects: ", err);
+            toast.error("Failed to load projects for the workspace.");
+            setError(err);
+            setIsLoadingProjects(false);
+        });
 
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const fetchedProjects = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Project));
-      setProjects(fetchedProjects);
-      setIsLoading(false);
-    }, (err) => {
-      console.error("Error fetching projects in useProjects hook:", err);
-      setError("Failed to load projects.");
-      setIsLoading(false);
-    });
+        return () => unsubscribe();
+    }, [activeWorkspace]);
 
-    return () => unsubscribe();
-  }, [activeWorkspace]);
-
-  const archiveProject = useCallback(async (projectId: string) => {
-    if (!activeWorkspace) {
-        throw new Error("No active workspace to archive project from.");
-    }
-    const projectRef = doc(db, "workspaces", activeWorkspace.id, "projects", projectId);
-    await updateDoc(projectRef, { status: 'archived' });
-  }, [activeWorkspace]);
-
-  return { projects, isLoading, error, archiveProject };
+    return { projects, isLoadingProjects, error };
 }
