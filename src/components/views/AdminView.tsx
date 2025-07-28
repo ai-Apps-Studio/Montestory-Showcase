@@ -18,11 +18,12 @@ import {
 } from 'firebase/firestore';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Loader2, PlusCircle, Edit, Trash2 } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, Trash2, ShieldAlert } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Textarea } from '@/components/ui/Textarea';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { useAppState } from '@/contexts/AppContext';
 
 interface HelpDoc {
     id: string;
@@ -32,6 +33,7 @@ interface HelpDoc {
 }
 
 export function AdminView() {
+    const { isAdmin } = useAppState();
     const [docs, setDocs] = useState<HelpDoc[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -39,6 +41,12 @@ export function AdminView() {
 
     // Set up a real-time listener for the documents collection
     useEffect(() => {
+        // Only fetch data if the user is confirmed to be an admin
+        if (!isAdmin) {
+            setIsLoading(false);
+            return;
+        }
+
         const docsCollectionRef = collection(db, 'docs');
         const q = query(docsCollectionRef, orderBy('createdAt', 'desc'));
 
@@ -54,7 +62,7 @@ export function AdminView() {
 
         // Cleanup the listener when the component unmounts
         return () => unsubscribe();
-    }, []);
+    }, [isAdmin]); // Re-run effect if admin status changes
 
     const handleSave = useCallback(async () => {
         if (!editingDoc || !editingDoc.title?.trim() || !editingDoc.content?.trim()) {
@@ -65,17 +73,15 @@ export function AdminView() {
         try {
             const { id, title, content } = editingDoc;
             if (id) {
-                // Update existing document
                 const docRef = doc(db, 'docs', id);
                 await updateDoc(docRef, { title, content });
                 toast.success("Document updated successfully!");
             } else {
-                // Create new document
                 const docsCollectionRef = collection(db, 'docs');
                 await addDoc(docsCollectionRef, { title, content, createdAt: serverTimestamp() });
                 toast.success("Document created successfully!");
             }
-            setEditingDoc(null); // Close the form
+            setEditingDoc(null);
         } catch (error) {
             console.error("Error saving document: ", error);
             toast.error("Failed to save document.");
@@ -96,6 +102,16 @@ export function AdminView() {
         }
     }, []);
 
+    if (!isAdmin && !isLoading) {
+        return (
+            <div className="p-6 flex flex-col items-center text-center">
+                <ShieldAlert className="h-12 w-12 text-red-500" />
+                <h1 className="mt-4 text-2xl font-bold">Access Denied</h1>
+                <p className="mt-2 text-stone-600">You do not have permission to view this page.</p>
+            </div>
+        );
+    }
+
     return (
         <div>
             <PageHeader
@@ -107,7 +123,6 @@ export function AdminView() {
                 </Button>
             </PageHeader>
 
-            {/* Form for adding/editing */}
             {editingDoc && (
                 <Card className="mb-6 animate-in fade-in-50">
                     <CardHeader>
@@ -145,7 +160,6 @@ export function AdminView() {
                 </Card>
             )}
 
-            {/* List of existing documents */}
             {isLoading ? (
                 <div className="flex justify-center items-center p-10">
                     <Loader2 className="h-8 w-8 animate-spin text-stone-400" />
