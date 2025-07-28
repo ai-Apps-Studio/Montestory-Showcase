@@ -1,10 +1,38 @@
-import { useState } from 'react';
-import type { AppSettings } from '../types';
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
-const globalInitialAppSettings: AppSettings = { apiKey: '', brandName: 'AI Creative Studio', defaultLanguage: 'en', };
+import { useState, useEffect }s from 'react';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '@/firebase';
+import { AppSettings } from '@/types';
 
-export const useGlobalAppSettings = () => {
-  const [storedValue, setStoredValue] = useState<AppSettings>(() => { try { const item = window.localStorage.getItem('appSettings_aiwp_v4_global'); return item ? JSON.parse(item) : globalInitialAppSettings; } catch (error) { return globalInitialAppSettings; } });
-  const setValue = (value: AppSettings | ((val: AppSettings) => AppSettings)) => { try { const valueToStore = value instanceof Function ? value(storedValue) : value; setStoredValue(valueToStore); window.localStorage.setItem('appSettings_aiwp_v4_global', JSON.stringify(valueToStore)); } catch (error) { console.error('Error setting appSettings in localStorage:', error); } };
-  return [storedValue, setValue] as const;
-};
+export function useGlobalAppSettings() {
+  const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const configRef = doc(db, 'app_config', 'settings');
+        const configDoc = await getDoc(configRef);
+        if (configDoc.exists()) {
+          setSettings(configDoc.data() as AppSettings);
+        }
+      } catch (err) {
+        console.error("Error fetching app settings:", err);
+        setError("Failed to load application settings.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchSettings();
+  }, []);
+
+  return { settings, isLoading, error };
+}
