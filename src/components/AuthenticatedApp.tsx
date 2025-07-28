@@ -4,16 +4,24 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { Routes, Route, Link } from 'react-router-dom';
 import { useAppState } from '@/contexts/AppContext';
 import { Project } from '@/types';
 import { ProjectList } from './ProjectList';
 import { StudioView } from './views/StudioView';
 import { CreateProjectView } from './views/CreateProjectView';
-import { Loader2 } from 'lucide-react';
+import { Button } from './ui/Button';
+import { Loader2, Archive } from 'lucide-react';
 import { PageHeader } from './ui/PageHeader';
+import { ArchivedProjectsView } from './views/ArchivedProjectsView';
 
-export function AuthenticatedApp() {
-    const { activeWorkspace, isLoadingWorkspaces, projects } = useAppState();
+/**
+ * The main dashboard component for authenticated users.
+ * It handles the state for the main project list view, including
+ * selecting a project for editing or creating a new one.
+ */
+function ProjectsDashboard() {
+    const { activeWorkspace, projects } = useAppState();
     const [selectedProject, setSelectedProject] = useState<Project | null>(null);
     const [isCreating, setIsCreating] = useState(false);
     const [newlyCreatedProjectId, setNewlyCreatedProjectId] = useState<string | null>(null);
@@ -37,10 +45,6 @@ export function AuthenticatedApp() {
         setNewlyCreatedProjectId(projectId);
     };
 
-    if (isLoadingWorkspaces) {
-        return <div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
-    }
-
     if (!activeWorkspace) {
         return (
             <div className="p-8 text-center">
@@ -61,8 +65,30 @@ export function AuthenticatedApp() {
 
     return (
         <main className="container mx-auto p-4 sm:p-6">
-            <PageHeader title="Projects" description={`Projects in the "${activeWorkspace.name}" workspace.`} />
+            <PageHeader
+                title="Projects"
+                description={`Projects in the "${activeWorkspace.name}" workspace.`}
+            >
+                <Link to="/archive">
+                    <Button variant="outline"><Archive className="mr-2 h-4 w-4" /> View Archive</Button>
+                </Link>
+            </PageHeader>
             <ProjectList onProjectSelect={setSelectedProject} onCreateNew={() => setIsCreating(true)} />
         </main>
+    );
+}
+
+export function AuthenticatedApp() {
+    const { isLoadingWorkspaces } = useAppState();
+
+    if (isLoadingWorkspaces) {
+        return <div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+    }
+
+    return (
+        <Routes>
+            <Route path="/" element={<ProjectsDashboard />} />
+            <Route path="/archive" element={<ArchivedProjectsView />} />
+        </Routes>
     );
 }
