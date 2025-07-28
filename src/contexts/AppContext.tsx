@@ -11,16 +11,19 @@ import React, {
   ReactNode,
   Dispatch,
 } from 'react';
-import { collection, onSnapshot, query, where, orderBy } from 'firebase/firestore';
+import { collection, onSnapshot, query, where, orderBy, Timestamp } from 'firebase/firestore';
 import { db } from '@/firebase';
 import { useAuth } from './AuthContext';
-import { Workspace } from '@/types';
+import { Workspace, Project } from '@/types';
+import toast from 'react-hot-toast';
 
 interface AppState {
   workspaces: Workspace[];
   activeWorkspace: Workspace | null;
   isLoadingWorkspaces: boolean;
   isAdmin: boolean;
+  projects: Project[];
+  isLoadingProjects: boolean;
 }
 
 type AppAction =
@@ -28,6 +31,8 @@ type AppAction =
   | { type: 'SET_ACTIVE_WORKSPACE'; payload: Workspace | null }
   | { type: 'SET_IS_LOADING_WORKSPACES'; payload: boolean }
   | { type: 'SET_IS_ADMIN'; payload: boolean }
+  | { type: 'SET_PROJECTS'; payload: Project[] }
+  | { type: 'SET_IS_LOADING_PROJECTS'; payload: boolean }
   | { type: 'RESET_STATE' };
 
 const initialState: AppState = {
@@ -35,6 +40,8 @@ const initialState: AppState = {
   activeWorkspace: null,
   isLoadingWorkspaces: true,
   isAdmin: false,
+  projects: [],
+  isLoadingProjects: true,
 };
 
 function appReducer(state: AppState, action: AppAction): AppState {
@@ -53,6 +60,10 @@ function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, isLoadingWorkspaces: action.payload };
     case 'SET_IS_ADMIN':
       return { ...state, isAdmin: action.payload };
+    case 'SET_PROJECTS':
+      return { ...state, projects: action.payload };
+    case 'SET_IS_LOADING_PROJECTS':
+      return { ...state, isLoadingProjects: action.payload };
     case 'RESET_STATE':
       localStorage.removeItem('activeWorkspaceId');
       return { ...initialState, isLoadingWorkspaces: false };
@@ -131,6 +142,41 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     // The effect cleanup function, which will be called on unmount
     return () => unsubscribe();
   }, [currentUser]);
+
+  // Effect to fetch projects for the active workspace
+  useEffect(() => {
+    if (!state.activeWorkspace) {
+      dispatch({ type: 'SET_PROJECTS', payload: [] });
+      dispatch({ type: 'SET_IS_LOADING_PROJECTS', payload: false });
+      return;
+    }
+
+    dispatch({ type: 'SET_IS_LOADING_PROJECTS', payload: true });
+    const projectsRef = collection(db, 'workspaces', state.activeWorkspace.id, 'projects');
+    const q = query(projectsRef, orderBy('createdDate', 'desc'));
+
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const fetchedProjects: Project[] = [];
+        snapshot.forEach((doc) => {
+          // Ensure createdDate is a valid Timestamp, defaulting if necessary
+          const data = doc.data();
+          if (!data.createdDate) {
+            data.createdDate = Timestamp.now();
+          }
+          fetchedProjects.push({ id: doc.id, ...data } as Project);
+        });
+        dispatch({ type: 'SET_PROJECTS', payload: fetchedProjects });
+        dispatch({ type: 'SET_IS_LOADING_PROJECTS', payload: false });
+      }, (error) => {
+        console.error("Error fetching projects: ", error);
+        toast.error("Failed to load projects for the workspace.");
+        dispatch({ type: 'SET_IS_LOADING_PROJECTS', payload: false });
+      });
+
+    return () => unsubscribe();
+  }, [state.activeWorkspace]);
 
   return (
     <AppStateContext.Provider value={state}>
