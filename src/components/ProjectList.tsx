@@ -3,10 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Loader2, Folder, FilePlus, Search } from 'lucide-react';
 import { Project } from '@/types';
 import { useAppState, useAppDispatch } from '@/contexts/AppContext';
+import { useIsIntersecting } from '@/hooks/useIsIntersecting';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import {
@@ -33,6 +34,17 @@ export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) 
   } = useAppState();
   const dispatch = useAppDispatch();
   const [searchTerm, setSearchTerm] = useState('');
+  const [loaderRef, isIntersecting] = useIsIntersecting({
+    root: null,
+    rootMargin: '200px', // Start loading 200px before the element is visible
+    threshold: 0,
+  });
+
+  useEffect(() => {
+    if (isIntersecting && hasMore && !isLoadingMore) {
+      loadMore();
+    }
+  }, [isIntersecting, hasMore, isLoadingMore, loadMore]);
 
   // Client-side search on the currently loaded projects
   const filteredProjects = useMemo(() => {
@@ -126,16 +138,9 @@ export function ProjectList({ onProjectSelect, onCreateNew }: ProjectListProps) 
         </div>
       )}
 
-      {!isLoadingProjects && hasMore && (
-        <div className="mt-8 flex items-center justify-center gap-4">
-          <Button
-            variant="outline"
-            onClick={loadMore}
-            disabled={isLoadingMore}
-          >
-            {isLoadingMore && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Load More
-          </Button>
+      {!isLoadingProjects && (
+        <div ref={loaderRef} className="mt-8 flex h-10 items-center justify-center">
+          {isLoadingMore && <Loader2 className="h-6 w-6 animate-spin text-stone-400" />}
         </div>
       )}
     </>
