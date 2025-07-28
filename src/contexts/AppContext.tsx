@@ -23,19 +23,27 @@ interface AppState {
   isAdmin: boolean;
   projects: Project[];
   isLoadingProjects: boolean;
+  // New properties for server-side pagination
+  hasMore: boolean;
+  loadMore: () => Promise<void>;
+  isLoadingMore: boolean;
+  sortBy: string;
 }
 
-// The reducer now only manages the active workspace
+// The reducer now manages the active workspace and project sorting
 type AppAction =
   | { type: 'SET_ACTIVE_WORKSPACE'; payload: Workspace | null }
-  | { type: 'RESET_STATE' };
+  | { type: 'RESET_STATE' }
+  | { type: 'SET_SORT_BY'; payload: string };
 
 interface ReducerState {
   activeWorkspace: Workspace | null;
+  sortBy: string;
 }
 
 const initialReducerState: ReducerState = {
   activeWorkspace: null,
+  sortBy: 'modifiedDate', // Default sort order
 };
 
 function appReducer(state: ReducerState, action: AppAction): ReducerState {
@@ -47,6 +55,8 @@ function appReducer(state: ReducerState, action: AppAction): ReducerState {
         localStorage.removeItem('activeWorkspaceId');
       }
       return { ...state, activeWorkspace: action.payload };
+    case 'SET_SORT_BY':
+      return { ...state, sortBy: action.payload };
     case 'RESET_STATE':
       localStorage.removeItem('activeWorkspaceId');
       return initialReducerState;
@@ -68,7 +78,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
   const { workspaces, isLoadingWorkspaces, isAdmin } = useWorkspaces(currentUser);
 
   // Fetch projects using the custom hook, driven by the active workspace from the state
-  const { projects, isLoadingProjects } = useProjects(state.activeWorkspace);
+  const { projects, isLoadingProjects, hasMore, loadMore, isLoadingMore } = useProjects(state.activeWorkspace, state.sortBy);
 
   useEffect(() => {
     if (!currentUser) {
@@ -95,6 +105,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     isAdmin,
     projects,
     isLoadingProjects,
+    // Add new properties to the context value
+    hasMore,
+    loadMore,
+    isLoadingMore,
   };
 
   return (
