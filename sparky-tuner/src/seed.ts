@@ -19,7 +19,7 @@ if (admin.apps.length === 0) {
  * `training_data.jsonl` file and creates project documents in the
  * admin's primary workspace.
  */
-export const seedGoldenExamples = onCall(async (request) => {
+export const seedGoldenExamples = onCall({cors: true}, async (request) => {
   // 1. Security Check: Ensure the user is an admin.
   if (request.auth?.token.isAdmin !== true) {
     throw new HttpsError('permission-denied', 'You must be an admin to perform this action.');
