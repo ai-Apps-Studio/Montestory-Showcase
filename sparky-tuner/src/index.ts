@@ -3,8 +3,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { grantAdminRole } from './admin';
-import { generateProjectFromPrompt } from './ai';
-import { seedGoldenExamples } from './seed';
+// This file is the entrypoint for the 'sparky-tuner' Firebase Functions codebase.
+// It exports all the functions that should be deployed under this group.
 
-export { grantAdminRole, generateProjectFromPrompt, seedGoldenExamples };
+// AI-related functions
+export { generateProjectFromPrompt } from './ai';
+
+// Admin-related functions
+export { grantAdminRole, revokeAdminRole } from './admin';
+
+// Database seeding functions
+export { seedGoldenExamples } from './seed';
