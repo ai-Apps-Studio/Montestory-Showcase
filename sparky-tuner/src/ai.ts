@@ -63,7 +63,7 @@ export const generateProjectFromPrompt = onCall<{ prompt: string }>(async (reque
   try {
     const result = await genAI.models.generateContent({
       model: model,
-      generationConfig: {
+      config: {
         temperature: 0.7,
         topP: 0.95,
         topK: 40,
@@ -74,10 +74,9 @@ export const generateProjectFromPrompt = onCall<{ prompt: string }>(async (reque
       // This is the standard way to provide system instructions in a multi-turn format.
       contents: [{ role: 'user', parts: [{ text: SYSTEM_PROMPT }, { text: userPrompt }] }],
     });
-    const response = result.response;
 
     // The new SDK provides a simpler way to get the response text
-    const blueprint = response.text();
+    const blueprint = result.text();
     if (!blueprint) {
       throw new HttpsError('internal', 'The AI model did not return a valid response.');
     }
