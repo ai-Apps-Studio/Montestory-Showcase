@@ -5,40 +5,35 @@ service cloud.firestore {
 
     // Helper function to check if the user is an authenticated admin
     function isAdmin() {
-      return request.auth != null && request.auth.token.admin == true;
+      // Corrected to use 'isAdmin' to match the backend custom claim
+      return request.auth != null && request.auth.token.isAdmin == true;
     }
 
     // Helper function to check if the user is a member of a specific workspace
-    // This is crucial for securing subcollections as well.
     function isWorkspaceMember(workspaceId) {
-      // Use `get()` to read the parent workspace document.
-      // This requires the user to have 'get' permission on the workspace, which is granted below.
+      // This function relies on the user having 'get' access to the parent workspace document.
       return request.auth != null && request.auth.uid in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.memberIds;
     }
 
     // Rules for Workspaces
     match /workspaces/{workspaceId} {
-      // Admins can query the entire collection.
-      // Regular users' queries must include `where('memberIds', 'array-contains', request.auth.uid)`.
-      // The `get` rule secures individual document access.
+      // Admins can list all workspaces.
       allow list: if isAdmin();
-      allow get: if isAdmin() || isWorkspaceMember(workspaceId);
+      
+      // A user can get a workspace document if they are an admin or if their UID is in that document's memberIds array.
+      // This rule avoids circular dependencies.
+      allow get: if isAdmin() || (request.auth != null && request.auth.uid in resource.data.memberIds);
 
       // Only admins can create, update, or delete workspaces.
-      // This is a simplification. You might want more granular control,
-      // e.g., allowing members with an 'owner' role to update.
       allow create, update, delete: if isAdmin();
 
       // Rules for Projects (subcollection of workspaces)
       match /projects/{projectId} {
         // Users can read/write projects only if they are members of the parent workspace.
-        // This is a simple and effective rule that covers create, update, delete.
         allow read, write: if isWorkspaceMember(workspaceId);
       }
 
       // Rules for other workspace subcollections (Categories, Tags, Visual Styles)
-      // These are managed from the app and should be restricted.
-      // A simple approach is to allow access only to workspace members.
       match /workshopCategories/{categoryId} {
         allow read, write: if isWorkspaceMember(workspaceId);
       }
@@ -50,19 +45,21 @@ service cloud.firestore {
       }
     }
 
+    // Public read for featured projects for the showcase page.
+    // This rule is separate to allow unauthenticated 'get' access only on specific documents.
+    match /workspaces/{workspaceId}/projects/{projectId} {
+      allow get: if resource.data.isFeatured == true;
+    }
+
     // Rules for Help Documentation, managed in AdminView
     match /docs/{docId} {
-      // Any authenticated user can read help documents.
       allow read: if request.auth != null;
-      // Only admins can create, update, or delete help documents.
       allow write: if isAdmin();
     }
 
     // Rules for Templates, used in TemplateList
     match /templates/{templateId} {
-      // Any authenticated user can read templates.
       allow read: if request.auth != null;
-      // Only admins can create, update, or delete templates.
       allow write: if isAdmin();
     }
 
