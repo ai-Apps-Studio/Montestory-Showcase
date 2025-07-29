@@ -5,14 +5,14 @@
 
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { logger } from 'firebase-functions/v2';
-import { GoogleGenerativeAI } from '@google-cloud/vertexai';
+import { VertexAI } from '@google-cloud/vertexai';
 
 // Initialize Vertex AI
 const project = process.env.GCLOUD_PROJECT || 'ai-play-learn-app';
 const location = 'us-central1';
 
-// Initialize the Vertex AI client
-const vertex_ai = new GoogleGenerativeAI({
+// Initialize the Vertex AI client with the correct class name
+const vertexAI = new VertexAI({
   project: project,
   location: location,
 });
@@ -21,6 +21,7 @@ const model = 'gemini-1.5-flash-001';
 
 const SYSTEM_PROMPT = `You are "Sparky", an expert pedagogical assistant for creating educational workshops and materials.
 Your task is to take a user's idea and transform it into a structured project blueprint in JSON format.
+The JSON output MUST be a single, valid JSON object and nothing else. Do not wrap it in markdown backticks.
 
 The JSON structure must contain:
 - "title": A creative and engaging title for the project.
@@ -47,16 +48,17 @@ Example JSON output:
   ]
 }`;
 
-const generativeModel = vertex_ai.getGenerativeModel({
+const generativeModel = vertexAI.getGenerativeModel({
   model: model,
   systemInstruction: {
-    role: 'system',
     parts: [{ text: SYSTEM_PROMPT }],
   },
   generationConfig: {
     maxOutputTokens: 8192,
     temperature: 0.7,
     topP: 0.95,
+    // responseMimeType is not a standard property in this SDK's generationConfig
+    // The prompt is sufficient to ask for JSON.
   },
 });
 
@@ -73,9 +75,12 @@ export const generateProjectFromPrompt = onCall<{ prompt: string }>(async (reque
   logger.info(`Generating project for user ${request.auth.uid} with prompt: "${userPrompt}"`);
 
   try {
-    const result = await generativeModel.generateContent(userPrompt);
-    // The response is accessed directly from the result object
-    const blueprint = JSON.stringify(result.response.candidates?.[0]?.content?.parts?.[0]?.text || '');
+    const req = {
+      contents: [{role: 'user', parts: [{text: userPrompt}]}],
+    };
+    const result = await generativeModel.generateContent(req);
+    const response = result.response;
+    const blueprint = response.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
     logger.info(`Successfully generated blueprint for user ${request.auth.uid}`);
     return { blueprint };
