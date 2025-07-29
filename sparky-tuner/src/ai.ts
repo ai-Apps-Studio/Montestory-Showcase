@@ -5,15 +5,14 @@
 
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { logger } from 'firebase-functions/v2';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenerativeAI } from '@google-cloud/vertexai';
 
 // Initialize Vertex AI
 const project = process.env.GCLOUD_PROJECT || 'ai-play-learn-app';
 const location = 'us-central1';
 
-// Initialize with the new, recommended SDK for Gemini
-const genAI = new GoogleGenAI({
-  vertexai: true,
+// Initialize the Vertex AI client
+const vertex_ai = new GoogleGenerativeAI({
   project: project,
   location: location,
 });
@@ -48,6 +47,19 @@ Example JSON output:
   ]
 }`;
 
+const generativeModel = vertex_ai.getGenerativeModel({
+  model: model,
+  systemInstruction: {
+    role: 'system',
+    parts: [{ text: SYSTEM_PROMPT }],
+  },
+  generationConfig: {
+    maxOutputTokens: 8192,
+    temperature: 0.7,
+    topP: 0.95,
+  },
+});
+
 export const generateProjectFromPrompt = onCall<{ prompt: string }>(async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'You must be logged in to use this feature.');
@@ -61,21 +73,9 @@ export const generateProjectFromPrompt = onCall<{ prompt: string }>(async (reque
   logger.info(`Generating project for user ${request.auth.uid} with prompt: "${userPrompt}"`);
 
   try {
-    // The new SDK calls generateContent directly on the models property
-    const result = await genAI.models.generateContent({
-      model: model,
-      contents: [{ role: 'user', parts: [{ text: SYSTEM_PROMPT }, { text: userPrompt }] }],
-      generationConfig: {
-        temperature: 0.7,
-        topP: 0.95,
-        topK: 40,
-        maxOutputTokens: 8192,
-        responseMimeType: 'application/json',
-      },
-    });
-
-    // The response object has a `text` property which is a function
-    const blueprint = result.response.text();
+    const result = await generativeModel.generateContent(userPrompt);
+    // The response is accessed directly from the result object
+    const blueprint = JSON.stringify(result.response.candidates?.[0]?.content?.parts?.[0]?.text || '');
 
     logger.info(`Successfully generated blueprint for user ${request.auth.uid}`);
     return { blueprint };
