@@ -4,17 +4,20 @@
  */
 
 import React, { useState, useCallback } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import { getFunctions, httpsCallable } from 'firebase/functions';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/firebase';
+import { useAppState } from '@/contexts/AppContext';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
-import { Loader2, Sparkles, Save, AlertTriangle } from 'lucide-react';
+import { Loader2, Sparkles, Save, AlertTriangle, History } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Project } from '@/types';
 
 const functions = getFunctions();
 // Assuming a function 'generateProjectFromPrompt' exists.
-// We will create this in a later step.
 const generateProjectCallable = httpsCallable(functions, 'generateProjectFromPrompt');
 
 function BlueprintCanvas({
@@ -22,11 +25,13 @@ function BlueprintCanvas({
   isLoading,
   error,
   onSave,
+  isSaving,
 }: {
   project: Partial<Project> | null;
   isLoading: boolean;
   error: string | null;
   onSave: () => void;
+  isSaving: boolean;
 }) {
   if (error) {
     return (
@@ -62,8 +67,8 @@ function BlueprintCanvas({
     <>
       <h2 className="text-xl font-bold text-stone-800 dark:text-white mb-2">{project.title || 'Untitled Project'}</h2>
       <div className="p-4 bg-stone-100 dark:bg-stone-800 rounded-md mb-4"><pre className="text-xs whitespace-pre-wrap"><code>{JSON.stringify(project, null, 2)}</code></pre></div>
-      <Button onClick={onSave} className="w-full">
-        <Save className="mr-2 h-4 w-4" />
+      <Button onClick={onSave} className="w-full" disabled={isSaving}>
+        {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
         Save Project
       </Button>
     </>
@@ -72,14 +77,22 @@ function BlueprintCanvas({
 
 export function WorkshopEditor() {
   const [prompt, setPrompt] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(false); // For generation
+  const [isSaving, setIsSaving] = useState(false); // For saving
   const [generatedProject, setGeneratedProject] = useState<Partial<Project> | null>(null);
+  const [promptHistory, setPromptHistory] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const { activeWorkspace } = useAppState();
+  const navigate = useNavigate();
 
   const handleGenerate = useCallback(async () => {
     if (!prompt.trim()) {
       toast.error('Please enter a prompt to generate a project.');
       return;
+    }
+    // Add to history if it's a new prompt, keeping the list to a max of 5
+    if (!promptHistory.includes(prompt)) {
+      setPromptHistory(prev => [prompt, ...prev.slice(0, 4)]);
     }
     setIsLoading(true);
     setGeneratedProject(null);
@@ -98,15 +111,45 @@ export function WorkshopEditor() {
     } finally {
       setIsLoading(false);
     }
-  }, [prompt]);
+  }, [prompt, promptHistory]);
 
-  const handleSaveProject = () => {
-    // Logic to save the project to Firestore will be implemented here.
-    toast('Save functionality will be implemented soon!', { icon: '🚧' });
-  };
+  const handleSaveProject = useCallback(async () => {
+    if (!activeWorkspace) {
+      toast.error('No active workspace. Please select one.');
+      return;
+    }
+    if (!generatedProject) {
+      toast.error('No project blueprint to save.');
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const projectsRef = collection(db, 'workspaces', activeWorkspace.id, 'projects');
+      await addDoc(projectsRef, {
+        ...generatedProject,
+        name: generatedProject.title || 'Untitled Project', // Ensure 'name' field exists for compatibility
+        createdDate: serverTimestamp(),
+        modifiedDate: serverTimestamp(),
+        isArchived: false,
+      });
+      toast.success('Project saved successfully!');
+      navigate('/'); // Navigate back to the project list
+    } catch (error: any) {
+      console.error('Error saving project:', error);
+      toast.error(`Failed to save project: ${error.message}`);
+    } finally {
+      setIsSaving(false);
+    }
+  }, [activeWorkspace, generatedProject, navigate]);
 
   return (
-    <div className="p-4 sm:p-6">
+    <main className="container mx-auto p-4 sm:p-6">
+      <div className="mb-6">
+        <Link to="/">
+          <Button variant="outline">&larr; Back to Projects</Button>
+        </Link>
+      </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Chat/Prompt Panel */}
         <Card>
@@ -129,6 +172,27 @@ export function WorkshopEditor() {
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Generate Blueprint
               </Button>
+
+              {promptHistory.length > 0 && (
+                <div className="pt-4 border-t border-stone-200 dark:border-stone-700">
+                  <h4 className="text-sm font-semibold text-stone-600 dark:text-stone-300 mb-2 flex items-center gap-2">
+                    <History size={16} />
+                    Recent Prompts
+                  </h4>
+                  <div className="space-y-1 max-h-32 overflow-y-auto">
+                    {promptHistory.map((histPrompt, index) => (
+                      <button
+                        key={index}
+                        onClick={() => setPrompt(histPrompt)}
+                        className="w-full text-left text-sm text-stone-500 dark:text-stone-400 p-2 rounded-md hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors truncate"
+                        title={histPrompt}
+                      >
+                        {histPrompt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -139,22 +203,16 @@ export function WorkshopEditor() {
             <CardTitle>Generated Blueprint</CardTitle>
           </CardHeader>
           <CardContent>
-            {generatedProject ? (
-              <pre className="text-sm bg-stone-100 dark:bg-stone-800 p-4 rounded-md overflow-x-auto">
-                {JSON.stringify(generatedProject, null, 2)}
-              </pre>
-            ) : (
-              <p className="text-stone-500">The generated project blueprint will appear here.</p>
-            )}
-            {generatedProject && (
-              <Button onClick={handleSaveProject} className="mt-4 w-full">
-                <Save className="mr-2 h-4 w-4" />
-                Save Project
-              </Button>
-            )}
+            <BlueprintCanvas
+              project={generatedProject}
+              isLoading={isLoading}
+              error={error}
+              onSave={handleSaveProject}
+              isSaving={isSaving}
+            />
           </CardContent>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }
