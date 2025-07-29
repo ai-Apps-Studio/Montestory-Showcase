@@ -5,28 +5,23 @@
 
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { logger } from 'firebase-functions/v2';
-import VertexAI from '@google-cloud/aiplatform';
+import { GoogleGenAI } from '@google/genai';
 
 // Initialize Vertex AI
 const project = process.env.GCLOUD_PROJECT || 'ai-play-learn-app';
 const location = 'us-central1';
-const vertex_ai = new VertexAI({ project, location });
+
+// Initialize with the new, recommended SDK for Gemini
+const genAI = new GoogleGenAI({
+  vertexai: true,
+  project: project,
+  location: location,
+});
 
 const model = 'gemini-1.5-flash-001';
 
-const generativeModel = vertex_ai.getGenerativeModel({
-  model: model,
-  generationConfig: {
-    temperature: 0.7,
-    topP: 0.95,
-    topK: 40,
-    maxOutputTokens: 8192,
-  },
-});
-
 const SYSTEM_PROMPT = `You are "Sparky", an expert pedagogical assistant for creating educational workshops and materials.
 Your task is to take a user's idea and transform it into a structured project blueprint in JSON format.
-The JSON output MUST be a single, valid JSON object and nothing else. Do not wrap it in markdown backticks.
 
 The JSON structure must contain:
 - "title": A creative and engaging title for the project.
@@ -53,6 +48,20 @@ Example JSON output:
   ]
 }`;
 
+const generativeModel = genAI.getGenerativeModel({
+  model: model,
+  // Use the dedicated field for system instructions for better results
+  systemInstruction: SYSTEM_PROMPT,
+  generationConfig: {
+    temperature: 0.7,
+    topP: 0.95,
+    topK: 40,
+    maxOutputTokens: 8192,
+    // Enforce JSON output directly through the API
+    responseMimeType: 'application/json',
+  },
+});
+
 export const generateProjectFromPrompt = onCall<{ prompt: string }>(async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'You must be logged in to use this feature.');
@@ -66,15 +75,16 @@ export const generateProjectFromPrompt = onCall<{ prompt: string }>(async (reque
   logger.info(`Generating project for user ${request.auth.uid} with prompt: "${userPrompt}"`);
 
   try {
-    const req = { contents: [{ role: 'user', parts: [{ text: SYSTEM_PROMPT }, { text: userPrompt }] }] };
-    const result = await generativeModel.generateContent(req);
+    // With systemInstruction, we only need to send the user's prompt
+    const result = await generativeModel.generateContent(userPrompt);
     const response = result.response;
 
-    if (!response.candidates?.[0]?.content?.parts?.[0]?.text) {
+    // The new SDK provides a simpler way to get the response text
+    const blueprint = response.text();
+    if (!blueprint) {
       throw new HttpsError('internal', 'The AI model did not return a valid response.');
     }
 
-    const blueprint = response.candidates[0].content.parts[0].text;
     logger.info(`Successfully generated blueprint for user ${request.auth.uid}`);
     return { blueprint };
   } catch (error: any) {
