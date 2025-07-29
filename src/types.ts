@@ -1,52 +1,31 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
 import { Timestamp } from 'firebase/firestore';
 
-export interface WorkshopComponent {
-  id: string;
-  type: string;
+// Represents a single component within a project, like a coloring page or activity sheet.
+export interface ProjectComponent {
   name: string;
-  config?: Record<string, any>;
+  type: 'coloringPage' | 'activitySheet' | 'certificate' | 'story' | string; // Allow for future types
+  // We can add more fields here later, like a reference to the generated asset.
 }
 
-export interface EtsyMarketingContent {
-  etsyTitle?: string;
-  etsyDescription?: string;
-  etsyTags?: string[];
-}
-
+// The main Project data structure, as stored in Firestore.
 export interface Project {
-  id: string;
-  title: string;
-  creationDate: Timestamp | string;
-  updatedDate: Timestamp | string;
-  status: 'draft' | 'published' | 'archived';
-  productType: string;
-  configData: Record<string, any>;
-  generatedData?: Record<string, any>;
-  components?: WorkshopComponent[];
-  marketingContent?: EtsyMarketingContent;
-  userId: string;
-  workspaceId: string;
-  // Future fields
-  visualStyleId?: string;
-  previewImageUrl?: string;
-}
+  id: string; // Document ID from Firestore
+  name: string; // The primary name/title of the project
+  title?: string; // Often the same as name, but can be a more creative version from AI
+  introduction?: string;
+  description?: string; // A user-editable, more detailed description for internal notes or other uses.
+  learningObjectives?: string[];
+  suggested_component_list?: ProjectComponent[];
 
-export interface Workspace {
-  id: string;
-  name: string;
-  ownerId: string;
-  memberIds: string[];
-}
+  // Timestamps
+  createdDate: Timestamp;
+  modifiedDate: Timestamp;
 
-export interface UserWorkspaceMembership {
-  id: string;
-  workspaceId: string;
-  userId: string;
-  role: 'owner' | 'editor' | 'viewer';
-  joinedAt: Timestamp;
+  // Status
+  isArchived: boolean;
+
+  // Showcase & Monetization Fields (from Plan V25)
+  isFeatured?: boolean;
+  etsyListingUrl?: string;
+  showcaseImageUrl?: string; // URL to a representative image for the showcase
 }
