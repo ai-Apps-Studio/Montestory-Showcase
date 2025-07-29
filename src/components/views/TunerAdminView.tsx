@@ -15,9 +15,10 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 const functions = getFunctions();
-const grantAdminRoleCallable = httpsCallable(functions, 'grantAdminRole');
-const revokeAdminRoleCallable = httpsCallable(functions, 'revokeAdminRole');
-const seedGoldenExamplesCallable = httpsCallable(functions, 'seedGoldenExamples');
+// Correctly reference the functions with their codebase prefix
+const grantAdminRoleCallable = httpsCallable(functions, 'sparky-tuner-grantAdminRole');
+const revokeAdminRoleCallable = httpsCallable(functions, 'sparky-tuner-revokeAdminRole');
+const seedGoldenExamplesCallable = httpsCallable(functions, 'sparky-tuner-seedGoldenExamples');
 
 export function TunerAdminView() {
     const [isGranting, setIsGranting] = useState(false);
@@ -100,10 +101,19 @@ export function TunerAdminView() {
                         </div>
                     </CardContent>
                     <CardFooter className="flex justify-end gap-2">
-                        <Button variant="destructive" onClick={handleRevokeAdminRole} disabled={isGranting || isSeeding || isRevoking || !uidToMakeAdmin}>
-                            {isRevoking ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserMinus className="mr-2 h-4 w-4" />}
-                            Revoke
-                        </Button>
+                        <ConfirmDialog
+                            trigger={
+                                <Button variant="destructive" disabled={isGranting || isSeeding || isRevoking || !uidToMakeAdmin}>
+                                    {isRevoking ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserMinus className="mr-2 h-4 w-4" />}
+                                    Revoke
+                                </Button>
+                            }
+                            title="Are you sure you want to revoke admin privileges?"
+                            description={`This will remove all administrator rights from the user with UID: ${uidToMakeAdmin}. This action cannot be undone easily.`}
+                            onConfirm={handleRevokeAdminRole}
+                            confirmText="Yes, Revoke"
+                            confirmVariant="destructive"
+                        />
                         <Button onClick={handleGrantAdminRole} disabled={isGranting || isSeeding || isRevoking || !uidToMakeAdmin}>
                             {isGranting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
                             Grant

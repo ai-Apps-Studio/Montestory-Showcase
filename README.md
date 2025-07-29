@@ -1,44 +1,55 @@
 # Sparky Studio
 
-Sparky Studio este o aplicație web concepută pentru a ajuta creatorii să genereze, să gestioneze și să publice produse digitale, cu accent pe conținutul educațional. Utilizează AI pentru a asista la crearea de conținut și își propune să automatizeze publicarea pe piețe externe precum Etsy.
+**Sparky Studio** este o platformă avansată, asistată de AI, concepută pentru a împuternici creatorii de conținut educațional.
+
+**Viziunea pe Termen Lung:** O platformă complet automatizată unde creatorii își pot conecta conturile (Etsy, TPT), genera produse unice cu AI, publica automat pe piețe externe și gestiona întregul ciclu de viață al produselor lor digitale.
 
 ---
 
-## Plan Strategic Curent: V20.2 - Sparky Factory Studio
-Planul actual este să creăm o nouă interfață unificată, "Sparky Factory Studio", care păstrează structura robustă și funcționalitățile avansate ale "Sparky Studio" (baza), dar o îmbunătățește vizual prin integrarea selectivă a componentelor și a esteticii "mobile-first".
+## Faza Strategică Curentă: Monetizare Manuală și Validare (Plan V26)
 
-Această abordare inversează planul V20.1, pornind de la o fundație funcțională și adăugând elemente de design, ceea ce reduce riscul și accelerează îmbunătățirea experienței utilizatorului (UX/UI).
-
----
-
-### Faza 1: Pregătirea Fundației și Crearea Sistemului de Design
-
-**Scop:** Să pregătim proiectul "Sparky Studio" pentru o transformare vizuală și să definim noile "cărămizi" de design.
-
-*   **Pasul 1.1: Auditul Componentelor "Lite"**
-    *   **Acțiune:** Analizăm aplicația "Lite" și identificăm elementele de UI cheie care îi conferă aspectul modern și curat: butoane, carduri, input-uri, paleta de culori, fonturi, spațiere și layout-ul general.
-
-*   **Pasul 1.2: Crearea unui Director pentru Componente de UI Reutilizabile (`/src/components/ui`)**
-    *   **Acțiune:** Creăm un nou director `src/components/ui`. Aici vom construi versiuni noi, stilizate, ale elementelor de bază (ex: `Button.tsx`, `Card.tsx`, `Input.tsx`), inspirate de "Lite". Acestea vor fi "blocurile de construcție" pentru noul design.
-
-*   **Pasul 1.3: Actualizarea Configurației Tailwind CSS**
-    *   **Acțiune:** Actualizăm fișierul `tailwind.config.js` pentru a include noua paletă de culori și fonturile definite la Pasul 1.1, asigurând consistența în întreaga aplicație.
+**Obiectiv:** Lansarea rapidă a unei versiuni funcționale și intuitive a studioului pentru a valida conceptul și a genera primele venituri. În această fază, ne concentrăm pe un flux de lucru manual, robust și eficient, amânând integrările API complexe pentru faza următoare.
 
 ---
 
-### Faza 2: Integrarea Hibridă a Componentelor
+### Progres Realizat
 
-**Scop:** Să înlocuim treptat elementele vechi de UI din "Sparky Studio" cu noile componente din `src/components/ui` și să adaptăm layout-urile complexe.
+Am stabilit o fundație tehnică solidă și am implementat funcționalități cheie:
 
-*   **Pasul 2.1: Înlocuirea Componentelor Atomice**
-    *   **Acțiune:** Parcurgem componentele existente din "Sparky Studio" (ex: `AdminPanel`, `WorkshopEditor`) și înlocuim elementele HTML standard (`<button>`, `<input>`) cu noile noastre componente React (ex: `<Button>`, `<Input>`). Acest lucru va schimba instantaneu și consistent aspectul aplicației.
+*   **Arhitectură Backend Robustă:** Am configurat și separat funcțiile în două codebase-uri (`default` și `sparky-tuner`) pentru o mai bună organizare și scalabilitate.
+*   **Sistem de Design Inițial:** Am creat un set de componente de UI reutilizabile (`Button`, `Card`, `Input`, `AlertDialog`, `ConfirmDialog`) în `src/components/ui` pentru a asigura un aspect consistent.
+*   **Management Utilizatori (Admin):** Am implementat funcții securizate pentru acordarea (`grantAdminRole`) și revocarea (`revokeAdminRole`) privilegiilor de administrator.
+*   **Interfață Îmbunătățită:** Am înlocuit alertele native ale browser-ului cu dialoguri de confirmare personalizate (`ConfirmDialog`), îmbunătățind experiența utilizatorului pentru acțiuni critice precum arhivarea proiectelor.
+*   **Proces de Build Fiabil:** Am optimizat scripturile de build pentru a preveni conflictele la deployment prin curățarea artefactelor vechi.
 
-*   **Pasul 2.2: Refactorizarea Layout-urilor Principale**
-    *   **Acțiune:** Acesta este pasul cheie. Vom lua componentele mari, cum ar fi `AuthenticatedApp` sau `Studio`, și le vom restructura folosind principiile de design "mobile-first" de la "Lite". Vom folosi clase Tailwind CSS (flexbox, grid) pentru a ne asigura că layout-ul se adaptează perfect de la mobil la desktop.
+---
 
-*   **Pasul 2.3: Integrarea "Gemini Canvas" în Noul Layout**
-    *   **Acțiune:** Implementăm interfața "Gemini Canvas" (panourile de Chat și Canvas) direct în acest nou layout hibrid, asigurându-ne că funcționează fluid atât în vizualizarea pe tab-uri (mobil), cât și în cea side-by-side (desktop).
+### Plan de Acțiune: Următorii Pași
+
+Următorii pași se concentrează pe finalizarea funcționalităților esențiale pentru fluxul de lucru manual și pe crearea unui portofoliu public pentru a demonstra capacitățile platformei.
+
+#### 1. Finalizarea Interfeței de Administrare
+
+*   **Acțiune:** Integrarea componentei `ConfirmDialog` în `TunerAdminView` pentru a oferi o confirmare sigură la revocarea privilegiilor de admin.
+
+#### 2. Implementarea Gestionării Proiectelor Arhivate
+
+*   **Acțiune 1:** Crearea unei noi componente, `ArchivedProjectsView`, care va afișa o listă a proiectelor arhivate dintr-un workspace.
+*   **Acțiune 2:** Crearea unei funcții de backend, `restoreProject`, care modifică statusul unui proiect din `isArchived: true` în `isArchived: false`.
+*   **Acțiune 3:** Implementarea logicii de restaurare în `ArchivedProjectsView`, permițând utilizatorilor să readucă proiectele în lista principală.
+
+#### 3. Construirea Portofoliului Public (Showcase)
+
+*   **Acțiune 1:** Actualizarea regulilor de securitate Firestore pentru a permite citirea publică a documentelor din colecția `projects` care au atributul `isFeatured: true`.
+*   **Acțiune 2:** Crearea unei noi componente, `ShowcaseView`, care va prelua și afișa aceste proiecte "featured" într-un format de galerie atractivă.
+*   **Acțiune 3:** Integrarea `ShowcaseView` în pagina de landing a aplicației pentru a servi ca portofoliu și dovadă a calității conținutului generat.
+
+#### 4. Rafinarea Generării AI
+
+*   **Acțiune:** Îmbunătățirea prompt-ului pentru funcția `generateProjectFromPrompt` pentru a sugera și câteva componente relevante, pe lângă celelalte detalii ale proiectului.
 
 
 Refine the AI prompt in `generateProjectFromPrompt` to also suggest a few components.
 continua dezvoltarea si implementarea planurilor in mai multi pasi mici si cu mai multe prompturi si cu cate un singur fisier de modificat per prompt si cu blocuri de cod mici. refactorizeaza unde consideri necesar. dami comenzile pentru git commit la fiecare modificare
+Acum, integrează `ConfirmDialog` în `TunerAdminView` pentru acțiunea de revocare a rolului de admin.
+Creează o nouă componentă `ArchivedProjectsView` pentru a afișa și restaura proiectele arhivate

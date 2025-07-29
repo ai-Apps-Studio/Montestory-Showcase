@@ -43,7 +43,9 @@ const v2_1 = require("firebase-functions/v2");
 const admin = __importStar(require("firebase-admin"));
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
-const db = admin.firestore();
+if (admin.apps.length === 0) {
+    admin.initializeApp();
+}
 /**
  * A callable function to seed the database with "golden examples".
  * This function is restricted to admin users. It reads from a bundled
@@ -61,6 +63,7 @@ exports.seedGoldenExamples = (0, https_1.onCall)(async (request) => {
         throw new https_1.HttpsError('internal', 'Server configuration is incomplete. Please set ADMIN_WORKSPACE_ID.');
     }
     v2_1.logger.info(`Seeding started by admin: ${request.auth.uid}`);
+    const db = admin.firestore();
     try {
         // The file is at the project root. When deployed, __dirname is inside 'sparky-tuner/lib'.
         // We need to go up two levels to reach the project root.

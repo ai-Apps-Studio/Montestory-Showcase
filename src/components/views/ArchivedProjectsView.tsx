@@ -4,7 +4,6 @@
  */
 
 import React, { useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/firebase';
 import { useAppState } from '@/contexts/AppContext';
@@ -19,9 +18,14 @@ import {
   CardContent,
 } from '@/components/ui/Card';
 import { Loader2, ArchiveRestore, Inbox } from 'lucide-react';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import toast from 'react-hot-toast';
 
-export function ArchivedProjectsView() {
+interface ArchivedProjectsViewProps {
+  onBack: () => void;
+}
+
+export function ArchivedProjectsView({ onBack }: ArchivedProjectsViewProps) {
     const { activeWorkspace } = useAppState();
     const { projects: archivedProjects, isLoading } = useArchivedProjects(activeWorkspace);
     const [restoringId, setRestoringId] = useState<string | null>(null);
@@ -52,11 +56,8 @@ export function ArchivedProjectsView() {
             <PageHeader
                 title="Archived Projects"
                 description="View and restore projects that have been archived."
-            >
-                <Link to="/">
-                    <Button variant="outline">&larr; Back to Active Projects</Button>
-                </Link>
-            </PageHeader>
+                onBack={onBack}
+            />
 
             {isLoading ? (
                 <div className="flex justify-center p-10"><Loader2 className="h-8 w-8 animate-spin text-stone-400" /></div>
@@ -75,10 +76,19 @@ export function ArchivedProjectsView() {
                                     <CardTitle>{project.name}</CardTitle>
                                     <CardDescription>Archived on: {project.modifiedDate?.toDate().toLocaleDateString() || 'N/A'}</CardDescription>
                                 </div>
-                                <Button size="sm" onClick={() => handleRestore(project.id)} disabled={!!restoringId}>
-                                    {restoringId === project.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ArchiveRestore className="mr-2 h-4 w-4" />}
-                                    Restore
-                                </Button>
+                                <ConfirmDialog
+                                    trigger={
+                                        <Button size="sm" disabled={!!restoringId}>
+                                            {restoringId === project.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ArchiveRestore className="mr-2 h-4 w-4" />}
+                                            Restore
+                                        </Button>
+                                    }
+                                    title="Restore this project?"
+                                    description={`Are you sure you want to restore "${project.name}"? It will become visible in your main project list again.`}
+                                    onConfirm={() => handleRestore(project.id)}
+                                    confirmText="Yes, Restore"
+                                    confirmVariant="default"
+                                />
                             </CardHeader>
                         </Card>
                     ))}
