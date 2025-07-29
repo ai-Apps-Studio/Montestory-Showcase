@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Routes, Route, Link } from 'react-router-dom';
+import { Routes, Route, Link, Navigate } from 'react-router-dom';
 import { useAppState } from '@/contexts/AppContext';
 import { Project } from '@/types';
 import { ProjectList } from './ProjectList';
@@ -12,9 +12,10 @@ import { StudioView } from './views/StudioView';
 import { CreateProjectView } from './views/CreateProjectView';
 import { WorkshopEditor } from './WorkshopEditor';
 import { Button } from './ui/Button';
-import { Loader2, Archive, Sparkles } from 'lucide-react';
+import { Loader2, Archive, Sparkles, ShieldCheck } from 'lucide-react';
 import { PageHeader } from './ui/PageHeader';
 import { ArchivedProjectsView } from './views/ArchivedProjectsView';
+import { TunerAdminView } from './views/TunerAdminView';
 
 /**
  * The main dashboard component for authenticated users.
@@ -22,7 +23,7 @@ import { ArchivedProjectsView } from './views/ArchivedProjectsView';
  * selecting a project for editing or creating a new one.
  */
 function ProjectsDashboard() {
-    const { activeWorkspace, projects } = useAppState();
+    const { activeWorkspace, projects, isAdmin } = useAppState();
     const [selectedProject, setSelectedProject] = useState<Project | null>(null);
     const [isCreating, setIsCreating] = useState(false);
     const [newlyCreatedProjectId, setNewlyCreatedProjectId] = useState<string | null>(null);
@@ -71,6 +72,11 @@ function ProjectsDashboard() {
                 description={`Projects in the "${activeWorkspace.name}" workspace.`}
             >
                 <div className="flex items-center gap-2">
+                    {isAdmin && (
+                        <Link to="/admin">
+                            <Button variant="secondary"><ShieldCheck className="mr-2 h-4 w-4" /> Admin</Button>
+                        </Link>
+                    )}
                     <Link to="/workshop">
                         <Button><Sparkles className="mr-2 h-4 w-4" /> AI Workshop</Button>
                     </Link>
@@ -85,7 +91,7 @@ function ProjectsDashboard() {
 }
 
 export function AuthenticatedApp() {
-    const { isLoadingWorkspaces } = useAppState();
+    const { isLoadingWorkspaces, isAdmin } = useAppState();
 
     if (isLoadingWorkspaces) {
         return <div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
@@ -96,6 +102,7 @@ export function AuthenticatedApp() {
             <Route path="/" element={<ProjectsDashboard />} />
             <Route path="/archive" element={<ArchivedProjectsView />} />
             <Route path="/workshop" element={<WorkshopEditor />} />
+            <Route path="/admin" element={isAdmin ? <TunerAdminView /> : <Navigate to="/" replace />} />
         </Routes>
     );
 }
