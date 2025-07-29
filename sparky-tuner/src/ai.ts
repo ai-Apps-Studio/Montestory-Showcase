@@ -5,7 +5,7 @@
 
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { logger } from 'firebase-functions/v2';
-import { VertexAI } from '@google-cloud/aiplatform';
+import VertexAI from '@google-cloud/aiplatform';
 
 // Initialize Vertex AI
 const project = process.env.GCLOUD_PROJECT || 'ai-play-learn-app';
