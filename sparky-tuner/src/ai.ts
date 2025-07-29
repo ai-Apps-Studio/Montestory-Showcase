@@ -48,20 +48,6 @@ Example JSON output:
   ]
 }`;
 
-const generativeModel = genAI.getGenerativeModel({
-  model: model,
-  // Use the dedicated field for system instructions for better results
-  systemInstruction: SYSTEM_PROMPT,
-  generationConfig: {
-    temperature: 0.7,
-    topP: 0.95,
-    topK: 40,
-    maxOutputTokens: 8192,
-    // Enforce JSON output directly through the API
-    responseMimeType: 'application/json',
-  },
-});
-
 export const generateProjectFromPrompt = onCall<{ prompt: string }>(async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'You must be logged in to use this feature.');
@@ -75,8 +61,19 @@ export const generateProjectFromPrompt = onCall<{ prompt: string }>(async (reque
   logger.info(`Generating project for user ${request.auth.uid} with prompt: "${userPrompt}"`);
 
   try {
-    // With systemInstruction, we only need to send the user's prompt
-    const result = await generativeModel.generateContent(userPrompt);
+    const result = await genAI.models.generateContent({
+      model: model,
+      generationConfig: {
+        temperature: 0.7,
+        topP: 0.95,
+        topK: 40,
+        maxOutputTokens: 8192,
+        responseMimeType: 'application/json',
+      },
+      // Structure the contents to include both the system prompt and the user's prompt.
+      // This is the standard way to provide system instructions in a multi-turn format.
+      contents: [{ role: 'user', parts: [{ text: SYSTEM_PROMPT }, { text: userPrompt }] }],
+    });
     const response = result.response;
 
     // The new SDK provides a simpler way to get the response text
