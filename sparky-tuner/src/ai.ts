@@ -51,6 +51,7 @@ Example JSON output:
 const generativeModel = vertexAI.getGenerativeModel({
   model: model,
   systemInstruction: {
+    role: 'system',
     parts: [{ text: SYSTEM_PROMPT }],
   },
   generationConfig: {
