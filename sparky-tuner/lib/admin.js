@@ -49,7 +49,7 @@ const admin = __importStar(require("firebase-admin"));
  * @param {string} data.uid - The UID of the user to grant admin privileges.
  * @returns {Promise<{success: boolean, message: string}>} A success message.
  */
-exports.grantAdminRole = (0, https_1.onCall)(async (request) => {
+exports.grantAdminRole = (0, https_1.onCall)({ cors: true }, async (request) => {
     // Step 1: Essential security check
     // Verify that the user calling the function is already an admin.
     if (request.auth?.token?.isAdmin !== true) {
@@ -77,7 +77,7 @@ exports.grantAdminRole = (0, https_1.onCall)(async (request) => {
  * A callable function to revoke a user's admin privileges.
  * This function is restricted to admin users.
  */
-exports.revokeAdminRole = (0, https_1.onCall)(async (request) => {
+exports.revokeAdminRole = (0, https_1.onCall)({ cors: true }, async (request) => {
     // 1. Security Check: Ensure the user is an admin.
     if (request.auth?.token.isAdmin !== true) {
         throw new https_1.HttpsError('permission-denied', 'You must be an admin to perform this action.');

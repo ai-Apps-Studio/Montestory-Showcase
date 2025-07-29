@@ -59,7 +59,7 @@ const generativeModel = vertexAI.getGenerativeModel({
         // The prompt is sufficient to ask for JSON.
     },
 });
-exports.generateProjectFromPrompt = (0, https_1.onCall)(async (request) => {
+exports.generateProjectFromPrompt = (0, https_1.onCall)({ cors: true }, async (request) => {
     if (!request.auth) {
         throw new https_1.HttpsError('unauthenticated', 'You must be logged in to use this feature.');
     }
