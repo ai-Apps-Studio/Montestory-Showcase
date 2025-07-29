@@ -8,8 +8,10 @@ import { logger } from 'firebase-functions/v2';
 import * as admin from 'firebase-admin';
 import * as fs from 'fs';
 import * as path from 'path';
+if (admin.apps.length === 0) {
+  admin.initializeApp();
+}
 
-const db = admin.firestore();
 
 /**
  * A callable function to seed the database with "golden examples".
@@ -30,6 +32,7 @@ export const seedGoldenExamples = onCall(async (request) => {
   }
 
   logger.info(`Seeding started by admin: ${request.auth.uid}`);
+  const db = admin.firestore();
 
   try {
     // The file is at the project root. When deployed, __dirname is inside 'sparky-tuner/lib'.
