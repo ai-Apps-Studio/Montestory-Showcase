@@ -7,19 +7,22 @@ import React, { useState, useCallback } from 'react';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Label } from '@/components/ui/Label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/Card';
-import { Loader2, UserPlus, DatabaseZap, ShieldCheck } from 'lucide-react';
+import { Loader2, UserPlus, UserMinus, DatabaseZap, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 const functions = getFunctions();
 const grantAdminRoleCallable = httpsCallable(functions, 'grantAdminRole');
+const revokeAdminRoleCallable = httpsCallable(functions, 'revokeAdminRole');
 const seedGoldenExamplesCallable = httpsCallable(functions, 'seedGoldenExamples');
 
 export function TunerAdminView() {
     const [isGranting, setIsGranting] = useState(false);
     const [isSeeding, setIsSeeding] = useState(false);
+    const [isRevoking, setIsRevoking] = useState(false);
     const [uidToMakeAdmin, setUidToMakeAdmin] = useState('');
 
     const handleGrantAdminRole = useCallback(async () => {
@@ -39,6 +42,25 @@ export function TunerAdminView() {
             setIsGranting(false);
         }
     }, [uidToMakeAdmin]);
+
+    const handleRevokeAdminRole = useCallback(async () => {
+        if (!uidToMakeAdmin.trim()) {
+            toast.error('Please enter a User UID to revoke admin rights.');
+            return;
+        }
+        setIsRevoking(true);
+        try {
+            const result = await revokeAdminRoleCallable({ uid: uidToMakeAdmin });
+            toast.success((result.data as { message: string }).message);
+            setUidToMakeAdmin('');
+        } catch (error: any) {
+            console.error('Error revoking admin role:', error);
+            toast.error(`Error: ${error.message}`);
+        } finally {
+            setIsRevoking(false);
+        }
+    }, [uidToMakeAdmin]);
+
 
     const handleSeedExamples = useCallback(async () => {
         setIsSeeding(true);
@@ -61,22 +83,32 @@ export function TunerAdminView() {
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2"><ShieldCheck /> User Management</CardTitle>
-                        <CardDescription>Grant administrator privileges to a user by their UID.</CardDescription>
+                        <CardDescription>Grant or revoke administrator privileges for a user by their UID.</CardDescription>
                     </CardHeader>
-                    <CardContent>
-                        <div className="flex items-center gap-2">
-                            <Input
-                                placeholder="Enter User UID"
-                                value={uidToMakeAdmin}
-                                onChange={(e) => setUidToMakeAdmin(e.target.value)}
-                                disabled={isGranting || isSeeding}
-                            />
-                            <Button onClick={handleGrantAdminRole} disabled={isGranting || isSeeding || !uidToMakeAdmin}>
-                                {isGranting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
-                                Grant Admin
-                            </Button>
+                    <CardContent className="space-y-4">
+                        <div>
+                            <Label htmlFor="user-uid">User UID</Label>
+                            <div className="flex items-center gap-2 mt-1">
+                                <Input
+                                    id="user-uid"
+                                    placeholder="Enter User UID"
+                                    value={uidToMakeAdmin}
+                                    onChange={(e) => setUidToMakeAdmin(e.target.value)}
+                                    disabled={isGranting || isSeeding || isRevoking}
+                                />
+                            </div>
                         </div>
                     </CardContent>
+                    <CardFooter className="flex justify-end gap-2">
+                        <Button variant="destructive" onClick={handleRevokeAdminRole} disabled={isGranting || isSeeding || isRevoking || !uidToMakeAdmin}>
+                            {isRevoking ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserMinus className="mr-2 h-4 w-4" />}
+                            Revoke
+                        </Button>
+                        <Button onClick={handleGrantAdminRole} disabled={isGranting || isSeeding || isRevoking || !uidToMakeAdmin}>
+                            {isGranting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
+                            Grant
+                        </Button>
+                    </CardFooter>
                 </Card>
 
                 <Card>
@@ -92,7 +124,7 @@ export function TunerAdminView() {
                     <CardFooter>
                         <ConfirmDialog
                             trigger={
-                                <Button variant="destructive" disabled={isGranting || isSeeding}>
+                                <Button variant="secondary" disabled={isGranting || isSeeding || isRevoking}>
                                     {isSeeding ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <DatabaseZap className="mr-2 h-4 w-4" />}
                                     Seed Golden Examples
                                 </Button>

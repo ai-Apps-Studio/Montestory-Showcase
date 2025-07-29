@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/Card';
 import { Loader2, Archive, Save, ListChecks, Lightbulb, GalleryHorizontal, ExternalLink } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 interface StudioViewProps {
   project: Project;
@@ -65,9 +66,6 @@ export function StudioView({ project, onBack }: StudioViewProps) {
     const handleArchive = useCallback(async () => {
         if (!activeWorkspace) {
             toast.error("No active workspace selected.");
-            return;
-        }
-        if (!window.confirm("Are you sure you want to archive this project? It will be hidden from the main list but can be restored later.")) {
             return;
         }
 
@@ -167,10 +165,19 @@ export function StudioView({ project, onBack }: StudioViewProps) {
                             <CardTitle>Danger Zone</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <Button variant="outline" className="w-full" onClick={handleArchive} disabled={isSaving || isArchiving}>
-                                {isArchiving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Archive className="mr-2 h-4 w-4" />}
-                                Archive Project
-                            </Button>
+                            <ConfirmDialog
+                                trigger={
+                                    <Button variant="outline" className="w-full" disabled={isSaving || isArchiving}>
+                                        {isArchiving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Archive className="mr-2 h-4 w-4" />}
+                                        Archive Project
+                                    </Button>
+                                }
+                                title="Are you sure you want to archive this project?"
+                                description="This action will hide the project from the main list. It can be restored later from the archive."
+                                onConfirm={handleArchive}
+                                confirmText="Yes, Archive"
+                                confirmVariant="destructive"
+                            />
                         </CardContent>
                     </Card>
                 </div>

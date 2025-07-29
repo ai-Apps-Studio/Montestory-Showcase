@@ -39,6 +39,6 @@ Această abordare inversează planul V20.1, pornind de la o fundație funcționa
 *   **Pasul 2.3: Integrarea "Gemini Canvas" în Noul Layout**
     *   **Acțiune:** Implementăm interfața "Gemini Canvas" (panourile de Chat și Canvas) direct în acest nou layout hibrid, asigurându-ne că funcționează fluid atât în vizualizarea pe tab-uri (mobil), cât și în cea side-by-side (desktop).
 
-Add a "Save Project" button to the `WorkshopEditor` to persist the generated project in Firestore.
+
 Refine the AI prompt in `generateProjectFromPrompt` to also suggest a few components.
 continua dezvoltarea si implementarea planurilor in mai multi pasi mici si cu mai multe prompturi si cu cate un singur fisier de modificat per prompt si cu blocuri de cod mici. refactorizeaza unde consideri necesar. dami comenzile pentru git commit la fiecare modificare
