@@ -3,38 +3,34 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, memo } from 'react';
+import React, { useState, useEffect, memo } from 'react';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Loader2 } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/Card';
 
-// Define callable functions
+// Define callable functions with their correct codebase prefix
 const functions = getFunctions();
-const getAppConfig = httpsCallable(functions, 'getAppConfig');
-const updateAppConfig = httpsCallable<{ tunedModelName: string }, { success: boolean }>(functions, 'updateAppConfig');
-const seedGoldenExamples = httpsCallable(functions, 'sparky-tuner-seedGoldenExamples');
+const getAppConfigCallable = httpsCallable(functions, 'default-getAppConfig');
+const updateAppConfigCallable = httpsCallable(functions, 'default-updateAppConfig');
 
 const SettingsViewComponent = () => {
-  const [tunedModelName, setTunedModelName] = useState('');
+  const [tunedModelEndpoint, setTunedModelEndpoint] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [isSeeding, setIsSeeding] = useState(false);
 
   useEffect(() => {
     const fetchSettings = async () => {
       setIsLoading(true);
       try {
-        const result = await getAppConfig();
-        // Safely access the data from the callable function result.
-        // The 'data' property is of type 'unknown', so we must validate it.
-        const config = result.data as { tunedModelName?: string };
+        const result = await getAppConfigCallable();
+        const config = result.data as { tunedModelEndpoint?: string };
 
-        if (config && typeof config.tunedModelName === 'string') {
-          setTunedModelName(config.tunedModelName);
+        if (config && typeof config.tunedModelEndpoint === 'string') {
+          setTunedModelEndpoint(config.tunedModelEndpoint);
         }
       } catch (error: any) {
         console.error("Error fetching settings:", error);
@@ -50,30 +46,13 @@ const SettingsViewComponent = () => {
     setIsSaving(true);
     const toastId = toast.loading('Saving settings...');
     try {
-      await updateAppConfig({ tunedModelName });
+      await updateAppConfigCallable({ tunedModelEndpoint });
       toast.success("Settings saved successfully!", { id: toastId });
     } catch (error: any) {
       console.error("Error saving settings:", error);
       toast.error(error.message || "Failed to save settings.", { id: toastId });
     } finally {
       setIsSaving(false);
-    }
-  };
-
-  const handleSeedData = async () => {
-    if (!window.confirm('Are you sure you want to seed the database with golden examples? This action is irreversible.')) {
-      return;
-    }
-    setIsSeeding(true);
-    const toastId = toast.loading('Seeding database...');
-    try {
-      await seedGoldenExamples();
-      toast.success('Successfully seeded the database with golden examples.', { id: toastId });
-    } catch (error: any) {
-      console.error("Error seeding data:", error);
-      toast.error(error.message || 'Failed to seed data.', { id: toastId });
-    } finally {
-      setIsSeeding(false);
     }
   };
 
@@ -100,44 +79,26 @@ const SettingsViewComponent = () => {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <label htmlFor="tunedModelName" className="block text-sm font-medium text-stone-700 mb-1">
-              Fine-Tuned Model Name
+            <label htmlFor="tunedModelEndpoint" className="block text-sm font-medium text-stone-700 mb-1">
+              Fine-Tuned Model Endpoint
             </label>
             <Input
               type="text"
-              id="tunedModelName"
-              value={tunedModelName}
-              onChange={(e) => setTunedModelName(e.target.value)}
-              placeholder="projects/your-id/locations/us-central1/models/12345"
-              disabled={isSaving || isSeeding}
+              id="tunedModelEndpoint"
+              value={tunedModelEndpoint}
+              onChange={(e) => setTunedModelEndpoint(e.target.value)}
+              placeholder="projects/your-id/locations/us-central1/endpoints/12345"
+              disabled={isSaving}
             />
             <p className="text-xs text-stone-500 mt-2">
               This value is read by the backend. Changes will take effect on the next AI generation request.
             </p>
           </CardContent>
           <CardFooter>
-            <Button onClick={handleSave} isLoading={isSaving} disabled={isSeeding} className="ml-auto">
+            <Button onClick={handleSave} isLoading={isSaving} disabled={isSaving} className="ml-auto">
               {isSaving ? 'Saving...' : 'Save Model Config'}
             </Button>
           </CardFooter>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Developer Actions</CardTitle>
-            <CardDescription>
-              These actions are for development and setup purposes. Use with caution.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <h3 className="font-semibold text-stone-700">Seed Golden Examples</h3>
-            <p className="text-sm text-stone-500 mb-3">
-              Populate the database with high-quality training examples. This is typically only done once.
-            </p>
-            <Button onClick={handleSeedData} isLoading={isSeeding} disabled={isSaving} variant="outline">
-              Seed Database
-            </Button>
-          </CardContent>
         </Card>
       </div>
     </div>
