@@ -5,14 +5,14 @@
 
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { logger } from 'firebase-functions/v2';
-import { GoogleGenerativeAI } from '@google/genai';
+import { GoogleGenAI } from '@google/genai';
 
 // Initialize Vertex AI
 const project = process.env.GCLOUD_PROJECT || 'ai-play-learn-app';
 const location = 'us-central1';
 
 // Initialize with the new, recommended SDK for Gemini
-const genAI = new GoogleGenerativeAI({
+const genAI = new GoogleGenAI({
   vertexai: true,
   project: project,
   location: location,
@@ -48,18 +48,6 @@ Example JSON output:
   ]
 }`;
 
-const generativeModel = genAI.getGenerativeModel({
-  model: model,
-  systemInstruction: SYSTEM_PROMPT,
-  generationConfig: {
-    temperature: 0.7,
-    topP: 0.95,
-    topK: 40,
-    maxOutputTokens: 8192,
-    responseMimeType: 'application/json',
-  },
-});
-
 export const generateProjectFromPrompt = onCall<{ prompt: string }>(async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'You must be logged in to use this feature.');
@@ -73,9 +61,21 @@ export const generateProjectFromPrompt = onCall<{ prompt: string }>(async (reque
   logger.info(`Generating project for user ${request.auth.uid} with prompt: "${userPrompt}"`);
 
   try {
-    const result = await generativeModel.generateContent(userPrompt);
-    const response = result.response;
-    const blueprint = response.text();
+    // The new SDK calls generateContent directly on the models property
+    const result = await genAI.models.generateContent({
+      model: model,
+      contents: [{ role: 'user', parts: [{ text: SYSTEM_PROMPT }, { text: userPrompt }] }],
+      generationConfig: {
+        temperature: 0.7,
+        topP: 0.95,
+        topK: 40,
+        maxOutputTokens: 8192,
+        responseMimeType: 'application/json',
+      },
+    });
+
+    // The response object has a `text` property which is a function
+    const blueprint = result.response.text();
 
     logger.info(`Successfully generated blueprint for user ${request.auth.uid}`);
     return { blueprint };
