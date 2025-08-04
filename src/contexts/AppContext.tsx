@@ -13,8 +13,8 @@ import React, {
 } from 'react';
 import { useAuth } from './AuthContext';
 import { Workspace, Project } from '@/types';
-import { useWorkspaces } from '@/hooks/useWorkspaces';
-import { useProjects } from '@/hooks/useProjects';
+import { useWorkspaces } from '@/core/hooks/useWorkspaces';
+import { useProjects } from '@/core/hooks/useProjects';
 
 interface AppState {
   workspaces: Workspace[];
