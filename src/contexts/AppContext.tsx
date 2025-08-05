@@ -87,18 +87,17 @@ export const useAppDispatch = (): Dispatch<AppAction> => {
 export const AppProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
-  const { currentUser } = useAuth();
+  const { currentUser, isAdmin } = useAuth(); // Get the real isAdmin status from the source of truth
   const [state, dispatch] = useReducer(appReducer, initialReducerState);
 
   // --- DEACTIVAT TEMPORAR PENTRU A DEBLOCA DEZVOLTAREA ---
   // Următoarele linii apelează hook-urile care încarcă datele de pe Firestore.
   // Deoarece regulile de securitate de pe server sunt restrictive, acest apel
   // eșuează și blochează aplicația. Le dezactivăm temporar și oferim date goale.
-  // const { workspaces, isLoadingWorkspaces, isAdmin } = useWorkspaces(currentUser);
+  // const { workspaces, isLoadingWorkspaces } = useWorkspaces(currentUser);
   // const { projects, isLoadingProjects, hasMore, loadMore, isLoadingMore } = useProjects(state.activeWorkspace, state.sortBy);
   const workspaces: Workspace[] = [];
   const isLoadingWorkspaces = false;
-  const isAdmin = false;
   const projects: Project[] = [];
   const isLoadingProjects = false;
   const hasMore = false;
