@@ -4,8 +4,8 @@
  */
 
 import React, { useState } from 'react';
-import { AppSidebar } from '@/components/ui/AppSidebar';
-import { CreateWorkspaceModal } from '@/components/ui/CreateWorkspaceModal';
+import { Sidebar } from '@/components/layout/Sidebar';
+import { CreateWorkspaceModal } from '@/components/modals/CreateWorkspaceModal';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { MainContent } from '@/components/layout/MainContent';
 
@@ -28,7 +28,7 @@ export function AuthenticatedApp() {
         onOpenChange={setCreateModalOpen}
       />
       <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
-        <AppSidebar onOpenCreateWorkspaceModal={handleOpenCreateWorkspaceModal} />
+        <Sidebar onOpenCreateWorkspaceModal={handleOpenCreateWorkspaceModal} />
         <div className="flex flex-col">
           <AppHeader onOpenCreateWorkspaceModal={handleOpenCreateWorkspaceModal} />
           <MainContent />

@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { CheckCircle, Sparkles, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { MAX_FREE_AI_GENERATIONS_PER_MONTH, MAX_FREE_PROJECTS } from '@/constants';
+import { MAX_FREE_AI_GENERATIONS_PER_MONTH, MAX_FREE_PROJECTS } from '@/config/constants';
 
 const PricingPageViewComponent = () => {
   const navigate = useNavigate();

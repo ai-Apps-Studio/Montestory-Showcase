@@ -8,6 +8,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Label } from '@/components/ui/Label';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Loader2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -79,24 +80,27 @@ const SettingsViewComponent = () => {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <label htmlFor="tunedModelEndpoint" className="block text-sm font-medium text-stone-700 mb-1">
-              Fine-Tuned Model Endpoint
-            </label>
-            <Input
-              type="text"
-              id="tunedModelEndpoint"
-              value={tunedModelEndpoint}
-              onChange={(e) => setTunedModelEndpoint(e.target.value)}
-              placeholder="projects/your-id/locations/us-central1/endpoints/12345"
-              disabled={isSaving}
-            />
-            <p className="text-xs text-stone-500 mt-2">
-              This value is read by the backend. Changes will take effect on the next AI generation request.
-            </p>
+            <div className="space-y-2">
+              <Label htmlFor="tunedModelEndpoint">
+                Fine-Tuned Model Endpoint
+              </Label>
+              <Input
+                type="text"
+                id="tunedModelEndpoint"
+                value={tunedModelEndpoint}
+                onChange={(e) => setTunedModelEndpoint(e.target.value)}
+                placeholder="projects/your-id/locations/us-central1/endpoints/12345"
+                disabled={isSaving}
+              />
+              <p className="text-xs text-stone-500 !mt-2">
+                This value is read by the backend. Changes will take effect on the next AI generation request.
+              </p>
+            </div>
           </CardContent>
           <CardFooter>
-            <Button onClick={handleSave} isLoading={isSaving} disabled={isSaving} className="ml-auto">
-              {isSaving ? 'Saving...' : 'Save Model Config'}
+            <Button onClick={handleSave} disabled={isSaving} className="ml-auto">
+              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save Model Config
             </Button>
           </CardFooter>
         </Card>

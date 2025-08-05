@@ -2,12 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import React, { useState, useEffect, useCallback } from 'react';
-import { db } from '@/firebase';
-import {
-  collection,
-  addDoc, updateDoc, deleteDoc, doc, serverTimestamp, Timestamp
-} from 'firebase/firestore';
+import React, { useState, useCallback } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -17,12 +12,14 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useAppState } from '@/contexts/AppContext';
-import { useHelpDocs, HelpDoc } from '@/hooks/useHelpDocs';
+import { useHelpDocs, HelpDoc } from '@/core/hooks/useHelpDocs';
 import { TunerAdminView } from './TunerAdminView';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { Label } from '@/components/ui/Label';
 
 export function AdminView() {
     const { isAdmin } = useAppState();
-    const { docs, isLoading: isLoadingDocs } = useHelpDocs(isAdmin);
+    const { docs, isLoading: isLoadingDocs, addDoc: addHelpDoc, updateDoc: updateHelpDoc, deleteDoc: deleteHelpDoc } = useHelpDocs(isAdmin);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [editingDoc, setEditingDoc] = useState<Partial<HelpDoc> | null>(null);
 
@@ -32,37 +29,35 @@ export function AdminView() {
             return;
         }
         setIsSubmitting(true);
+        const toastId = toast.loading('Saving document...');
         try {
             const { id, title, content } = editingDoc;
             if (id) {
-                const docRef = doc(db, 'docs', id);
-                await updateDoc(docRef, { title, content });
-                toast.success("Document updated successfully!");
+                await updateHelpDoc(id, { title, content });
+                toast.success("Document updated successfully!", { id: toastId });
             } else {
-                const docsCollectionRef = collection(db, 'docs');
-                await addDoc(docsCollectionRef, { title, content, createdAt: serverTimestamp() });
-                toast.success("Document created successfully!");
+                await addHelpDoc({ title, content });
+                toast.success("Document created successfully!", { id: toastId });
             }
             setEditingDoc(null);
         } catch (error) {
             console.error("Error saving document: ", error);
-            toast.error("Failed to save document.");
+            toast.error("Failed to save document.", { id: toastId });
         } finally {
             setIsSubmitting(false);
         }
-    }, [editingDoc]);
+    }, [editingDoc, addHelpDoc, updateHelpDoc]);
 
     const handleDelete = useCallback(async (id: string) => {
-        if (window.confirm("Are you sure you want to delete this document? This action cannot be undone.")) {
-            try {
-                await deleteDoc(doc(db, 'docs', id));
-                toast.success("Document deleted.");
-            } catch (error) {
-                console.error("Error deleting document: ", error);
-                toast.error("Failed to delete document.");
-            }
+        const toastId = toast.loading('Deleting document...');
+        try {
+            await deleteHelpDoc(id);
+            toast.success("Document deleted.", { id: toastId });
+        } catch (error) {
+            console.error("Error deleting document: ", error);
+            toast.error("Failed to delete document.", { id: toastId });
         }
-    }, []);
+    }, [deleteHelpDoc]);
 
     if (!isAdmin && !isLoadingDocs) {
         return (
@@ -109,11 +104,11 @@ export function AdminView() {
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <div>
-                                    <label htmlFor="title" className="block text-sm font-medium mb-1">Title</label>
+                                    <Label htmlFor="title">Title</Label>
                                     <Input id="title" placeholder="Document Title" value={editingDoc.title || ''} onChange={e => setEditingDoc({ ...editingDoc, title: e.target.value })} />
                                 </div>
                                 <div>
-                                    <label htmlFor="content" className="block text-sm font-medium mb-1">Content (Markdown supported)</label>
+                                    <Label htmlFor="content">Content (Markdown supported)</Label>
                                     <Textarea id="content" rows={10} placeholder="Write the document content here..." value={editingDoc.content || ''} onChange={e => setEditingDoc({ ...editingDoc, content: e.target.value })} />
                                 </div>
                             </CardContent>
@@ -142,7 +137,15 @@ export function AdminView() {
                                         </div>
                                         <div className="flex gap-2 shrink-0 ml-4">
                                             <Button variant="ghost" size="icon" onClick={() => setEditingDoc(d)}><Edit className="h-4 w-4" /></Button>
-                                            <Button variant="ghost" size="icon" onClick={() => handleDelete(d.id)}><Trash2 className="h-4 w-4 text-red-500" /></Button>
+                                            <ConfirmDialog
+                                                trigger={
+                                                    <Button variant="ghost" size="icon"><Trash2 className="h-4 w-4 text-red-500" /></Button>
+                                                }
+                                                title={`Delete "${d.title}"?`}
+                                                description="This action cannot be undone. This will permanently delete the document."
+                                                onConfirm={() => handleDelete(d.id)}
+                                                confirmText="Yes, Delete"
+                                            />
                                         </div>
                                     </CardHeader>
                                 </Card>

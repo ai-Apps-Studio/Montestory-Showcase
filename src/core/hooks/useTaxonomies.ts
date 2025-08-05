@@ -10,9 +10,9 @@ import {
   onSnapshot,
   orderBy,
 } from 'firebase/firestore';
-import { db } from '../firebase';
-import { Category, Tag, VisualStyle, UserWorkspace } from '../types';
-import { initialWorkshopCategoriesGlobal, initialVisualStylesGlobal } from './useGlobalAppSettings';
+import { db } from '@/firebase';
+import { Category, Tag, VisualStyle, UserWorkspace } from '@/types';
+import { initialWorkshopCategoriesGlobal, initialVisualStylesGlobal } from '@/config/constants';
 
 /**
  * Custom hook to manage fetching taxonomies (categories, tags, visual styles) for a workspace.
@@ -38,11 +38,13 @@ export function useTaxonomies(activeWorkspace: UserWorkspace | null) {
     }
 
     setIsLoading(true);
+    let listenersInitialized = 0;
+    const totalListeners = 3;
 
     const taxonomies = [
-      { name: 'categories', setter: setCategories, initial: initialWorkshopCategoriesGlobal },
-      { name: 'tags', setter: setTags, initial: [] },
-      { name: 'visual_styles', setter: setVisualStyles, initial: initialVisualStylesGlobal },
+      { name: 'workshopCategories', setter: setCategories, initial: initialWorkshopCategoriesGlobal },
+      { name: 'workshopTags', setter: setTags, initial: [] },
+      { name: 'visualStyles', setter: setVisualStyles, initial: initialVisualStylesGlobal },
     ];
 
     const unsubscribes = taxonomies.map(({ name, setter, initial }) => {
@@ -50,13 +52,23 @@ export function useTaxonomies(activeWorkspace: UserWorkspace | null) {
       return onSnapshot(q, (snapshot) => {
         const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any));
         setter(items.length > 0 ? items : initial);
+        if (listenersInitialized < totalListeners) {
+            listenersInitialized++;
+            if (listenersInitialized === totalListeners) {
+                setIsLoading(false);
+            }
+        }
       }, (error) => {
         console.error(`Error fetching ${name}:`, error);
         setter(initial); // Revert to initial on error
+        if (listenersInitialized < totalListeners) {
+            listenersInitialized++;
+            if (listenersInitialized === totalListeners) {
+                setIsLoading(false);
+            }
+        }
       });
     });
-
-    setIsLoading(false); // Set loading to false after setting up listeners
 
     // Cleanup all listeners on unmount or when workspace changes
     return () => unsubscribes.forEach(unsub => unsub());

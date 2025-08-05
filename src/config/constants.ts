@@ -24,15 +24,13 @@ export const initialPersonalizationData: PersonalizationData = {
   photo_list_urls: [],
 };
 
-export const initialWorkshopCategoriesGlobal: Omit<WorkshopCategory, 'id' | 'createdAt' >[] = [
+export const initialWorkshopCategoriesGlobal = [
   { name: 'Project Kits', slug: 'project-kits', isDefault: true },
   { name: 'Story Books', slug: 'story-books', isDefault: true },
   { name: 'Party Games & Planners', slug: 'party-games-planners', isDefault: true },
-  // Add other default categories as needed
 ];
 
-export const initialVisualStylesGlobal: Omit<VisualStyle, 'id' | 'createdAt'>[] = [
+export const initialVisualStylesGlobal = [
   { name: 'Boho Watercolor', prompt: 'Style: Soft, earthy boho watercolor illustrations...', isDefault: true },
   { name: 'Retro Cartoon', prompt: 'Style: Vibrant retro cartoon style...', isDefault: true },
-  { name: 'Minimalist Scandinavian', prompt: 'Style: Clean, minimalist Scandinavian design...', isDefault: true },
 ];

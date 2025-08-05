@@ -3,13 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 import React, { useState, RefObject } from 'react';
-import { UserProfile, parseJsonFromAiResponse } from './index'; 
+import { UserProfile } from '../types'; 
 import { Loader2, Sparkles, ToyBrick } from 'lucide-react';
 
 interface LiteMemoryGameGeneratorProps {
   userProfile: UserProfile | null;
   infoMessage: string | null;
-  aiRef: RefObject<GoogleGenAI | null>;
   setErrorMessage: (message: string | null) => void;
   setInfoMessage: (message: string | null) => void;
   checkAndIncrementAiUsage: () => Promise<boolean>;
@@ -18,7 +17,6 @@ interface LiteMemoryGameGeneratorProps {
 export const LiteMemoryGameGenerator: React.FC<LiteMemoryGameGeneratorProps> = ({
   userProfile,
   infoMessage,
-  aiRef,
   setErrorMessage,
   setInfoMessage,
   checkAndIncrementAiUsage
@@ -33,10 +31,6 @@ export const LiteMemoryGameGenerator: React.FC<LiteMemoryGameGeneratorProps> = (
       return;
     }
     if (!await checkAndIncrementAiUsage()) return;
-    if (!aiRef.current) {
-      setErrorMessage("AI Client is not initialized. Please check your API key in settings.");
-      return;
-    }
 
     setIsLoading(true);
     setGeneratedPairs(null);
@@ -44,29 +38,23 @@ export const LiteMemoryGameGenerator: React.FC<LiteMemoryGameGeneratorProps> = (
     setInfoMessage("Generating memory game pairs...");
 
     try {
-      const prompt = `
-        You are an educational game designer. Generate a list of 6 to 8 simple, distinct, and easily recognizable items related to the theme "${theme}".
-        These items will be used for a children's memory matching game. Each item should be a single word or very short phrase.
-        Output a valid JSON array of strings. Each string in the array is one item for a pair (so the array length will be 6 to 8).
-        Example for theme "Farm Animals": ["cow", "pig", "sheep", "chicken", "horse", "duck", "rooster", "barn"]
-        Example for theme "Fruits": ["apple", "banana", "orange", "grape", "strawberry", "pear", "mango"]
-      `;
-      
-      const response = await aiRef.current.models.generateContent({
-        model: 'gemini-2.5-flash-preview-04-17',
-        contents: prompt,
-        config: { responseMimeType: "application/json" }
+      // Call backend proxy for AI content
+      const response = await fetch('/vertex-ai-proxy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: 'vertex-ai-memory-endpoint',
+          data: { theme }
+        })
       });
-
-      const parsedData = parseJsonFromAiResponse(response.text);
-      
-      if (Array.isArray(parsedData) && parsedData.every(item => typeof item === 'string')) {
+      const data = await response.json();
+      const parsedData = data.pairs;
+      if (Array.isArray(parsedData) && parsedData.every((item: any) => typeof item === 'string')) {
         setGeneratedPairs(parsedData.slice(0, 8)); // Max 8 pairs
         setInfoMessage("Memory game pairs generated successfully!");
       } else {
         throw new Error("AI response was not a valid array of strings for game pairs.");
       }
-
     } catch (error) {
       console.error("Error generating lite memory game pairs:", error);
       setErrorMessage(`Failed to generate game pairs: ${(error as Error).message}`);
@@ -95,7 +83,7 @@ export const LiteMemoryGameGenerator: React.FC<LiteMemoryGameGeneratorProps> = (
           </div>
           <button
             onClick={handleGenerate}
-            disabled={isLoading}
+            disabled={isLoading || !theme.trim()}
             className="btn-primary w-full flex items-center justify-center gap-2"
           >
             {isLoading ? <Loader2 className="animate-spin" /> : <Sparkles size={18} />}

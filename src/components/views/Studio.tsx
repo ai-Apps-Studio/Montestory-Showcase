@@ -15,7 +15,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardFooter } from '@/comp
 import { PageHeader } from '@/components/ui/PageHeader';
 import { CreateProjectFlow } from './CreateProjectFlow';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { useProjects } from '@/hooks/useProjects';
+import { useProjects } from '@/core/hooks/useProjects';
 import { useModalManager } from '@/hooks/useModalManager';
 import { AlertTriangle } from 'lucide-react';
 

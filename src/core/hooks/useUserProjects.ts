@@ -7,7 +7,7 @@ import { useState, useEffect } from 'react';
 import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
 import { db } from '../firebaseConfig'; // Presupunem că firebaseConfig.ts exportă db
 import { useAuth } from '../contexts/AuthContext';
-import { Project } from '../types';
+import { Project } from '@/types';
 
 export function useUserProjects() {
   const { currentUser } = useAuth();

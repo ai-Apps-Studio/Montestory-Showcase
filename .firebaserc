@@ -1,5 +1,18 @@
 {
   "projects": {
     "default": "ai-play-learn-app"
-  }
+  },
+  "targets": {
+    "ai-play-learn-app": {
+      "hosting": {
+        "sparkles-site": [
+          "create-montessori-workshops"
+        ],
+        "main-site": [
+          "ai-play-learn-app"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }

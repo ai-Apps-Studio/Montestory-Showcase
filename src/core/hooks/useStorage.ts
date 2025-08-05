@@ -11,7 +11,7 @@ import {
   UploadTaskSnapshot,
   deleteObject,
 } from 'firebase/storage';
-import { storage } from '../firebase';
+import { storage } from '@/firebase';
 
 /**
  * Custom hook for uploading files to Firebase Storage.

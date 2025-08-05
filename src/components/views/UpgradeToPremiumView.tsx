@@ -13,7 +13,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Crown, Sparkles } from 'lucide-react';
-import { MAX_FREE_AI_GENERATIONS_PER_MONTH, MAX_FREE_PROJECTS, STRIPE_PUBLISHABLE_KEY, STRIPE_PREMIUM_PRICE_ID_PLACEHOLDER } from '@/constants';
+import { MAX_FREE_AI_GENERATIONS_PER_MONTH, MAX_FREE_PROJECTS, STRIPE_PUBLISHABLE_KEY, STRIPE_PREMIUM_PRICE_ID_PLACEHOLDER } from '@/config/constants';
 
 // Define the type for the reason passed in navigation state
 export type UpgradeReason = 'ai_limit' | 'project_limit' | 'premium_module' | null;
@@ -93,4 +93,3 @@ const UpgradeToPremiumViewComponent: React.FC = () => {
 };
 
 export const UpgradeToPremiumView = memo(UpgradeToPremiumViewComponent);
-

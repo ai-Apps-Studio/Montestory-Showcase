@@ -5,7 +5,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { ref, listAll, getDownloadURL } from 'firebase/storage';
-import { storage } from '../firebase';
+import { storage } from '@/firebase';
 
 export function useProjectAssets(workspaceId?: string, projectId?: string) {
   const [assets, setAssets] = useState<string[]>([]);
