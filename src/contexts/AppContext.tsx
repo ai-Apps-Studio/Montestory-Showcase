@@ -69,7 +69,21 @@ const AppStateContext = createContext<AppState | undefined>(undefined);
 const AppDispatchContext = createContext<Dispatch<AppAction> | undefined>(
   undefined,
 );
+export const useAppState = (): AppState => {
+  const context = useContext(AppStateContext);
+  if (context === undefined) {
+    throw new Error('useAppState must be used within an AppProvider');
+  }
+  return context;
+};
 
+export const useAppDispatch = (): Dispatch<AppAction> => {
+  const context = useContext(AppDispatchContext);
+  if (context === undefined) {
+    throw new Error('useAppDispatch must be used within an AppProvider');
+  }
+  return context;
+};
 export const AppProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
@@ -166,20 +180,4 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
       </AppDispatchContext.Provider>
     </AppStateContext.Provider>
   );
-};
-
-export const useAppState = (): AppState => {
-  const context = useContext(AppStateContext);
-  if (context === undefined) {
-    throw new Error('useAppState must be used within an AppProvider');
-  }
-  return context;
-};
-
-export const useAppDispatch = (): Dispatch<AppAction> => {
-  const context = useContext(AppDispatchContext);
-  if (context === undefined) {
-    throw new Error('useAppDispatch must be used within an AppProvider');
-  }
-  return context;
 };
