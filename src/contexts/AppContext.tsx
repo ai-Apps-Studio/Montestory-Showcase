@@ -13,8 +13,8 @@ import React, {
 } from 'react';
 import { useAuth } from './AuthContext';
 import { Workspace, Project } from '@/types';
-// import { useWorkspaces } from '@/core/hooks/useWorkspaces'; // Temporarily disabled
-// import { useProjects } from '@/core/hooks/useProjects'; // Temporarily disabled
+import { useWorkspaces } from '@/core/hooks/useWorkspaces';
+import { useProjects } from '@/core/hooks/useProjects';
 
 interface AppState {
   workspaces: Workspace[];
@@ -90,20 +90,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
   const { currentUser, isAdmin } = useAuth(); // Get the real isAdmin status from the source of truth
   const [state, dispatch] = useReducer(appReducer, initialReducerState);
 
-  // --- DEACTIVAT TEMPORAR PENTRU A DEBLOCA DEZVOLTAREA ---
-  // Următoarele linii apelează hook-urile care încarcă datele de pe Firestore.
-  // Deoarece regulile de securitate de pe server sunt restrictive, acest apel
-  // eșuează și blochează aplicația. Le dezactivăm temporar și oferim date goale.
-  // const { workspaces, isLoadingWorkspaces } = useWorkspaces(currentUser);
-  // const { projects, isLoadingProjects, hasMore, loadMore, isLoadingMore } = useProjects(state.activeWorkspace, state.sortBy);
-  const workspaces: Workspace[] = [];
-  const isLoadingWorkspaces = false;
-  const projects: Project[] = [];
-  const isLoadingProjects = false;
-  const hasMore = false;
-  const loadMore = async () => {};
-  const isLoadingMore = false;
-  // --- SFÂRȘIT BLOC DEZACTIVAT ---
+  const { workspaces, isLoadingWorkspaces } = useWorkspaces(currentUser);
+  const { projects, isLoadingProjects, hasMore, loadMore, isLoadingMore } = useProjects(state.activeWorkspace, state.sortBy);
 
   useEffect(() => {
     if (!currentUser) {
