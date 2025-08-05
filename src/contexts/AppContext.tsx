@@ -13,8 +13,8 @@ import React, {
 } from 'react';
 import { useAuth } from './AuthContext';
 import { Workspace, Project } from '@/types';
-import { useWorkspaces } from '@/core/hooks/useWorkspaces';
-import { useProjects } from '@/core/hooks/useProjects';
+// import { useWorkspaces } from '@/core/hooks/useWorkspaces'; // Temporarily disabled
+// import { useProjects } from '@/core/hooks/useProjects'; // Temporarily disabled
 
 interface AppState {
   workspaces: Workspace[];
@@ -66,7 +66,9 @@ function appReducer(state: ReducerState, action: AppAction): ReducerState {
 }
 
 const AppStateContext = createContext<AppState | undefined>(undefined);
-const AppDispatchContext = createContext<Dispatch<AppAction> | undefined>(undefined);
+const AppDispatchContext = createContext<Dispatch<AppAction> | undefined>(
+  undefined,
+);
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({
   children,
@@ -74,11 +76,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
   const { currentUser } = useAuth();
   const [state, dispatch] = useReducer(appReducer, initialReducerState);
 
-  // Fetch workspaces and admin status using the new custom hook
-  const { workspaces, isLoadingWorkspaces, isAdmin } = useWorkspaces(currentUser);
-
-  // Fetch projects using the custom hook, driven by the active workspace from the state
-  const { projects, isLoadingProjects, hasMore, loadMore, isLoadingMore } = useProjects(state.activeWorkspace, state.sortBy);
+  // --- DEACTIVAT TEMPORAR PENTRU A DEBLOCA DEZVOLTAREA ---
+  // Următoarele linii apelează hook-urile care încarcă datele de pe Firestore.
+  // Deoarece regulile de securitate de pe server sunt restrictive, acest apel
+  // eșuează și blochează aplicația. Le dezactivăm temporar și oferim date goale.
+  // const { workspaces, isLoadingWorkspaces, isAdmin } = useWorkspaces(currentUser);
+  // const { projects, isLoadingProjects, hasMore, loadMore, isLoadingMore } = useProjects(state.activeWorkspace, state.sortBy);
+  const workspaces: Workspace[] = [];
+  const isLoadingWorkspaces = false;
+  const isAdmin = false;
+  const projects: Project[] = [];
+  const isLoadingProjects = false;
+  const hasMore = false;
+  const loadMore = async () => {};
+  const isLoadingMore = false;
+  // --- SFÂRȘIT BLOC DEZACTIVAT ---
 
   useEffect(() => {
     if (!currentUser) {
@@ -96,6 +108,42 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     if (newActiveWorkspace?.id !== state.activeWorkspace?.id) {
       dispatch({ type: 'SET_ACTIVE_WORKSPACE', payload: newActiveWorkspace });
     }
+
+    // --- COD VECHI, PĂSTRAT CA REFERINȚĂ ---
+    // if (!currentUser) {
+    //   setUserWorkspaces([]);
+    //   setActiveWorkspace(null);
+    //   setIsLoadingWorkspaces(false);
+    //   return;
+    // }
+
+    // setIsLoadingWorkspaces(true);
+    // const q = query(collection(db, "workspaces"), where("member_uids", "array-contains", currentUser.uid));
+
+    // const unsubscribe = onSnapshot(q, (querySnapshot) => {
+    //   const workspacesData = querySnapshot.docs.map(doc => ({
+    //     id: doc.id,
+    //     ...doc.data()
+    //   } as UserWorkspace));
+
+    //   setUserWorkspaces(workspacesData);
+
+    //   if (workspacesData.length > 0) {
+    //     // Check if the current active workspace is still valid, otherwise set the first one
+    //     if (!activeWorkspace || !workspacesData.find(ws => ws.id === activeWorkspace.id)) {
+    //       setActiveWorkspace(workspacesData[0]);
+    //     }
+    //   } else {
+    //     setActiveWorkspace(null);
+    //   }
+    //   setIsLoadingWorkspaces(false);
+    // }, (error) => {
+    //   console.error("Error fetching workspaces: ", error);
+    //   setErrorMessage("Could not load your workspaces. This might be a permissions issue.");
+    //   setIsLoadingWorkspaces(false);
+    // });
+
+    // return () => unsubscribe();
   }, [currentUser, workspaces, isLoadingWorkspaces, state.activeWorkspace]);
 
   const fullState: AppState = {
