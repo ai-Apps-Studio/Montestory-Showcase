@@ -93,13 +93,13 @@ export function AppRouter() {
         ) : (
             // --- Public Routes ---
             <>
-                {/* The Landing Page is standalone and has its own layout */}
+                {/* Standalone pages with their own layouts */}
                 <Route path="/welcome" element={<LandingPage />} />
+                <Route path="/login" element={<LoginView />} />
 
                 {/* Other public pages use the PublicLayout */}
                 <Route path="/" element={<PublicLayout />}>
                     <Route index element={<Navigate to="/welcome" replace />} />
-                    <Route path="login" element={<LoginView />} />
                     <Route path="pricing" element={<PricingPageView />} />
                     <Route path="showcase" element={<ShowcaseView />} />
                     <Route path="docs" element={<DocsView />} />
