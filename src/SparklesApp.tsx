@@ -7,7 +7,7 @@ import { FullPageSpinner } from './components/ui/Spinners';
 // Lazy-loaded tools
 const LiteColoringPageGenerator = React.lazy(() => import('./pages/sparkles/tools/LiteColoringPageGenerator.web'));
 const MemoryGameGenerator = React.lazy(() => import('./pages/sparkles/tools/MemoryGameGenerator.web'));
-const SparklesLandingPage = React.lazy(() => import('./pages/sparkles/public/SparklesLandingPage'));
+const SparklesLandingPage = React.lazy(() => import('./pages/sparkles/public/SparklesLandingPage.tsx'));
 
 export function SparklesApp() {
   return (

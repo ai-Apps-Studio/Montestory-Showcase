@@ -28,7 +28,7 @@ const UpgradeToPremiumView = React.lazy(() => import('./views/UpgradeToPremiumVi
 const AdminView = React.lazy(() => import('./views/AdminView').then(m => ({ default: m.AdminView })));
 
 // Lazy-loaded views for the public-facing site
-const WelcomeView = React.lazy(() => import('./views/WelcomeView').then(m => ({ default: m.WelcomeView })));
+const LandingPage = React.lazy(() => import('./ui/LandingPage').then(m => ({ default: m.LandingPage })));
 const LoginView = React.lazy(() => import('./views/LoginView'));
 const PricingPageView = React.lazy(() => import('./views/PricingPageView').then(m => ({ default: m.PricingPageView })));
 const ShowcaseView = React.lazy(() => import('./views/ShowcaseView').then(m => ({ default: m.ShowcaseView })));
@@ -92,17 +92,22 @@ export function AppRouter() {
             </Route>
         ) : (
             // --- Public Routes ---
-            <Route path="/*" element={<PublicLayout />}>
-                <Route index element={<Navigate to="/welcome" replace />} />
-                <Route path="welcome" element={<WelcomeView />} />
-                <Route path="login" element={<LoginView />} />
-                <Route path="pricing" element={<PricingPageView />} />
-                <Route path="showcase" element={<ShowcaseView />} />
-                <Route path="docs" element={<DocsView />} />
-                <Route path="terms" element={<TermsView />} />
-                <Route path="privacy" element={<PrivacyView />} />
+            <>
+                {/* The Landing Page is standalone and has its own layout */}
+                <Route path="/welcome" element={<LandingPage />} />
+
+                {/* Other public pages use the PublicLayout */}
+                <Route path="/" element={<PublicLayout />}>
+                    <Route index element={<Navigate to="/welcome" replace />} />
+                    <Route path="login" element={<LoginView />} />
+                    <Route path="pricing" element={<PricingPageView />} />
+                    <Route path="showcase" element={<ShowcaseView />} />
+                    <Route path="docs" element={<DocsView />} />
+                    <Route path="terms" element={<TermsView />} />
+                    <Route path="privacy" element={<PrivacyView />} />
+                </Route>
                 <Route path="*" element={<Navigate to="/welcome" replace />} />
-            </Route>
+            </>
         )}
         {/* This route is accessible to both authenticated and unauthenticated users, outside any specific layout */}
         <Route path="/support/chat" element={<Suspense fallback={<FullPageSpinner />}><SupportChatView /></Suspense>} />

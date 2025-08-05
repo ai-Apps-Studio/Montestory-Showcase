@@ -10,7 +10,7 @@ const ToolCard = ({ to, icon: Icon, title, description }: { to: string, icon: Re
   </Link>
 );
 
-export const LandingPage = () => {
+export default function SparklesLandingPage() {
   return (
     <div className="container mx-auto p-4 py-12 flex flex-col items-center">
       <h1 className="text-4xl font-bold mb-4 text-center text-stone-900 dark:text-stone-100">Unelte Gratuite pentru Creatori</h1>
@@ -44,4 +44,4 @@ export const LandingPage = () => {
       </div>
     </div>
   );
-};
+}
