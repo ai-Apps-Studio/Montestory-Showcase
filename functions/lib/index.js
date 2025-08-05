@@ -38,19 +38,33 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.generateContent = void 0;
-const https_1 = require("firebase-functions/v2/https");
 const admin = __importStar(require("firebase-admin"));
+const https_1 = require("firebase-functions/v2/https");
 const vertexai_1 = require("@google-cloud/vertexai");
+// --- Constants ---
+const APP_SETTINGS_PATH = 'config/app_settings';
+const BASE_MODEL = 'gemini-1.5-flash-001';
+const LOCATION = 'us-central1';
+// --- Initialization ---
+// Initialize Firebase Admin SDK only once
 if (admin.apps.length === 0) {
     admin.initializeApp();
 }
 const db = admin.firestore();
 /**
- * A callable function that generates content using Vertex AI.
- * It dynamically uses a fine-tuned model if one is specified in the app settings,
- * otherwise it falls back to the base Gemini model.
+ * A callable function that generates content using a Google Vertex AI model.
+ *
+ * This function is designed to be secure and configurable:
+ * - It requires the user to be authenticated.
+ * - It validates that a 'prompt' string is provided.
+ * - It dynamically checks for a fine-tuned model endpoint specified in the
+ *   app's settings in Firestore. If a tuned model is found, it's used;
+ *   otherwise, it gracefully falls back to a base Gemini model.
+ * - It handles potential content blocking from the AI model and returns a
+ *   clear error to the client.
  */
 exports.generateContent = (0, https_1.onCall)(async (request) => {
+    // 1. Authentication and Input Validation
     if (!request.auth) {
         throw new https_1.HttpsError('unauthenticated', 'The function must be called while authenticated.');
     }
@@ -59,30 +73,34 @@ exports.generateContent = (0, https_1.onCall)(async (request) => {
         throw new https_1.HttpsError('invalid-argument', 'The function must be called with a "prompt" string argument.');
     }
     try {
-        const settingsRef = db.doc('config/app_settings');
+        // 2. Determine which AI model to use (tuned or base)
+        const settingsRef = db.doc(APP_SETTINGS_PATH);
         const settingsSnap = await settingsRef.get();
         const settings = settingsSnap.data();
-        const vertex_ai = new vertexai_1.VertexAI({ project: process.env.GCLOUD_PROJECT, location: 'us-central1' });
-        const baseModel = 'gemini-1.5-flash-001';
         const tunedModelEndpoint = settings?.tunedModelEndpoint;
-        const modelToUse = tunedModelEndpoint || baseModel;
+        const modelToUse = tunedModelEndpoint || BASE_MODEL;
         console.log(`Using model: ${modelToUse}`);
+        // 3. Initialize Vertex AI and generate content
+        const vertex_ai = new vertexai_1.VertexAI({ project: process.env.GCLOUD_PROJECT, location: LOCATION });
         const generativeModel = vertex_ai.getGenerativeModel({ model: modelToUse });
         const result = await generativeModel.generateContent(prompt);
         const response = result.response;
         const text = response.candidates?.[0]?.content?.parts?.[0]?.text;
+        // 4. Handle cases where the model returns no content (e.g., safety filters)
         if (!text) {
-            // This can happen if the model returns no candidates or a blocked response.
-            throw new https_1.HttpsError('not-found', 'The model did not return any content. The prompt may have been blocked.');
+            console.warn('Model response was empty or blocked for prompt.');
+            throw new https_1.HttpsError('not-found', 'The model did not return any content. The prompt may have been blocked by safety filters.');
         }
         return { data: text };
     }
     catch (error) {
-        console.error('Error generating content with Vertex AI:', error);
+        console.error('Error during Vertex AI content generation:', error);
+        // Re-throw specific HttpsError to the client
         if (error instanceof https_1.HttpsError) {
             throw error;
         }
-        throw new https_1.HttpsError('internal', 'Failed to generate content.');
+        // Throw a generic internal error for all other exceptions
+        throw new https_1.HttpsError('internal', 'An unexpected error occurred while generating content.');
     }
 });
 //# sourceMappingURL=index.js.map
