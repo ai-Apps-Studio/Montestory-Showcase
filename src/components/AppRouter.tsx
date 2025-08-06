@@ -8,7 +8,7 @@ import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 
 // Contexts & Hooks
 import { useAuth } from '@/contexts/AuthContext';
-import { useAppState } from '@/contexts/AppContext';
+import { useAppState, useAppDispatch } from '@/hooks/useAppContext';
 
 // Layout & UI Components
 import { FullPageSpinner, ViewSpinner } from './ui/Spinners';
@@ -42,11 +42,12 @@ const DocsView = React.lazy(() => import('./views/DocsView'));
  * It includes the sidebar and the main content area.
  */
 function AuthenticatedAppLayout() {
-    const { isCreateWorkspaceModalOpen, setCreateWorkspaceModalOpen } = useAppState();
+    const { isCreateWorkspaceModalOpen } = useAppState();
+    const dispatch = useAppDispatch();
 
     return (
         <div className="flex h-screen bg-stone-100 dark:bg-stone-900">
-            <Sidebar onOpenCreateWorkspaceModal={() => setCreateWorkspaceModalOpen(true)} />
+            <Sidebar onOpenCreateWorkspaceModal={() => dispatch({ type: 'SET_CREATE_WORKSPACE_MODAL_OPEN', payload: true })} />
             <main className="flex-1 overflow-y-auto p-6">
                 <Suspense fallback={<ViewSpinner />}>
                     <Outlet />
@@ -54,7 +55,7 @@ function AuthenticatedAppLayout() {
             </main>
             <CreateWorkspaceModal
                 isOpen={isCreateWorkspaceModalOpen}
-                onOpenChange={setCreateWorkspaceModalOpen}
+                onOpenChange={(isOpen) => dispatch({ type: 'SET_CREATE_WORKSPACE_MODAL_OPEN', payload: isOpen })}
             />
         </div>
     );

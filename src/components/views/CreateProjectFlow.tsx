@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/Button';
 import { Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getFunctions, httpsCallable } from 'firebase/functions';
-import { useAppState } from '@/contexts/AppContext';
+import { useAppState } from '@/hooks/useAppContext';
 import { Textarea } from '@/components/ui/Textarea';
 
 const functions = getFunctions();

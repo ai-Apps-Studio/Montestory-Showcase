@@ -7,7 +7,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/firebase';
-import { useAppState } from '@/contexts/AppContext';
+import { useAppState } from '@/hooks/useAppContext';
 import { Project } from '@/types';
 import { Loader2, AlertTriangle, Home, Frown } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';

@@ -6,18 +6,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { useAppState } from '@/contexts/AppContext';
+import { useAppState } from '@/hooks/useAppContext';
 import { Project } from '@/types';
-import { Loader2, PlusCircle, Trash2 } from 'lucide-react';
+import { Loader2, PlusCircle, Trash2, AlertTriangle } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { CreateProjectFlow } from './CreateProjectFlow';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { useProjects } from '@/core/hooks/useProjects';
 import { useModalManager } from '@/hooks/useModalManager';
-import { AlertTriangle } from 'lucide-react';
 
 // --- Embedded Alert Components ---
 // NOTE: These components were moved here from a separate file (ui/Alert.tsx)
@@ -40,8 +38,7 @@ const AlertDescription: React.FC<React.HTMLAttributes<HTMLParagraphElement>> = (
 // --- End of Embedded Alert Components ---
 
 export function Studio() {
-  const { activeWorkspace } = useAppState();
-  const { projects, isLoading, error, archiveProject } = useProjects();
+  const { activeWorkspace, projects, isLoadingProjects: isLoading, error, archiveProject } = useAppState();
   const [searchTerm, setSearchTerm] = useState('');
   const [filteredProjects, setFilteredProjects] = useState<Project[]>([]);
   const { isOpen: isCreateModalOpen, openModal: openCreateModal, setIsOpen: setCreateModalOpen } = useModalManager();

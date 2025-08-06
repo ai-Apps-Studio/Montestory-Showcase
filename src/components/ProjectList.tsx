@@ -6,7 +6,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Loader2, Folder, FilePlus, Search, LayoutGrid, List } from 'lucide-react';
 import { Project } from '@/types';
-import { useAppState, useAppDispatch } from '@/contexts/AppContext';
+import { useAppState, useAppDispatch } from '@/hooks/useAppContext';
 import { useIsIntersecting } from '@/hooks/useIsIntersecting';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';

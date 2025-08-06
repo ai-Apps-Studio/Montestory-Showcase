@@ -5,8 +5,8 @@ service cloud.firestore {
 
     // Helper function to check if the user is an authenticated admin
     function isAdmin() {
-      // Corrected to use 'isAdmin' to match the backend custom claim
-      return request.auth != null && request.auth.token.isAdmin == true;
+     // This MUST match the custom claim set by the admin script ('admin')
+      return request.auth != null && request.auth.token.admin == true;
     }
 
     // Helper function to check if the user is a member of a specific workspace

@@ -13,10 +13,10 @@ import React, {
 } from 'react';
 import { useAuth } from './AuthContext';
 import { Workspace, Project } from '@/types';
-// import { useWorkspaces } from '@/core/hooks/useWorkspaces'; // Temporarily disabled
-// import { useProjects } from '@/core/hooks/useProjects'; // Temporarily disabled
+import { useWorkspaces } from '@/core/hooks/useWorkspaces';
+import { useProjects } from '@/core/hooks/useProjects';
 
-interface AppState {
+export interface AppState {
   workspaces: Workspace[];
   activeWorkspace: Workspace | null;
   isLoadingWorkspaces: boolean;
@@ -25,25 +25,31 @@ interface AppState {
   isLoadingProjects: boolean;
   // New properties for server-side pagination
   hasMore: boolean;
+  error: string | null;
+  archiveProject: (projectId: string) => Promise<void>;
   loadMore: () => Promise<void>;
   isLoadingMore: boolean;
   sortBy: string;
+  isCreateWorkspaceModalOpen: boolean;
 }
 
 // The reducer now manages the active workspace and project sorting
-type AppAction =
+export type AppAction =
   | { type: 'SET_ACTIVE_WORKSPACE'; payload: Workspace | null }
   | { type: 'RESET_STATE' }
-  | { type: 'SET_SORT_BY'; payload: string };
+  | { type: 'SET_SORT_BY'; payload: string }
+  | { type: 'SET_CREATE_WORKSPACE_MODAL_OPEN'; payload: boolean };
 
-interface ReducerState {
+export interface ReducerState {
   activeWorkspace: Workspace | null;
   sortBy: string;
+  isCreateWorkspaceModalOpen: boolean;
 }
 
 const initialReducerState: ReducerState = {
   activeWorkspace: null,
   sortBy: 'modifiedDate', // Default sort order
+  isCreateWorkspaceModalOpen: false,
 };
 
 function appReducer(state: ReducerState, action: AppAction): ReducerState {
@@ -57,6 +63,8 @@ function appReducer(state: ReducerState, action: AppAction): ReducerState {
       return { ...state, activeWorkspace: action.payload };
     case 'SET_SORT_BY':
       return { ...state, sortBy: action.payload };
+    case 'SET_CREATE_WORKSPACE_MODAL_OPEN':
+      return { ...state, isCreateWorkspaceModalOpen: action.payload };
     case 'RESET_STATE':
       localStorage.removeItem('activeWorkspaceId');
       return initialReducerState;
@@ -65,45 +73,19 @@ function appReducer(state: ReducerState, action: AppAction): ReducerState {
   }
 }
 
-const AppStateContext = createContext<AppState | undefined>(undefined);
-const AppDispatchContext = createContext<Dispatch<AppAction> | undefined>(
+export const AppStateContext = createContext<AppState | undefined>(undefined);
+export const AppDispatchContext = createContext<Dispatch<AppAction> | undefined>(
   undefined,
 );
-export const useAppState = (): AppState => {
-  const context = useContext(AppStateContext);
-  if (context === undefined) {
-    throw new Error('useAppState must be used within an AppProvider');
-  }
-  return context;
-};
 
-export const useAppDispatch = (): Dispatch<AppAction> => {
-  const context = useContext(AppDispatchContext);
-  if (context === undefined) {
-    throw new Error('useAppDispatch must be used within an AppProvider');
-  }
-  return context;
-};
 export const AppProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
   const { currentUser, isAdmin } = useAuth(); // Get the real isAdmin status from the source of truth
   const [state, dispatch] = useReducer(appReducer, initialReducerState);
 
-  // --- DEACTIVAT TEMPORAR PENTRU A DEBLOCA DEZVOLTAREA ---
-  // Următoarele linii apelează hook-urile care încarcă datele de pe Firestore.
-  // Deoarece regulile de securitate de pe server sunt restrictive, acest apel
-  // eșuează și blochează aplicația. Le dezactivăm temporar și oferim date goale.
-  // const { workspaces, isLoadingWorkspaces } = useWorkspaces(currentUser);
-  // const { projects, isLoadingProjects, hasMore, loadMore, isLoadingMore } = useProjects(state.activeWorkspace, state.sortBy);
-  const workspaces: Workspace[] = [];
-  const isLoadingWorkspaces = false;
-  const projects: Project[] = [];
-  const isLoadingProjects = false;
-  const hasMore = false;
-  const loadMore = async () => {};
-  const isLoadingMore = false;
-  // --- SFÂRȘIT BLOC DEZACTIVAT ---
+  const { workspaces, isLoadingWorkspaces } = useWorkspaces(currentUser);
+  const { projects, isLoadingProjects, hasMore, loadMore, isLoadingMore, error, archiveProject } = useProjects(state.activeWorkspace, state.sortBy);
 
   useEffect(() => {
     if (!currentUser) {
@@ -121,42 +103,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     if (newActiveWorkspace?.id !== state.activeWorkspace?.id) {
       dispatch({ type: 'SET_ACTIVE_WORKSPACE', payload: newActiveWorkspace });
     }
-
-    // --- COD VECHI, PĂSTRAT CA REFERINȚĂ ---
-    // if (!currentUser) {
-    //   setUserWorkspaces([]);
-    //   setActiveWorkspace(null);
-    //   setIsLoadingWorkspaces(false);
-    //   return;
-    // }
-
-    // setIsLoadingWorkspaces(true);
-    // const q = query(collection(db, "workspaces"), where("member_uids", "array-contains", currentUser.uid));
-
-    // const unsubscribe = onSnapshot(q, (querySnapshot) => {
-    //   const workspacesData = querySnapshot.docs.map(doc => ({
-    //     id: doc.id,
-    //     ...doc.data()
-    //   } as UserWorkspace));
-
-    //   setUserWorkspaces(workspacesData);
-
-    //   if (workspacesData.length > 0) {
-    //     // Check if the current active workspace is still valid, otherwise set the first one
-    //     if (!activeWorkspace || !workspacesData.find(ws => ws.id === activeWorkspace.id)) {
-    //       setActiveWorkspace(workspacesData[0]);
-    //     }
-    //   } else {
-    //     setActiveWorkspace(null);
-    //   }
-    //   setIsLoadingWorkspaces(false);
-    // }, (error) => {
-    //   console.error("Error fetching workspaces: ", error);
-    //   setErrorMessage("Could not load your workspaces. This might be a permissions issue.");
-    //   setIsLoadingWorkspaces(false);
-    // });
-
-    // return () => unsubscribe();
   }, [currentUser, workspaces, isLoadingWorkspaces, state.activeWorkspace]);
 
   const fullState: AppState = {
@@ -167,6 +113,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     projects,
     isLoadingProjects,
     // Add new properties to the context value
+    error,
+    archiveProject,
     hasMore,
     loadMore,
     isLoadingMore,

@@ -8,7 +8,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 
 // Contexts
 import { useAuth } from '@/contexts/AuthContext';
-import { useAppState, useAppDispatch } from '@/contexts/AppContext';
+import { useAppState, useAppDispatch } from '@/hooks/useAppContext';
 
 // Components
 import { ProjectList } from '../ProjectList';

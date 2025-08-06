@@ -11,7 +11,7 @@ import toast from 'react-hot-toast';
 import { Textarea } from '@/components/ui/Textarea';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { useAppState } from '@/contexts/AppContext';
+import { useAppState } from '@/hooks/useAppContext';
 import { useHelpDocs, HelpDoc } from '@/core/hooks/useHelpDocs';
 import { TunerAdminView } from './TunerAdminView';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';

@@ -6,7 +6,7 @@
 import React, { useState, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/contexts/AuthContext';
-import { useAppState, useAppDispatch } from '@/contexts/AppContext';
+import { useAppState, useAppDispatch } from '@/hooks/useAppContext';
 import { db } from '@/firebase';
 import { doc, updateDoc, writeBatch, collection, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { Project, WorkshopComponent, Workspace, UserWorkspaceMembership } from '@/types';
