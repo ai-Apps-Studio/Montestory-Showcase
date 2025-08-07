@@ -4,10 +4,8 @@
  */
 
 import * as admin from 'firebase-admin';
-import * as functions from 'firebase-functions';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { VertexAI } from '@google-cloud/vertexai';
-import cors from 'cors';
 
 // --- Constants ---
 const APP_SETTINGS_PATH = 'config/app_settings';
@@ -20,71 +18,59 @@ if (admin.apps.length === 0) {
 }
 const db = admin.firestore();
 
-// Initialize CORS middleware. { origin: true } allows requests from your Firebase Hosting domains.
-const corsHandler = cors({ origin: true });
-
-//==============================================================================
-// HTTP-Triggered Functions (v1)
-//==============================================================================
-
-/**
- * An HTTP function that returns public application configurations.
- * It's wrapped in the CORS handler to allow cross-origin requests from the web app.
- */
-export const getAppConfig = functions.https.onRequest((request, response) => {
-  corsHandler(request, response, async () => {
-    try {
-      const settingsSnap = await db.doc(APP_SETTINGS_PATH).get();
-      const storedSettings = settingsSnap.data() || {};
-      const config = {
-        version: '1.0.0', // This could also come from settings
-        ...storedSettings,
-      };
-      response.status(200).json(config);
-    } catch (error) {
-      console.error('Error fetching app config:', error);
-      response.status(500).send('Internal Server Error');
-    }
-  });
-});
-
-/**
- * An HTTP function to update application configurations.
- * It's protected by CORS and an admin check.
- */
-export const updateAppConfig = functions.https.onRequest((request, response) => {
-  corsHandler(request, response, async () => {
-    try {
-      // 1. Security: Verify the user is an authenticated admin.
-      if (!request.headers.authorization || !request.headers.authorization.startsWith('Bearer ')) {
-        return response.status(403).send('Unauthorized: No authentication token was provided.');
-      }
-      const idToken = request.headers.authorization.split('Bearer ')[1];
-      const decodedToken = await admin.auth().verifyIdToken(idToken);
-      if (decodedToken.admin !== true) {
-        return response.status(403).send('Unauthorized: Caller is not an administrator.');
-      }
-
-      // 2. Ensure the request method is POST.
-      if (request.method !== 'POST') {
-        response.setHeader('Allow', 'POST');
-        return response.status(405).send('Method Not Allowed');
-      }
-
-      // 3. Update the settings in Firestore.
-      const newConfig = request.body;
-      await db.doc(APP_SETTINGS_PATH).set(newConfig, { merge: true });
-      return response.status(200).json({ success: true, message: 'Settings updated.' });
-    } catch (error) {
-      console.error('Error in updateAppConfig:', error);
-      return response.status(500).send('Internal Server Error');
-    }
-  });
-});
-
 //==============================================================================
 // Callable Functions (v2)
 //==============================================================================
+
+/**
+ * A callable function that returns public application configurations.
+ * Firebase handles CORS and authentication state automatically.
+ */
+export const getAppConfig = onCall(async (request) => {
+  // Callable functions automatically verify authentication.
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'The function must be called while authenticated.');
+  }
+
+  try {
+    const settingsSnap = await db.doc(APP_SETTINGS_PATH).get();
+    const storedSettings = settingsSnap.data() || {};
+    return {
+      version: '1.0.0',
+      ...storedSettings,
+    };
+  } catch (error) {
+    console.error('Error fetching app config:', error);
+    throw new HttpsError('internal', 'Failed to fetch application configuration.');
+  }
+});
+
+/**
+ * A callable function to update application configurations.
+ * It's protected by an admin check, and Firebase handles CORS.
+ */
+export const updateAppConfig = onCall(async (request) => {
+  // 1. Security: Verify the user is an authenticated admin.
+  // Firebase automatically provides the decoded token in request.auth.
+  if (!request.auth || request.auth.token.admin !== true) {
+    throw new HttpsError('permission-denied', 'The function must be called by an administrator.');
+  }
+
+  // 2. Get the new config from the data payload.
+  const newConfig = request.data;
+  if (!newConfig) {
+    throw new HttpsError('invalid-argument', 'No configuration data was provided.');
+  }
+
+  // 3. Update the settings in Firestore.
+  try {
+    await db.doc(APP_SETTINGS_PATH).set(newConfig, { merge: true });
+    return { success: true, message: 'Settings updated.' };
+  } catch (error) {
+    console.error('Error in updateAppConfig:', error);
+    throw new HttpsError('internal', 'Failed to update application settings.');
+  }
+});
 
 /**
  * A callable function that generates a project blueprint using a Google Vertex AI model.
