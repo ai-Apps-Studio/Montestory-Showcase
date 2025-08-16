@@ -11,7 +11,7 @@ import React, {
   ReactNode,
   Dispatch,
 } from 'react';
-import { useAuth } from './AuthContext';
+import { useAuth } from '@/shared/hooks/useAuth';
 import { Workspace, Project } from '@/types';
 import { useWorkspaces } from '@/core/hooks/useWorkspaces';
 import { useProjects } from '@/core/hooks/useProjects';
@@ -81,14 +81,14 @@ export const AppDispatchContext = createContext<Dispatch<AppAction> | undefined>
 export const AppProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
-  const { currentUser, isAdmin } = useAuth(); // Get the real isAdmin status from the source of truth
+  const { user, userProfile, isAdmin } = useAuth(); // Get the real isAdmin status from the source of truth
   const [state, dispatch] = useReducer(appReducer, initialReducerState);
 
-  const { workspaces, isLoadingWorkspaces } = useWorkspaces(currentUser);
+  const { workspaces, isLoadingWorkspaces } = useWorkspaces(user);
   const { projects, isLoadingProjects, hasMore, loadMore, isLoadingMore, error, archiveProject } = useProjects(state.activeWorkspace, state.sortBy);
 
   useEffect(() => {
-    if (!currentUser) {
+    if (!user) {
       dispatch({ type: 'RESET_STATE' });
       return;
     }
@@ -103,7 +103,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     if (newActiveWorkspace?.id !== state.activeWorkspace?.id) {
       dispatch({ type: 'SET_ACTIVE_WORKSPACE', payload: newActiveWorkspace });
     }
-  }, [currentUser, workspaces, isLoadingWorkspaces, state.activeWorkspace]);
+  }, [user, workspaces, isLoadingWorkspaces, state.activeWorkspace]);
 
   const fullState: AppState = {
     ...state,

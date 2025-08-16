@@ -40,8 +40,12 @@ Structura monorepo a workspace-ului reflectă arhitectura pe trei niveluri.
 *   **✅ Acțiune 1.1:** Crearea noii structuri de directoare: `/packages` (pentru `studio`, `sparkles-pwa`, `sparkles-mobile`, `shared`) și `/sparky-tuner`.
 *   **✅ Acțiune 1.2:** Migrarea codului existent al aplicației "Sparkles" în pachetul dedicat `packages/sparkles-pwa`.
 *   **✅ Acțiune 1.5:** Centralizarea logicii comune (hooks, servicii, tipuri) din `src/core` în pachetul `packages/shared`.
-*   **➡️ Următorul Pas (Acțiune 1.3):** Migrarea codului existent al platformei "Studio" în `packages/studio`.
-*   **Acțiune 1.4:** Crearea proiectului placeholder pentru `packages/sparkles-mobile`.
+*   **✅ Acțiune 1.3:** Migrarea codului existent al platformei "Studio" în `packages/studio`mai putin actualizarea logicii. Mai trebuie parcurse cele de mai jos
+*   **➡️ Următorul Pas (Acțiune 1.4):
+Refactors all internal import paths within the moved files to use the correct relative paths or the @/shared alias for shared dependencies.
+
+This step finalizes the isolation of the Studio application within its own package, decoupling it completely from the legacy src structure.
+** Crearea proiectului placeholder pentru `packages/sparkles-mobile`.
 
 ### Faza 2: Construirea Fundației "Sparky Studio"
 **Obiectiv:** Implementarea scheletului funcțional pentru platforma de creatori.

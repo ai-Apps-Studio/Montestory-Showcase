@@ -7,7 +7,7 @@ import React, { Suspense } from 'react';
 import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 
 // Contexts & Hooks
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/shared/hooks/useAuth';
 import { useAppState, useAppDispatch } from '@/hooks/useAppContext';
 
 // Layout & UI Components
@@ -64,7 +64,7 @@ function AuthenticatedAppLayout() {
 // --- Main Application Router ---
 
 export function AppRouter() {
-  const { currentUser, loading } = useAuth();
+  const { user, loading } = useAuth();
 
   if (loading) {
     return <FullPageSpinner />;
@@ -72,7 +72,7 @@ export function AppRouter() {
 
   return (
     <Routes>
-        {currentUser ? (
+        {user ? (
             // --- Authenticated Routes ---
             <Route path="/*" element={<AuthenticatedAppLayout />}>
                 <Route index element={<Navigate to="/studio" replace />} />
