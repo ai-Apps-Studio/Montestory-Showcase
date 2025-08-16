@@ -17,7 +17,7 @@ import {
   QueryDocumentSnapshot,
   DocumentData,
 } from 'firebase/firestore';
-import { Workspace, Project } from '@/types';
+import { Workspace, Project } from 'packages/studio/src/types';
 import toast from 'react-hot-toast';
 
 const PROJECTS_PER_PAGE = 8;

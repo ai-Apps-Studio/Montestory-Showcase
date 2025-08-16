@@ -12,7 +12,7 @@ import {
   orderBy,
   onSnapshot,
 } from 'firebase/firestore';
-import { Workspace } from '@/types';
+import { Workspace } from 'packages/studio/src/types';
 import { User } from 'firebase/auth';
 import toast from 'react-hot-toast';
 

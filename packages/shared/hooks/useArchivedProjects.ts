@@ -12,7 +12,7 @@ import {
   orderBy,
   onSnapshot,
 } from 'firebase/firestore';
-import { Workspace, Project } from '@/types';
+import { Workspace, Project } from 'packages/studio/src/types';
 import toast from 'react-hot-toast';
 
 export function useArchivedProjects(activeWorkspace: Workspace | null) {

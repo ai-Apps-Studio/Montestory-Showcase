@@ -10,13 +10,13 @@ Acest proiect conține două aplicații web distincte, dar interconectate, gesti
 Aceasta este aplicația principală și mai complexă, care include fluxuri de autentificare, contexte globale și funcționalități avansate.
 
 -   **Fișier HTML**: `index.html`
--   **Punct de Intrare TypeScript**: `src/main.tsx`
--   **Componenta Rădăcină**: `src/App.tsx`
+-   **Punct de Intrare TypeScript**: `packages/studio/src/main.studio.tsx`
+-   **Componenta Rădăcină**: `packages/studio/src/App.studio.tsx`
 
 **Cum funcționează:**
 1.  Serverul încarcă `index.html`.
-2.  Acesta execută scriptul specificat: `<script type="module" src="/src/main.tsx"></script>`.
-3.  `main.tsx` redă componenta `App`, care la rândul ei încarcă toți providerii de context (autentificare, stare) și router-ul principal al platformei Studio.
+2.  Acesta execută scriptul specificat: `<script type="module" src="/packages/studio/src/main.studio.tsx"></script>`.
+3.  `main.studio.tsx` redă componenta `AppStudio`, care la rândul ei încarcă toți providerii de context (autentificare, stare) și router-ul principal al platformei Studio.
 
 **Acces în dezvoltare**: `http://localhost:5173/`
 

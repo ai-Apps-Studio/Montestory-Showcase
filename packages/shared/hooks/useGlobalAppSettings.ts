@@ -6,7 +6,7 @@
 import { useState, useEffect }s from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/firebase';
-import { AppSettings } from '@/types';
+import { AppSettings } from 'packages/studio/src/types';
 
 export function useGlobalAppSettings() {
   const [settings, setSettings] = useState<AppSettings | null>(null);

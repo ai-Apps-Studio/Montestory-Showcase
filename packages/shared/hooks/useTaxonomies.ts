@@ -11,7 +11,7 @@ import {
   orderBy,
 } from 'firebase/firestore';
 import { db } from '@/firebase';
-import { Category, Tag, VisualStyle, UserWorkspace } from '@/types';
+import { Category, Tag, VisualStyle, UserWorkspace } from 'packages/studio/src/types';
 import { initialWorkshopCategoriesGlobal, initialVisualStylesGlobal } from '@/config/constants';
 
 /**
