@@ -7,19 +7,19 @@ import React from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 
-// Context Providers
-import { AuthProvider } from './contexts/AuthContext';
+// Context Providers from shared package and studio-specific
+import { AuthProvider } from '@/shared/hooks/useAuth';
 import { AppProvider } from './contexts/AppContext';
 
 // Main application router
 import { AppRouter } from './components/AppRouter';
 
 /**
- * Componenta rădăcină a aplicației.
+ * Componenta rădăcină a aplicației "Studio".
  * Setează providerii globali (Router, Autentificare, Stare Aplicație)
  * și redă router-ul principal care se ocupă de afișarea vizualizărilor.
  */
-function App() {
+export function AppStudio() {
   return (
     <BrowserRouter>
       <AuthProvider>
@@ -33,5 +33,3 @@ function App() {
     </BrowserRouter>
   );
 }
-
-export default App;
