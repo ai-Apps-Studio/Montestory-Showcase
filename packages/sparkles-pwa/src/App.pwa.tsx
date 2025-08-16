@@ -1,15 +1,15 @@
 import React, { Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import { SparklesLayout } from './components/layout/SparklesLayout';
-import { FullPageSpinner } from './components/ui/Spinners';
+import { SparklesLayout } from './components/layout/SparklesLayout.pwa';
+import { FullPageSpinner } from '../../shared/components/ui/Spinners';
 
-// Lazy-loaded tools
-const LiteColoringPageGenerator = React.lazy(() => import('./pages/sparkles/tools/LiteColoringPageGenerator.web'));
-const MemoryGameGenerator = React.lazy(() => import('./pages/sparkles/tools/MemoryGameGenerator.web'));
-const SparklesLandingPage = React.lazy(() => import('./pages/sparkles/public/SparklesLandingPage'));
+// Uneltele încărcate prin lazy-loading, cu căi actualizate la noua structură
+const LiteColoringPageGenerator = React.lazy(() => import('./generators/LiteColoringPageGenerator.pwa'));
+const MemoryGameGenerator = React.lazy(() => import('./generators/MemoryGameGenerator.pwa'));
+const SparklesLandingPage = React.lazy(() => import('./pages/SparklesLandingPage.pwa'));
 
-export function SparklesApp() {
+export function SparklesPwaApp() {
   return (
     <BrowserRouter>
       <Toaster position="bottom-right" />
@@ -20,7 +20,7 @@ export function SparklesApp() {
             <Route path="/tools/coloring-page" element={<LiteColoringPageGenerator />} />
             <Route path="/tools/memory-game" element={<MemoryGameGenerator />} />
           </Route>
-          {/* Redirect any other path to the main tool */}
+          {/* Redirecționează orice altă cale către pagina principală */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

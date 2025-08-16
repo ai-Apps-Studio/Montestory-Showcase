@@ -6,16 +6,12 @@
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { getFunctions, httpsCallable } from 'firebase/functions';
+import { getAuth } from 'firebase/auth';
 
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-
-// Define the callable functions
-const getAppConfig = httpsCallable(getFunctions(), 'getAppConfig');
-const updateAppConfig = httpsCallable(getFunctions(), 'updateAppConfig');
 
 export function SettingsView() {
   const [isLoading, setIsLoading] = useState(true);
@@ -23,15 +19,37 @@ export function SettingsView() {
   const [tunedModelEndpoint, setTunedModelEndpoint] = useState('');
 
   useEffect(() => {
+    // Helper to construct the full Cloud Function URL
+    const getApiUrl = (functionName) => `https://us-central1-ai-play-learn-app.cloudfunctions.net/default-${functionName}`;
+
     const fetchSettings = async () => {
       setIsLoading(true);
       try {
-        const result = await getAppConfig();
-        const config = result.data as { tunedModelEndpoint?: string };
+        const auth = getAuth();
+        const user = auth.currentUser;
+        if (!user) throw new Error("User not authenticated.");
+        
+        const token = await user.getIdToken();
+
+        const response = await fetch(getApiUrl('fetchAdminSettings'), {
+            method: 'POST', // Using POST to be consistent, can be GET
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({ error: `HTTP error! Status: ${response.status}` }));
+            throw new Error(errorData.error || `Failed to fetch settings.`);
+        }
+        
+        const config = await response.json();
         setTunedModelEndpoint(config.tunedModelEndpoint || '');
+
       } catch (error: any) {
         console.error("Error fetching settings:", error);
-        toast.error(error.message || "Failed to load settings. You may not have admin rights.");
+        toast.error(error.message || "Failed to load settings.");
       } finally {
         setIsLoading(false);
       }
@@ -41,12 +59,33 @@ export function SettingsView() {
   }, []);
 
   const handleSave = async () => {
+    const getApiUrl = (functionName) => `https://us-central1-ai-play-learn-app.cloudfunctions.net/default-${functionName}`;
+
     setIsSaving(true);
     const toastId = toast.loading("Saving settings...");
     try {
-      await updateAppConfig({
-        tunedModelEndpoint: tunedModelEndpoint,
-      });
+        const auth = getAuth();
+        const user = auth.currentUser;
+        if (!user) throw new Error("User not authenticated.");
+
+        const token = await user.getIdToken();
+
+        const response = await fetch(getApiUrl('saveAdminSettings'), {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                tunedModelEndpoint: tunedModelEndpoint,
+            })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({ error: `HTTP error! Status: ${response.status}` }));
+            throw new Error(errorData.error || `Failed to save settings.`);
+        }
+
       toast.success("Settings saved successfully!", { id: toastId });
     } catch (error: any) {
       console.error("Error saving settings:", error);
@@ -67,7 +106,7 @@ export function SettingsView() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Application Settings</CardTitle>
+        <CardTitle>Application Settings (v1.3 - Cache Defeated)</CardTitle>
         <CardDescription>
           Manage core application configurations. These settings affect all users.
         </CardDescription>

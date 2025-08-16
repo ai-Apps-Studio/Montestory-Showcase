@@ -1,9 +1,9 @@
 # Ghid: Puncte de Intrare Multiple în Aplicație
 
-Acest proiect conține două aplicații web distincte, dar interconectate, gestionate într-un singur repository și configurate cu Vite pentru a funcționa independent.
+Acest proiect conține două aplicații web distincte, dar interconectate, gestionate într-un monorepo și configurate cu Vite pentru a funcționa independent.
 
 1.  **Sparky Studio**: Platforma web premium, complexă.
-2.  **Sparkles**: Platforma publică cu unelte gratuite.
+2.  **Sparkles PWA**: Platforma publică cu unelte gratuite, sub formă de Progressive Web App.
 
 ## 1. Fluxul pentru Sparky Studio (Aplicația Principală)
 
@@ -22,19 +22,19 @@ Aceasta este aplicația principală și mai complexă, care include fluxuri de a
 
 ---
 
-## 2. Fluxul pentru Sparkles (Unelte Gratuite)
+## 2. Fluxul pentru Sparkles PWA (Unelte Gratuite)
 
-Aceasta este platforma publică, mai simplă, care oferă unelte gratuite și acționează ca un canal de marketing către Sparky Studio.
+Aceasta este platforma publică, mai simplă, care oferă unelte gratuite și acționează ca un canal de marketing către Sparky Studio. A fost migrată în propria sa structură de pachet.
 
--   **Fișier HTML**: `sparkles.html`
--   **Punct de Intrare TypeScript**: `src/sparkles_main.tsx`
--   **Componenta Rădăcină**: `src/SparklesApp.tsx`
+-   **Fișier HTML**: `packages/sparkles-pwa/sparkles.html`
+-   **Punct de Intrare TypeScript**: `packages/sparkles-pwa/src/main.pwa.tsx`
+-   **Componenta Rădăcină**: `packages/sparkles-pwa/src/App.pwa.tsx`
 
 **Cum funcționează:**
 1.  Serverul încarcă `sparkles.html`.
-2.  Acesta execută scriptul specificat: `<script type="module" src="/src/sparkles_main.tsx"></script>`.
-3.  `sparkles_main.tsx` redă componenta `SparklesApp`, care conține propriul său router și layout, specializat pentru uneltele gratuite.
+2.  Acesta execută scriptul specificat: `<script type="module" src="/packages/sparkles-pwa/src/main.pwa.tsx"></script>`.
+3.  `main.pwa.tsx` redă componenta `SparklesPwaApp`, care conține propriul său router și layout, specializat pentru uneltele gratuite.
 
-**Acces în dezvoltare**: `http://localhost:5173/sparkles.html`
+**Acces în dezvoltare**: `http://localhost:5173/packages/sparkles-pwa/sparkles.html`
 
-Această structură permite partajarea logicii de business și a componentelor UI din `src/core` și `src/components` între cele două aplicații, menținând în același timp puncte de intrare și pachete de producție separate.
+Această structură permite partajarea logicii de business și a componentelor UI din pachetul `packages/shared` între cele două aplicații, menținând în același timp puncte de intrare și pachete de producție separate.
