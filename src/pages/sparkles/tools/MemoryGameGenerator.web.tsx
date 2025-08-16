@@ -1,5 +1,5 @@
 import React from 'react';
-import { useMemoryGameGenerator, MemoryCard } from '../../../core/features/memory-game/useMemoryGameGenerator';
+import { useMemoryGameGenerator, MemoryCard } from '../../../../packages/shared/features/memory-game/useMemoryGameGenerator';
 
 // Componente UI simple pentru a demonstra funcționalitatea.
 // Într-o aplicație reală, acestea ar fi importate dintr-un director de componente partajate.
