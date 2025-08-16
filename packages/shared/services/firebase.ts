@@ -15,7 +15,7 @@ const firebaseConfig = {
   apiKey: "AIzaSyCI2rSrUrbzzpoJ16wH6wDlkohzWwo2iqc",
   authDomain: "ai-play-learn-app.firebaseapp.com",
   projectId: "ai-play-learn-app",
-  storageBucket: "ai-play-learn-app.firebasestorage.app",
+  storageBucket: "ai-play-learn-app.appspot.com",
   messagingSenderId: "173830137578",
   appId: "1:173830137578:web:f1c7316ead9ae3c81fd993"
 };
