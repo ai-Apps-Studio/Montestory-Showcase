@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "sparkles-mobile",
+    "slug": "sparkles-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "entryPoint": "./App.mobile.tsx",
+    "android": {
+      "package": "com.sparkles.mobile",
+      "googleServicesFile": "./google-services.json"
+    }
+    "android": {
+      "package": "com.sparkles.mobile",
+      "googleServicesFile": "./google-services.json"
+    }
+  }
+}
