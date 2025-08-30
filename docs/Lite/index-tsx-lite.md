@@ -118,6 +118,7 @@ interface Project {
   components?: WorkshopComponent[];
   marketingContent?: EtsyMarketingContent;
   videoScriptPrompt?: string;
+  animatedVideoUrl?: string; // NOU: URL către videoclipul animat final
   userId: string;
   workspaceId: string;
   // Marketplace fields
@@ -162,6 +163,7 @@ interface StorySparkConfig {
   characterDescription: string;
   storyTheme: string;
   moralOfTheStory: string;
+  characterImageBase64?: string;
 }
 
 interface StorySparkBlueprint {
@@ -281,6 +283,13 @@ interface WorkshopModule<ConfigType extends Record<string, any>, BlueprintType e
     userPlan: UserProfile['plan'] | undefined,
     checkAiUsageCallback: () => Promise<boolean> 
   ) => Promise<FileItem[]>;
+  // V50 ADDITION: An optional interactive editor for modules that support it.
+  renderInteractiveEditor?: (
+    project: Project,
+    updateProject: (updatedData: Partial<Project>) => void,
+    // This would also receive a function to call the backend, e.g., callGenerateOrEditScene
+    // and other necessary state management props.
+  ) => React.ReactNode;
 }
 
 export interface PersonalizationData {
@@ -623,138 +632,161 @@ Further content or layout will depend on the specific type: ${component.type}.`;
   }
 };
 
-const StoryBookModule: WorkshopModule<StorySparkConfig, StorySparkBlueprint> = {
-  moduleId: 'storySpark', displayName: 'Story Spark Book', icon: BookOpen, categorySuggestion: 'story-books', isPremium: true,
+const StorySparkStudio_V50_Module: WorkshopModule<StorySparkStudio_V50_Config, StorySparkStudio_V50_Blueprint> = {
+  moduleId: 'storySparkStudio_v50', displayName: 'StorySpark Studio (V50)', icon: BookOpen, categorySuggestion: 'story-books', isPremium: true,
   renderConfigForm: (currentConfig, onConfigChange) => {
-    const config = currentConfig as Partial<StorySparkConfig>;
-    const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onConfigChange({ ...config, [e.target.name]: e.target.value });
+    const config = currentConfig as Partial<StorySparkStudio_V50_Config>;
+    
+    const handleThemeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      onConfigChange({ ...config, storyTheme: e.target.value });
+    };
+
+    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file && file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const newCharacterRef = {
+            name: config.characterReference?.name || "My Character",
+            description: config.characterReference?.description || "A brave hero",
+            imageBase64: reader.result as string,
+          };
+          onConfigChange({ ...config, characterReference: newCharacterRef });
+        };
+        reader.readAsDataURL(file);
+      }
+    };
+
+    const handleDescriptionChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+        const newCharacterRef = {
+            name: config.characterReference?.name || "My Character",
+            description: e.target.value,
+            imageBase64: config.characterReference?.imageBase64 || "",
+        };
+        onConfigChange({ ...config, characterReference: newCharacterRef });
+    };
+
     return (
       <div className="space-y-4">
-        <div><label htmlFor="characterDescription" className="block text-sm font-medium text-stone-700">Main Character Description *</label><textarea name="characterDescription" id="characterDescription" value={config.characterDescription || ""} onChange={handleFormChange} rows={3} className="form-input mt-1" required /></div>
-        <div><label htmlFor="storyTheme" className="block text-sm font-medium text-stone-700">Story Theme *</label><input type="text" name="storyTheme" id="storyTheme" value={config.storyTheme || ""} onChange={handleFormChange} className="form-input mt-1" required /></div>
-        <div><label htmlFor="moralOfTheStory" className="block text-sm font-medium text-stone-700">Moral of the Story</label><input type="text" name="moralOfTheStory" id="moralOfTheStory" value={config.moralOfTheStory || ""} onChange={handleFormChange} className="form-input mt-1" /></div>
+        <div className="p-4 border rounded-lg bg-purple-50 border-purple-200">
+            <h4 className="font-semibold text-purple-800">Character Studio (V50)</h4>
+            <p className="text-xs text-purple-600 mb-3">Define your main character here. This character will be consistent across all scenes.</p>
+            <div className="space-y-3">
+                <div>
+                    <label htmlFor="characterImage" className="form-label">Character Reference Image *</label>
+                    <input type="file" name="characterImage" id="characterImage" accept="image/png, image/jpeg" onChange={handleImageUpload} className="form-input text-sm" required={!config.characterReference?.imageBase64} />
+                </div>
+                {config.characterReference?.imageBase64 && (
+                    <div className="flex items-start gap-4">
+                        <img src={config.characterReference.imageBase64} alt="Character preview" className="w-24 h-24 object-cover rounded-md border-2 border-purple-300" />
+                        <div className="flex-grow">
+                            <label htmlFor="characterDescription" className="form-label">Character Description *</label>
+                            <textarea name="characterDescription" id="characterDescription" value={config.characterReference.description || ""} onChange={handleDescriptionChange} rows={3} className="form-input" required placeholder="e.g., A brave little fox with a curious expression and a fluffy tail."/>
+                        </div>
+                    </div>
+                )}
+            </div>
+        </div>
+        <div>
+            <label htmlFor="storyTheme" className="form-label">Story Theme *</label>
+            <input type="text" name="storyTheme" id="storyTheme" value={config.storyTheme || ""} onChange={handleThemeChange} className="form-input" required placeholder="e.g., A journey to find the lost star"/>
+        </div>
       </div>
     );
   },
-  generateBlueprint: async (config, isGiftModeActive, personalizationData, aiRef) => {
+  generateBlueprint: async (config, isGiftModeActive, personalizationData, aiRef, userDefinedComponents, projectTitle) => {
     if (!aiRef.current) throw new Error("AI client not initialized.");
-    
-    // --- Step 1: Generate Title and Plot Outline ---
-    const plotPrompt = `You are a children's story author. Based on the following inputs, generate a story title and a plot outline.
-    Character: "${config.characterDescription}"
+    if (!config.characterReference?.description) throw new Error("Character description is required.");
+
+    const prompt = `You are a children's story author. Your task is to generate a title and the text for an 8-page story.
+    Main Character: "${config.characterReference.description}"
     Theme: "${config.storyTheme}"
-    Moral: "${config.moralOfTheStory || 'Not specified, be creative!'}"
     ${isGiftModeActive && personalizationData.recipient_name ? `Tailor this story slightly for ${personalizationData.recipient_name}.` : ''}
 
-    Output a single, valid JSON object with two keys:
-    1. "storyTitle": A captivating title for the story.
-    2. "plotOutline": An array of 5-7 objects, where each object has "step" (number) and "plot_point" (a string describing that part of the story).
+    Output a single, valid JSON object with two keys: "storyTitle" (a string) and "storyPages" (an array of 8 strings, where each string is the text for one page).
     `;
-    const plotResponse = await aiRef.current.models.generateContent({ model: 'gemini-2.5-flash-preview-04-17', contents: plotPrompt, config: { responseMimeType: "application/json" }});
-    const plotData = parseJsonFromAiResponse(plotResponse.text) as { storyTitle: string; plotOutline: Array<{ step: number; plot_point: string; }> };
+    const response = await aiRef.current.models.generateContent({ model: 'gemini-2.5-flash-preview-04-17', contents: prompt, config: { responseMimeType: "application/json" }});
+    const data = parseJsonFromAiResponse(response.text) as { storyTitle: string; storyPages: string[] };
 
-    if (!plotData.storyTitle || !plotData.plotOutline || plotData.plotOutline.length === 0) {
-        throw new Error("AI failed to generate a valid story title and plot outline.");
+    if (!data.storyTitle || !data.storyPages || data.storyPages.length === 0) {
+        throw new Error("AI failed to generate a valid story.");
     }
-    
-    // --- Step 2: Generate Full Story Pages based on the plot ---
-    const storyPagesPrompt = `You are a children's story writer. Continue the story based on the title and plot outline provided.
-    Story Title: "${plotData.storyTitle}"
-    Plot Outline: ${JSON.stringify(plotData.plotOutline)}
 
-    Your task is to write the full story and format it into an array of page objects.
-    The output must be a single, valid JSON object with one key: "fullStoryPages".
-    This key should contain an array of 8-12 objects, each representing a page. Each object MUST have:
-    - "pageNumber" (integer, starting from 1)
-    - "pageText" (1-3 age-appropriate sentences of story text for this page, flowing logically from the plot.)
-    - "imagePrompt" (a detailed and vivid prompt for an AI image generator like Imagen, describing the scene for this specific page. It should be suitable for a children's storybook illustration.)
-
-    Example for a single page object:
-    { "pageNumber": 1, "pageText": "Leo the lion cub woke up and stretched. Today was the day of the great jungle race!", "imagePrompt": "A cute, fluffy lion cub stretching in a sun-drenched jungle clearing, surrounded by vibrant green leaves and colorful flowers, cartoon style." }
-    `;
-    const storyPagesResponse = await aiRef.current.models.generateContent({ model: 'gemini-2.5-flash-preview-04-17', contents: storyPagesPrompt, config: { responseMimeType: "application/json" }});
-    const storyPagesData = parseJsonFromAiResponse(storyPagesResponse.text) as { fullStoryPages: Array<{ pageNumber: number; pageText: string; imagePrompt: string; }> };
-    
-    // --- Combine results and return ---
     return { 
-        storyTitle: plotData.storyTitle, 
-        plotOutline: plotData.plotOutline, 
-        fullStoryPages: storyPagesData.fullStoryPages || [] 
+        storyTitle: data.storyTitle,
+        storyboard: data.storyPages.map((text, index) => ({
+            sceneId: `scene_${index + 1}`,
+            sceneText: text,
+            currentImageUrl: undefined,
+            chatHistory: [],
+            isGenerating: false,
+        }))
     };
   },
-  generateFinalAssets: async (config, blueprint, projectComponents, projectTitle, aiRef, visualStylePrompt, brandName, defaultLanguage, userPlan, checkAiUsageCallback ) => {
+  // NOTE: In V50, `generateFinalAssets` is no longer a single batch process.
+  // It's an interactive flow handled by the UI and a backend function per scene.
+  // This function will now generate the final PDF from the *completed* storyboard.
+  generateFinalAssets: async (config, blueprint, projectComponents, projectTitle, aiRef, visualStylePrompt, brandName, defaultLanguage, userPlan, checkAiUsageCallback) => {
     const files: FileItem[] = [];
     const storyDoc = new jsPDF('p', 'mm', 'a5'); // A5 format
     const margin = 10; // Margin for A5
     const pageWidth = storyDoc.internal.pageSize.getWidth();
     const pageHeight = storyDoc.internal.pageSize.getHeight();
-    let totalPagesWithTitle = (blueprint.fullStoryPages?.length || 0) + 1;
+    let totalPagesWithTitle = (blueprint.storyboard?.length || 0) + 1;
     let pageCounter = 0;
     
-    // Helper to add footer and increment page count
     const addFooterForPage = (doc: jsPDF) => {
         pageCounter++;
         addPdfBrandingFooter(doc, brandName, pageCounter, totalPagesWithTitle, userPlan);
     }
 
-    // --- Title Page ---
+    // --- V50 Title Page ---
     storyDoc.setFontSize(22); // Adjusted for A5
     storyDoc.setFont("helvetica", "bold");
     const titleLines = storyDoc.splitTextToSize(blueprint.storyTitle || projectTitle, pageWidth - margin * 2);
     let yPos = pageHeight / 3;
     storyDoc.text(titleLines, pageWidth / 2, yPos, { align: 'center' });
+    // Add character reference image to title page
+    if (config.characterReference?.imageBase64) {
+        try {
+            storyDoc.addImage(config.characterReference.imageBase64, 'JPEG', pageWidth / 2 - 20, yPos + 15, 40, 40);
+        } catch (e) { console.error("Could not add character image to title page", e); }
+    }
     addFooterForPage(storyDoc);
 
-    // --- Story Pages ---
-    if (!blueprint.fullStoryPages) {
+    // --- V50 Story Pages from Storyboard ---
+    if (!blueprint.storyboard) {
       files.push({ filename: `${(blueprint.storyTitle || projectTitle).replace(/ /g, '_')}_A5_Storybook.pdf`, data: storyDoc.output('blob') });
       return files;
     }
 
-    for (const page of blueprint.fullStoryPages) {
+    for (const scene of blueprint.storyboard) {
         storyDoc.addPage();
         
-        // --- Top Half: Image ---
         const imageAreaTop = margin;
         const imageAreaHeight = pageHeight / 2 - margin;
 
-        if (aiRef.current && checkAiUsageCallback && await checkAiUsageCallback()) {
+        if (scene.currentImageUrl) {
             try {
-                let imagePromptForImagen = page.imagePrompt;
-                if (visualStylePrompt && !imagePromptForImagen.toLowerCase().includes("style:")) {
-                    imagePromptForImagen = `${page.imagePrompt}. ${visualStylePrompt}`;
-                }
-
-                const imageResponse = await aiRef.current.models.generateImages({
-                    model: 'imagen-3.0-generate-002',
-                    prompt: imagePromptForImagen,
-                    config: { numberOfImages: 1, outputMimeType: 'image/jpeg' },
-                });
-                const base64ImageBytes = imageResponse.generatedImages[0]?.image.imageBytes;
-                if (base64ImageBytes) {
-                    const imageUrl = `data:image/jpeg;base64,${base64ImageBytes}`;
-                    const imgWidth = pageWidth - margin * 2;
-                    const imgHeight = imageAreaHeight - (margin / 2); // Leave some space
-                    storyDoc.addImage(imageUrl, 'JPEG', margin, imageAreaTop, imgWidth, imgHeight, undefined, 'FAST');
-                } else { throw new Error("No image data from Imagen."); }
-            } catch (imgError) {
-                console.error(`Error generating image for story page ${page.pageNumber}:`, imgError);
-                storyDoc.setFontSize(8); storyDoc.setTextColor(255,0,0);
-                storyDoc.text(`[Image generation failed for this page]`, margin, imageAreaTop + imageAreaHeight/2, {maxWidth: pageWidth - margin*2});
+                const imgWidth = pageWidth - margin * 2;
+                const imgHeight = imageAreaHeight - (margin / 2);
+                storyDoc.addImage(scene.currentImageUrl, 'JPEG', margin, imageAreaTop, imgWidth, imgHeight, undefined, 'FAST');
+            } catch (e) {
+                console.error("Error adding image to PDF:", e);
+                storyDoc.text(`[Error embedding image for scene ${scene.sceneId}]`, margin, imageAreaTop + imageAreaHeight/2);
             }
         } else {
             storyDoc.setFontSize(8); storyDoc.setTextColor(150,150,150);
-            const imgPlaceholderText = `[Illustration placeholder for: ${page.imagePrompt.substring(0, 80)}...]`;
+            const imgPlaceholderText = `[Image for scene "${scene.sceneId}" was not generated]`;
             storyDoc.rect(margin, imageAreaTop, pageWidth - margin*2, imageAreaHeight - (margin/2), 'S'); 
             storyDoc.text(imgPlaceholderText, margin + 5, imageAreaTop + imageAreaHeight / 2, {maxWidth: pageWidth - margin*2 -10});
         }
 
-        // --- Bottom Half: Text ---
         const textAreaTop = pageHeight / 2 + (margin / 2);
         storyDoc.setFontSize(11); // Adjusted for A5
         storyDoc.setFont("helvetica", "normal"); 
         storyDoc.setTextColor(0,0,0);
-        const textLines = storyDoc.splitTextToSize(page.pageText, pageWidth - margin * 2);
+        const textLines = storyDoc.splitTextToSize(scene.sceneText, pageWidth - margin * 2);
         storyDoc.text(textLines, margin, textAreaTop, { maxWidth: pageWidth - margin * 2 });
         
         addFooterForPage(storyDoc);
@@ -764,6 +796,7 @@ const StoryBookModule: WorkshopModule<StorySparkConfig, StorySparkBlueprint> = {
     return files;
   }
 };
+
 
 const UltimatePartyPlannerModule: WorkshopModule<UltimatePartyPlannerConfig, UltimatePartyPlannerBlueprint> = {
   moduleId: 'ultimatePartyPlanner', displayName: 'Ultimate Party Planner', icon: PartyPopper, categorySuggestion: 'party-games-planners', isPremium: true,
@@ -1244,7 +1277,7 @@ Suggested Occasion: ${blueprint.suggested_occasion || 'N/A'}
 
 export const AVAILABLE_MODULES: Record<string, WorkshopModule<any, any>> = {
   [WorkshopKitModule.moduleId]: WorkshopKitModule,
-  [StoryBookModule.moduleId]: StoryBookModule,
+  [StoryBookStudioModule.moduleId]: StoryBookStudioModule,
   [UltimatePartyPlannerModule.moduleId]: UltimatePartyPlannerModule,
   [BoardGameModule.moduleId]: BoardGameModule,
   [MarketingContentEngineModule.moduleId]: MarketingContentEngineModule,
@@ -1372,6 +1405,7 @@ const WorkshopEditorView: React.FC<{
     handlePublishToMarketplace: (status: 'live' | 'private') => void;
     handleGenerateVideoScript: () => Promise<void>;
     handleConceptualVeoGeneration: () => void;
+    handleGenerateAnimatedVideo: () => Promise<void>; // NOU: Handler pentru video
     // Other
     isLoading: boolean;
     aiRef: React.RefObject<GoogleGenAI | null>;
@@ -1379,12 +1413,12 @@ const WorkshopEditorView: React.FC<{
     currentProject, setCurrentProject, setActiveView, setShowAddComponentModal,
     userProfile, visualStyles, projects, isGiftModeActive, personalizationData,
     handleUpdateProject, handleGenerateBlueprint, handleGenerateFinalAssets, handleAddSuggestedComponents,
-    handleRemoveComponent, handleMarketplaceDataChange, handlePublishToMarketplace,
+    handleRemoveComponent, handleMarketplaceDataChange, handlePublishToMarketplace, handleGenerateAnimatedVideo,
     handleGenerateVideoScript, handleConceptualVeoGeneration,
     isLoading, aiRef
 }) => {
     const module = AVAILABLE_MODULES[currentProject.productType];
-    if (!module) return <p>Unknown project type: {currentProject.productType}</p>;
+    if (!module) return <p>Unknown project type: {currentProject.productType}. Please select a project from the dashboard.</p>;
 
     const handleConfigChange = (newConfig: Record<string, any>) => {
         setCurrentProject(prev => prev ? {...prev, configData: newConfig} : null);
@@ -1396,13 +1430,20 @@ const WorkshopEditorView: React.FC<{
             <h2 className="text-3xl font-bold text-purple-700 mb-2">{currentProject.title}</h2>
             <input type="text" value={currentProject.title} onChange={(e) => setCurrentProject(p => p ? {...p, title:e.target.value} : null)} onBlur={() => handleUpdateProject({ title: currentProject.title })} className="form-input mb-4 text-2xl font-semibold w-full max-w-lg"/>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="md:col-span-2 space-y-6">
+            {/* V50: Conditional rendering for interactive editor */}
+            {module.renderInteractiveEditor && currentProject.generatedData?.storyboard ? (
+                // --- Interactive Editor View ---
+                module.renderInteractiveEditor(currentProject, (updatedData) => handleUpdateProject(updatedData))
+            ) : (
+                // --- Standard Editor View ---
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="md:col-span-2 space-y-6">
                     {/* --- 1. Configuration --- */}
                     <div className="bg-white p-5 rounded-lg shadow-md border border-purple-100">
                         <h3 className="text-xl font-semibold text-purple-600 mb-3">1. Configuration ({module.displayName})</h3>
                         {module.renderConfigForm(currentProject.configData, handleConfigChange, isGiftModeActive, personalizationData, aiRef, module.moduleId === 'marketingContentEngine' ? projects : undefined)}
                     </div>
+
 
                     {/* --- 2. AI Blueprint --- */}
                     <div className="bg-white p-5 rounded-lg shadow-md border border-purple-100">
@@ -1411,7 +1452,7 @@ const WorkshopEditorView: React.FC<{
                             {isLoading ? <Loader2 className="animate-spin" /> : <Sparkles size={16}/>} Generate/Regenerate Blueprint
                         </button>
                         {currentProject.generatedData && (
-                            <div className="space-y-2 text-sm text-stone-700 bg-slate-50 p-3 rounded-md">
+                            <div className="space-y-2 text-sm text-stone-700 bg-slate-50 p-3 rounded-md mt-4">
                                 <p><strong>Title:</strong> {currentProject.generatedData.guideTitle || currentProject.generatedData.storyTitle || currentProject.generatedData.etsyTitle || currentProject.generatedData.tptTitle || 'N/A'}</p>
                                 <p><strong>Intro/Plot/Desc:</strong> {(currentProject.generatedData.guideIntroduction || currentProject.generatedData.etsyDescription || JSON.stringify(currentProject.generatedData.plotOutline?.[0])).substring(0,150)}...</p>
                                 {currentProject.generatedData.suggested_component_list && currentProject.generatedData.suggested_component_list.length > 0 && (
@@ -1427,7 +1468,7 @@ const WorkshopEditorView: React.FC<{
                                 )}
                             </div>
                         )}
-                    </div>
+                     </div>
                     
                     {/* --- 3. Project Components --- */}
                     <div className="bg-white p-5 rounded-lg shadow-md border border-purple-100">
@@ -1475,9 +1516,9 @@ const WorkshopEditorView: React.FC<{
                         </div>
                     </div>
                 </div>
-
-                {/* --- Right Column: Settings & Actions --- */}
-                <div className="space-y-6">
+                
+                 {/* --- Right Column: Settings & Actions --- */}
+                 <div className="space-y-6">
                     <div className="bg-white p-5 rounded-lg shadow-md border border-purple-100">
                         <h3 className="text-xl font-semibold text-purple-600 mb-3">Project Settings</h3>
                         <div>
@@ -1530,9 +1571,23 @@ const WorkshopEditorView: React.FC<{
                             <button onClick={handleGenerateFinalAssets} disabled={isLoading || !currentProject.generatedData || !aiRef.current} className="btn-success w-full flex items-center justify-center gap-1.5">
                                 {isLoading ? <Loader2 className="animate-spin"/> : <Download size={16}/>} Generate & Download Final Assets
                             </button>
+                            <div className="border-t border-stone-200 my-2"></div>
+                            <button 
+                                onClick={handleGenerateAnimatedVideo} 
+                                disabled={isLoading || !currentProject.generatedData?.socialStory?.every(s => s.currentImageUrl)}
+                                className="btn-primary w-full flex items-center justify-center gap-1.5 disabled:bg-purple-300 disabled:cursor-not-allowed"
+                                title={!currentProject.generatedData?.socialStory?.every(s => s.currentImageUrl) ? "Generează toate imaginile scenelor mai întâi" : "Creează un video animat"}
+                            >
+                                {isLoading ? <Loader2 className="animate-spin"/> : <Video size={16}/>} Generate Animated Video (Veo)
+                            </button>
+                            {currentProject.animatedVideoUrl && (
+                                <a href={currentProject.animatedVideoUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary-outline w-full flex items-center justify-center gap-1.5 mt-2">Vezi Video</a>
+                            )}
                         </div>
                     </div>
                 </div>
+                </div>
+            )}
             </div>
         </div>
     );

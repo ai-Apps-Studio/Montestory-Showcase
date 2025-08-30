@@ -4,7 +4,7 @@
   "description": "Main package for the Sparky Studio Firebase project.",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -k -s first \"npm:dev:emulators\" \"npm:dev:vite\"",
+    "dev": "npm run dev:emulators & npm run dev:vite",
     "dev:emulators": "firebase emulators:start --only functions",
     "dev:vite": "vite",
     "build": "npm run build:all-functions && vite build",
