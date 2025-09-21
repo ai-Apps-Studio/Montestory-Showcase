@@ -1,0 +1,32 @@
+mutation CreateProject @auth(level: USER) {
+  project_insert(data: {
+    title: "My New Project",
+    description: "A description of my project",
+    projectType: "Web App",
+    isPublic: false,
+    content: "Initial content"
+  })
+}
+
+query ListPublicProjects @auth(level: PUBLIC) {
+  projects(where: {isPublic: {eq: true}}) {
+    id
+    title
+    description
+    projectType
+  }
+}
+
+query ListMyCollections @auth(level: USER) {
+  collections(where: {userId: {eq_expr: "auth.uid"}}) {
+    id
+    name
+    description
+  }
+}
+
+mutation UpdateProject($id: UUID!) @auth(level: USER) {
+  project_update(key: {id: $id}, data: {
+    description: "Updated description"
+  })
+}

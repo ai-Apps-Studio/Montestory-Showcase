@@ -1,35 +1,34 @@
-# Plan de Implementare: Module Terapeutice și de Intervenție
+# Implementation Plan: Therapeutic and Intervention Modules
 
-**Obiectiv:** Adaptarea și extinderea platformei AI Play Studio pentru a crea materiale terapeutice personalizate, bazate pe dovezi științifice, pentru diverse nevoi, inclusiv terapia prin reminiscență pentru seniori și strategii de intervenție pentru copii cu ADHD.
+**Objective:** Adapt and extend the AI Play Studio platform to create personalized, evidence-based `AI therapeutic tools` for various needs, including reminiscence therapy for seniors and intervention strategies for children with ADHD.
 
-## Viziune Strategică
+## Strategic Vision
 
-Acest pilon transformă platforma dintr-o unealtă educațională/de divertisment într-un **instrument de asistență terapeutică**. Valoarea socială și emoțională a acestui caz de utilizare este imensă și ne deschide o piață complet nouă: terapeuți, îngrijitori, și familii care caută modalități de a se conecta cu cei dragi.
+This pillar transforms the platform from an educational/entertainment tool into a **therapeutic assistance instrument**. The social and emotional value of this use case is immense and opens up a completely new market: therapists, caregivers, and families looking for ways to connect with their loved ones.
 
-**Produsul Final:** Un pachet digital "Povestea Vieții", care poate include:
--   **Carte de Povești Personalizată:** O scurtă poveste bazată pe amintiri, fotografii vechi și locuri dragi.
--   **Carduri de Conversație:** Imagini vechi transformate în carduri de înaltă calitate, cu întrebări simple pe spate pentru a stimula memoria ("Cine era în această poză?", "Unde a fost făcută această fotografie?").
--   **Video Animat Terapeutic:** O animație scurtă și blândă, generată cu Veo, care combină fotografiile, o narațiune caldă și muzică din perioada relevantă a vieții persoanei. Acesta este produsul de impact maxim.
--   **Pachet de Intervenție ADHD:** Un set de materiale care include o poveste socială modelând un comportament țintă, carduri cu strategii de coping, un planificator vizual și un ghid pentru părinți/educatori bazat pe cercetare.
+**The Final Product:** A "Life Story" digital package, which can include:
+*   **Personalized Storybook:** A short story based on memories, old photos, and cherished places.
+*   **Conversation Cards:** Old images transformed into high-quality cards with simple questions on the back to stimulate memory ("Who was in this picture?", "Where was this photo taken?").
+*   **Therapeutic Animated Video:** A short, gentle animation, generated with `Gemini AI`, that combines photos, a warm narration, and music from the relevant period of the person's life. This is the maximum impact product.
+*   **ADHD Intervention Package:** A set of materials including a social story modeling a target behavior, cards with coping strategies, a visual planner, and a research-based guide for parents/educators.
 
-## Procesul Tehnic și de Business
+## Technical and Business Process
  
-### Pasul 1: Adaptarea Modulului "Montessori Workshop Creator"
+### Step 1: Adapting the "Montessori Workshop Creator" Module
 
--   **Character Studio:** Va fi adaptat pentru a procesa fotografii vechi, alb-negru sau deteriorate, folosind AI pentru a le restaura și coloriza (opțional). Personajul nu mai este un "erou", ci "protagonistul amintirilor".
--   **Montessori Workshop Creator:** Modulul va avea o nouă opțiune de configurare: **"Persona"** (Copil / Senior). Când "Senior" este selectat, interfața și logica se adaptează:
--   **Montessori Workshop Creator:** Modulul va avea o nouă opțiune de configurare: **"Abordare Pedagogică"** (`Montessori`, `Intervenție ADHD`, `Terapie Reminiscență`). Aceasta va schimba dinamic interfața și logica AI:
-    -   Pentru `Intervenție ADHD`, câmpul "Temă" devine **"Obiectiv de Intervenție"** (ex: "Managementul timpului", "Așteptarea rândului").
-    -   Pentru `Terapie Reminiscență`, câmpul "Temă" devine **"Temă pentru Amintiri"** (ex: "Anii '70", "Nunta").
-    -   Prompturile AI sunt modificate radical pentru a genera conținut specific fiecărei abordări, inclusiv citarea principiilor terapeutice în ghidurile pentru părinți/îngrijitori.
+*   **Character Studio:** Will be adapted to process old, black-and-white, or damaged photos, using AI to restore and colorize them (optional). The character is no longer a "hero" but the "protagonist of memories."
+*   **Montessori Workshop Creator:** The module will have a new configuration option: **"Pedagogical Approach"** (`Montessori`, `ADHD Intervention`, `Reminiscence Therapy`). This will dynamically change the UI and AI logic:
+    *   For `ADHD Intervention`, the "Theme" field becomes **"Intervention Goal"** (e.g., "Time management," "Taking turns").
+    *   For `Reminiscence Therapy`, the "Theme" field becomes **"Memory Theme"** (e.g., "The 70s," "The Wedding").
+    *   The `Generative AI` prompts are radically modified to generate content specific to each approach, including citing therapeutic principles in the guides for parents/caregivers.
 
-### Pasul 2: Crearea unui Nou Listing pe Etsy
+### Step 2: Creating a New Etsy Listing
 
--   **Nume:** "Cadou Personalizat pentru Bunici - Povestea Vieții Tale în Imagini și Video"
--   **Descriere:** Se va axa pe beneficiile emoționale și terapeutice, menționând stimularea memoriei și crearea de momente prețioase de conectare.
--   **Input Client:** Clientul va fi ghidat să încarce 5-10 fotografii din diferite perioade ale vieții persoanei și să ofere câteva detalii cheie (nume, locuri, evenimente importante).
+*   **Name:** "Personalized Gift for Grandparents - Your Life Story in Pictures and Video"
+*   **Description:** Will focus on the emotional and therapeutic benefits, mentioning memory stimulation and creating precious moments of connection.
+*   **Client Input:** The client will be guided to upload 5-10 photos from different periods of the person's life and provide some key details (name, places, important events).
 
-### Pasul 3: Dezvoltarea Funcționalităților Specifice (în SaaS)
+### Step 3: Developing Specific Features (in the SaaS)
 
--   **Integrare Muzică:** Modulul "Video Storyteller" va fi extins pentru a permite adăugarea de muzică de fundal, eventual cu sugestii AI bazate pe decada aleasă (ex: muzică din anii '60).
--   **Generator de Întrebări:** O funcție AI care, pe baza unei fotografii, generează întrebări deschise pentru a facilita discuțiile (ex: "Ce simțeai în acel moment?", "Ce s-a întâmplat după?").
+*   **Music Integration:** The "Video Storyteller" module will be extended to allow adding background music, possibly with AI suggestions based on the chosen decade (e.g., music from the 60s).
+*   **Question Generator:** An AI function that, based on a photo, generates open-ended questions to facilitate discussions (e.g., "What were you feeling at that moment?", "What happened next?").

@@ -1,37 +1,37 @@
-# Ghid Tehnic: Fluxul Serviciului Premium "Eroul Poveștii" pe Etsy
+# Technical Guide: The "Hero of the Story" Premium Service Flow on Etsy
 
-**Obiectiv:** Standardizarea procesului tehnic pentru vânzarea și livrarea cărților de povești hiper-personalizate, de la comanda pe Etsy la livrarea digitală.
+**Objective:** Standardize the technical process for selling and delivering hyper-personalized storybooks, from the Etsy order to digital delivery. This is a core `AI Freelancer` workflow.
 
-## Pasul 1: Configurare Listing Etsy
+## Step 1: Etsy Listing Configuration
 
--   **Tip Produs:** `Digital file`.
--   **Personalizare:** Se activează secțiunea de personalizare cu două câmpuri obligatorii: "Numele copilului" și "Tema poveștii".
--   **Instrucțiuni Post-Cumpărare:** În secțiunile "Description" și "Message to buyers", se adaugă un text clar: *"Mulțumim pentru comandă! Pentru a finaliza personalizarea, vă rugăm să încărcați 2-3 fotografii clare ale eroului poveștii folosind link-ul securizat pe care îl veți primi pe email și prin mesageria Etsy în câteva minute."*
+*   **Product Type:** `Digital file`.
+*   **Personalization:** Enable the personalization section with two mandatory fields: "Child's Name" and "Story Theme."
+*   **Post-Purchase Instructions:** In the "Description" and "Message to buyers" sections, add clear text: *"Thank you for your order! To complete the personalization, please upload 2-3 clear photos of the story's hero using the secure link you will receive via email and Etsy messages shortly."*
 
-## Pasul 2: Preluarea Automată a Comenzii
+## Step 2: Automatic Order Retrieval
 
--   **Componentă:** O funcție Firebase Cloud (`pollEtsyOrders`) rulează la intervale regulate (ex: 15 min).
--   **Acțiuni:**
-    1.  Apelează API-ul Etsy pentru a prelua comenzile noi și plătite pentru listing-ul specific.
-    2.  Pentru fiecare comandă, creează un document în `etsy_orders_processing/{orderId}` în Firestore.
-    3.  Documentul este salvat cu `status: 'new_waiting_for_photos'` și detaliile comenzii.
-    4.  Un sistem intern notifică operatorul că o nouă comandă așteaptă materialele de la client.
+*   **Component:** A Firebase Cloud Function (`pollEtsyOrders`) runs at regular intervals (e.g., every 15 min).
+*   **Actions:**
+    1.  Calls the Etsy API to retrieve new, paid orders for the specific listing.
+    2.  For each order, creates a document in `etsy_orders_processing/{orderId}` in Firestore.
+    3.  The document is saved with `status: 'new_waiting_for_photos'` and the order details.
+    4.  An internal system notifies the operator that a new order is awaiting client materials.
 
-## Pasul 3: Procesul de Creație (Dashboard Operator)
+## Step 3: The Creation Process (Operator Dashboard)
 
--   **Interfață:** Operatorii au un dashboard intern care listează comenzile cu statusul `photos_uploaded`.
--   **Flux de Lucru Operator:**
-    1.  Selectează o comandă.
-    2.  Deschide **StoryBook Studio** cu datele pre-încărcate.
-    3.  **Character Studio:** Încarcă fotografiile clientului, generează și rafinează `Character Card`-ul.
-    4.  **Storyboard:** Generează textul poveștii pe baza temei.
-    5.  **Interactive Canvas:** Parcurge fiecare scenă, generează ilustrația și o editează iterativ până la perfecțiune.
-    6.  **Finalizare:** Generează PDF-ul final. Sistemul îl încarcă în Cloud Storage și actualizează documentul comenzii cu URL-ul și statusul `completed`.
+*   **Interface:** Operators have an internal dashboard listing orders with the status `photos_uploaded`.
+*   **Operator Workflow:**
+    1.  Select an order.
+    2.  Open the **StoryBook Studio** with the pre-loaded data.
+    3.  **Character Studio:** Upload the client's photos, then generate and refine the `Character Card`.
+    4.  **Storyboard:** Generate the story text based on the theme.
+    5.  **Interactive Canvas:** Go through each scene, generate the illustration, and edit it iteratively until perfect.
+    6.  **Finalize:** Generate the final PDF. The system uploads it to Cloud Storage and updates the order document with the URL and `status: 'completed'`.
 
-## Pasul 4: Livrarea Automată
+## Step 4: Automated Delivery
 
--   **Componentă:** O funcție Firebase Cloud (`deliverFinalProduct`) este declanșată de actualizarea documentului la statusul `completed`.
--   **Acțiuni:**
-    1.  Preia URL-ul securizat al PDF-ului.
-    2.  Apelează API-ul Etsy pentru a trimite un mesaj clientului cu link-ul de download.
-    3.  Marchează comanda pe Etsy ca fiind "Completed".
+*   **Component:** A Firebase Cloud Function (`deliverFinalProduct`) is triggered when the document status is updated to `completed`.
+*   **Actions:**
+    1.  Retrieves the secure PDF URL.
+    2.  Calls the Etsy API to send a message to the client with the download link.
+    3.  Marks the order on Etsy as "Completed".

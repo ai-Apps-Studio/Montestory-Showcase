@@ -1,11 +1,11 @@
 # Ghid: Puncte de Intrare Multiple în Aplicație
 
-Acest proiect conține două aplicații web distincte, dar interconectate, gestionate într-un monorepo și configurate cu Vite pentru a funcționa independent.
+Acest proiect conține mai multe aplicații distincte, dar interconectate, gestionate într-un monorepo și configurate cu Vite pentru a funcționa independent.
 
-1.  **Sparky Studio**: Platforma web premium, complexă.
+1.  **Montessori Studio**: Platforma web premium, complexă.
 2.  **Sparkles PWA**: Platforma publică cu unelte gratuite, sub formă de Progressive Web App.
 
-## 1. Fluxul pentru Sparky Studio (Aplicația Principală)
+## 1. Fluxul pentru Montessori Studio (Aplicația Principală)
 
 Aceasta este aplicația principală și mai complexă, care include fluxuri de autentificare, contexte globale și funcționalități avansate.
 
@@ -24,7 +24,7 @@ Aceasta este aplicația principală și mai complexă, care include fluxuri de a
 
 ## 2. Fluxul pentru Sparkles PWA (Unelte Gratuite)
 
-Aceasta este platforma publică, mai simplă, care oferă unelte gratuite și acționează ca un canal de marketing către Sparky Studio. A fost migrată în propria sa structură de pachet.
+Aceasta este platforma publică, mai simplă, care oferă unelte gratuite și acționează ca un canal de marketing către Montessori Studio. A fost migrată în propria sa structură de pachet.
 
 -   **Fișier HTML**: `packages/sparkles-pwa/sparkles.html`
 -   **Punct de Intrare TypeScript**: `packages/sparkles-pwa/src/main.pwa.tsx`

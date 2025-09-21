@@ -1,6 +1,6 @@
 # Plan de Acțiune: Dezvoltarea "MonteStory" v1
 
-**Obiectiv:** Construirea și lansarea primei versiuni a aplicației Android "MonteStory", concentrându-ne pe un flux de creare a poveștilor simplu, rapid și valoros.
+**Obiectiv:** Construirea și lansarea primei versiuni a aplicației Android "MonteStory", implementând un flux de creare a poveștilor **iterativ și conversațional**, inspirat de demo-ul Gemini Storybook.
 
 ---
 
@@ -24,19 +24,22 @@
 
 *   **Acțiunea 1.3: Crearea Funcției de Backend Securizate.**
     *   **Locație:** În directorul `functions/src/`.
-    *   **Funcție:** Crearea unei noi `httpsCallable` Firebase Function numită `generateStory`.
+    *   **Funcție:** Crearea unei noi `httpsCallable` Firebase Function numită `generateOrEditStoryScene`.
     *   **Logic:**
-        1.  Funcția va primi un `prompt` de la client.
+        1.  Funcția va primi un `userPrompt` și, opțional, un `chatHistory` (istoricul conversației pentru scena curentă).
         2.  Va verifica dacă utilizatorul este autentificat.
-        3.  Va apela API-ul Gemini pentru a genera o imagine și un text.
-        4.  Va returna URL-ul imaginii (după salvarea în Cloud Storage) și textul poveștii.
-    *   **Motivație:** Apelarea Gemini din backend protejează cheia API și ne permite să adăugăm logică de business (ex: contorizarea utilizării) în viitor.
-
+        3.  Va construi un istoric de conversație și va apela API-ul Gemini (ex: `gemini-2.5-flash-image-preview`) pentru a genera sau modifica o imagine și un text.
+        4.  Va salva noua imagine în Cloud Storage.
+        5.  Va returna noul URL al imaginii, textul actualizat și istoricul conversației.
+    *   **Motivație:** Această abordare conversațională este esențială pentru experiența de "regizare" iterativă și protejează cheia API.
 *   **Acțiunea 1.4: Construirea Fluxului de Generare.**
-    *   **Interfață:** Pe `HomeScreen`, se va adăuga un câmp de text și un buton "Creează Povestea".
-    *   **Flux:** La apăsarea butonului, aplicația va apela funcția de backend `generateStory`. În timpul așteptării, se va afișa un indicator de încărcare.
-    *   **Rezultat:** La primirea răspunsului, aplicația va naviga către `StoryScreen`, transmițând imaginea și textul pentru a fi afișate.
-
+   *   **Interfață:**
+        *   `HomeScreen`: Un câmp de text și un buton "Începe Aventura".
+        *   `StoryScreen`: Afișează imaginea și textul. Dedesubt, conține un câmp de chat și un buton "Trimite" pentru a permite editarea iterativă.
+    *   **Flux:**
+        1.  Pe `HomeScreen`, utilizatorul introduce promptul inițial.
+        2.  Aplicația apelează `generateOrEditStoryScene` și navighează către `StoryScreen` cu primul rezultat.
+        3.  Pe `StoryScreen`, fiecare mesaj nou trimis din chat re-apelează funcția de backend cu noul prompt și istoricul conversației, actualizând scena în timp real.
 ---
 
 ### Faza 2: Extinderea Funcționalităților de Bază

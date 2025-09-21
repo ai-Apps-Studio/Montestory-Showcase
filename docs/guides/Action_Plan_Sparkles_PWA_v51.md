@@ -1,52 +1,51 @@
-# Plan de Acțiune Imediată (v51): Dezvoltarea "Sparkles PWA"
+# Immediate Action Plan (v51): "Sparkles PWA" Development
 
-**Obiectiv:** Transformarea prototipului `index-tsx-lite-montessori-storybook.md` într-o aplicație PWA funcțională, "Sparkles", prin refactorizarea codului într-o structură monorepo și concentrarea pe experiența utilizatorului "Lite".
-
----
-
-### Faza 1: Deconstrucția Prototipului și Organizarea Monorepo (Operațiunea "Cod Comun")
-
-**Scop:** Crearea unei fundații de cod curate, reutilizabile și scalabile. Începem prin a extrage logica comună din fișierul monolitic.
-
-*   **Acțiunea 1.1: Crearea Structurii de Fișiere.**
-    *   Vom crea directoarele `/packages/shared` și `/packages/sparkles-pwa`. Acesta este primul pas în alinierea cu arhitectura finală V40.
-
-*   **Acțiunea 1.2: Extragerea Tipologiilor Comune (`types.ts`).**
-    *   Vom muta **toate** interfețele TypeScript (`UserProfile`, `Project`, `MontessoriWorkshopConfig`, `VisualStyle`, etc.) din `index-tsx-lite-montessori-storybook.md` într-un nou fișier: `packages/shared/src/types.ts`.
-
-*   **Acțiunea 1.3: Extragerea Utilitarelor Comune (`utils.ts`).**
-    *   Vom muta funcțiile helper pure, precum `parseJsonFromAiResponse`, `addPdfBrandingFooter` și `exportAsZip`, într-un nou fișier: `packages/shared/src/utils.ts`.
-
-*   **Acțiunea 1.4: Centralizarea Configurărilor și Contextului.**
-    *   Vom muta fișierele de configurare `firebase.ts` și contextul de autentificare `AuthContext.tsx` în `packages/shared/src/lib/`.
+**Objective:** Transform the `index-tsx-lite-montessori-storybook.md` prototype into a functional PWA, "Sparkles," by refactoring the code into a monorepo structure and focusing on the "Lite" user experience.
 
 ---
 
-### Faza 2: Construirea Nucleului "Sparkles PWA"
+### Phase 1: Prototype Deconstruction and Monorepo Organization (Operation "Shared Code")
 
-**Scop:** Crearea aplicației PWA funcționale, folosind codul comun extras.
+**Goal:** Create a clean, reusable, and scalable code foundation. We start by extracting common logic from the monolithic file.
 
-*   **Acțiunea 2.1: Crearea Punctului de Intrare al Aplicației.**
-    *   Vom crea `packages/sparkles-pwa/src/index.tsx` și vom muta logica componentei principale `AIPlayLearnStudioApp` aici. Toate importurile vor fi actualizate pentru a folosi `packages/shared`.
+*   **Action 1.1: Create the File Structure.**
+    *   We will create the `/packages/shared` and `/packages/sparkles-pwa` directories. This is the first step in aligning with the final V40 architecture.
 
-*   **Acțiunea 2.2: Adaptarea Modulului `MontessoriWorkshopCreator` pentru "Lite".**
-    *   În `packages/sparkles-pwa/src/modules/`, vom crea o versiune simplificată a `MontessoriWorkshopCreatorModule`. Pentru PWA, vom ascunde inițial opțiunile `Intervenție ADHD` și `Terapie prin Reminiscență` pentru a menține interfața simplă și focusată pe cazul de utilizare principal.
+*   **Action 1.2: Extract Common Typings (`types.ts`).**
+    *   We will move **all** TypeScript interfaces (`UserProfile`, `Project`, `MontessoriWorkshopConfig`, `VisualStyle`, etc.) from `index-tsx-lite-montessori-storybook.md` into a new file: `packages/shared/src/types.ts`.
 
-*   **Acțiunea 2.3: Implementarea Vederilor Esențiale (Mobile-First).**
-    *   Vom muta și adapta componentele React pentru `DashboardView`, `CreateProjectView` și `WorkshopEditorView` în `packages/sparkles-pwa/src/views/`, asigurându-ne că sunt optimizate pentru o experiență mobilă impecabilă.
+*   **Action 1.3: Extract Common Utilities (`utils.ts`).**
+    *   We will move pure helper functions like `parseJsonFromAiResponse`, `addPdfBrandingFooter`, and `exportAsZip` into a new file: `packages/shared/src/utils.ts`.
+
+*   **Action 1.4: Centralize Configuration and Context.**
+    *   We will move the `firebase.ts` configuration file and the `AuthContext.tsx` authentication context into `packages/shared/src/lib/`.
 
 ---
 
-### Faza 3: Implementarea Funcționalităților Cheie și Lansare
+### Phase 2: Building the "Sparkles PWA" Core
 
-**Scop:** Pregătirea aplicației pentru utilizatori reali.
+**Goal:** Create the functional PWA using the extracted shared code.
 
-*   **Acțiunea 3.1: Activarea Modelului Freemium.**
-    *   Vom conecta definitiv funcțiile de generare (`handleGenerateBlueprint`, etc.) la logica `checkAndIncrementAiUsage` din backend, pentru a contoriza și limita corect utilizarea pentru conturile gratuite.
+*   **Action 2.1: Create the Application Entry Point.**
+    *   We will create `packages/sparkles-pwa/src/index.tsx` and move the logic of the main `AIPlayLearnStudioApp` component here. All imports will be updated to use `packages/shared`.
 
-*   **Acțiunea 3.2: Configurarea PWA.**
-    *   Vom crea fișierele `public/manifest.json` și un `public/service-worker.js` de bază în pachetul `sparkles-pwa` pentru a face aplicația instalabilă pe ecranul principal al dispozitivelor.
+*   **Action 2.2: Adapt the `MontessoriWorkshopCreator` Module for "Lite" Mode.**
+    *   In `packages/sparkles-pwa/src/modules/`, we will create a simplified version of `MontessoriWorkshopCreatorModule`. For the PWA, we will initially hide the `ADHD Intervention` and `Reminiscence Therapy` options to keep the interface simple and focused on the main use case.
 
-*   **Acțiunea 3.3: Construirea Pâlniei de Conversie.**
-    *   Vom adăuga elemente UI (bannere, butoane "Upgrade", funcționalități premium dezactivate) care explică beneficiile platformei complete "Sparky Studio" și ghidează utilizatorii către un viitor upgrade.
+*   **Action 2.3: Implement Essential Views (Mobile-First).**
+    *   We will move and adapt the React components for `DashboardView`, `CreateProjectView`, and `WorkshopEditorView` into `packages/sparkles-pwa/src/views/`, ensuring they are optimized for a flawless mobile experience.
 
+---
+
+### Phase 3: Key Feature Implementation and Launch
+
+**Goal:** Prepare the application for real users.
+
+*   **Action 3.1: Activate the Freemium Model.**
+    *   We will definitively connect the generation functions (`handleGenerateBlueprint`, etc.) to the `checkAndIncrementAiUsage` logic in the backend to correctly track and limit usage for free accounts.
+
+*   **Action 3.2: Configure the PWA.**
+    *   We will create the `public/manifest.json` and a basic `public/service-worker.js` file in the `sparkles-pwa` package to make the application installable on the device's home screen.
+
+*   **Action 3.3: Build the Conversion Funnel.**
+    *   We will add UI elements (banners, "Upgrade" buttons, disabled premium features) that explain the benefits of the full "Sparky Studio" platform and guide users towards a future upgrade.

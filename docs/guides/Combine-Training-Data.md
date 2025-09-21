@@ -1,12 +1,12 @@
-# Cum să Combinați Fișierele Zilnice de Date pentru Antrenament
+# How to Combine Daily Training Data Files
 
-Acest ghid explică cum să combinați multiplele fișiere de export zilnic `.jsonl` din Google Cloud Storage într-un singur fișier de antrenament mai mare. Aceasta este o practică recomandată pentru procesul de fine-tuning, deoarece asigură că modelul AI vede un set de date divers și cuprinzător în timpul unui singur job de antrenament, ceea ce duce, în general, la rezultate mai bune.
+This guide explains how to combine multiple daily `.jsonl` export files from Google Cloud Storage into a single, larger training file. This is a recommended practice for the fine-tuning process, as it ensures the AI model sees a diverse and comprehensive dataset during a single training job, which generally leads to better results.
 
-Vom folosi `gsutil`, unealta de linie de comandă pentru Google Cloud Storage.
+We will use `gsutil`, the command-line tool for Google Cloud Storage.
 
-## Pasul 1: Verificați Fișierele Sursă
+## Step 1: Verify the Source Files
 
-Înainte de a combina fișierele, este o idee bună să le listați pentru a vă asigura că ați specificat calea corectă. Rulați următoarea comandă în terminalul `nix-shell`:
+Before combining the files, it's a good idea to list them to ensure you have specified the correct path. Run the following command in your `nix-shell` terminal:
 
 ```bash
 gsutil ls gs://vertex-bucket-sparky-firebase/sparky-studio-firestore-backups/training-exports/training_data_*.jsonl

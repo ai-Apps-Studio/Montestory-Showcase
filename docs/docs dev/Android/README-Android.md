@@ -16,6 +16,17 @@ Renunțăm la complexitatea ecosistemului pe trei niveluri (Sparkles, Studio, Tu
 
 **Descriere:** O aplicație Android dedicată profesorilor, părinților și educatorilor pentru a crea materiale de învățare captivante, activități creative și povești de noapte bună, toate inspirate de principiile Montessori.
 
+**Experiența Utilizatorului (Inspirată de Gemini Storybook):**
+
+Fluxul de creație este **iterativ și conversațional**, transformând utilizatorul într-un regizor:
+
+1.  **Scânteia Inițială:** Utilizatorul oferă o idee simplă (ex: "un pui de vulpe care învață să zboare").
+2.  **Prima Scenă:** Aplicația generează o primă imagine și un text.
+3.  **Dialog Creativ:** Utilizatorul poate apoi "vorbi" cu scena. Folosind un chat, el poate cere modificări: *"Fă-l pe puiul de vulpe să zâmbească"*, *"Adaugă un curcubeu în fundal"*, *"Schimbă textul să fie mai vesel"*.
+4.  **Evoluție Live:** Scena (imaginea și textul) se actualizează în timp real, reflectând dialogul cu utilizatorul.
+
+Această abordare încurajează explorarea, creativitatea și oferă un sentiment de control și proprietate asupra creației finale.
+
 **Tehnologie Cheie:**
 *   **Framework:** React Native (pentru o dezvoltare rapidă și o experiență nativă).
 *   **Inteligență Artificială:** Google Gemini API (specific `gemini-2.5-flash-image-preview` sau similar) pentru generarea de text și imagini coerente.

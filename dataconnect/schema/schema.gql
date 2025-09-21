@@ -1,0 +1,47 @@
+type User @table {
+  email: String!
+  displayName: String!
+  createdAt: Timestamp!
+  photoUrl: String
+  lastLoginAt: Timestamp
+}
+
+type Project @table {
+  title: String!
+  projectType: String!
+  createdAt: Timestamp!
+  updatedAt: Timestamp!
+  description: String
+  content: String
+  isPublic: Boolean
+  user: User
+}
+
+type Collection @table {
+  name: String!
+  createdAt: Timestamp!
+  updatedAt: Timestamp!
+  description: String
+  user: User
+}
+
+type ProjectCollection @table(key: ["project", "collection"]) {
+  project: Project!
+  collection: Collection!
+}
+
+type SubscriptionPlan @table {
+  name: String!
+  price: Float!
+  features: String!
+  description: String
+}
+
+type UserSubscription @table {
+  startDate: Timestamp!
+  endDate: Timestamp!
+  stripeSubscriptionId: String
+  status: String
+  user: User
+  subscriptionType: SubscriptionPlan
+}

@@ -1,0 +1,664 @@
+extend type Mutation {
+  """
+  ✨ Insert a single `Collection` into the table and return its key. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  collection_insert(
+    """
+    Data object to insert into the table.
+    """
+    data: Collection_Data!
+  ): Collection_KeyOutput! @fdc_generated(from: "Collection", purpose: INSERT_SINGLE)
+  """
+  ✨ Insert a single `Project` into the table and return its key. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  project_insert(
+    """
+    Data object to insert into the table.
+    """
+    data: Project_Data!
+  ): Project_KeyOutput! @fdc_generated(from: "Project", purpose: INSERT_SINGLE)
+  """
+  ✨ Insert a single `ProjectCollection` into the table and return its key. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  projectCollection_insert(
+    """
+    Data object to insert into the table.
+    """
+    data: ProjectCollection_Data!
+  ): ProjectCollection_KeyOutput! @fdc_generated(from: "ProjectCollection", purpose: INSERT_SINGLE)
+  """
+  ✨ Insert a single `SubscriptionPlan` into the table and return its key. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  subscriptionPlan_insert(
+    """
+    Data object to insert into the table.
+    """
+    data: SubscriptionPlan_Data!
+  ): SubscriptionPlan_KeyOutput! @fdc_generated(from: "SubscriptionPlan", purpose: INSERT_SINGLE)
+  """
+  ✨ Insert a single `User` into the table and return its key. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  user_insert(
+    """
+    Data object to insert into the table.
+    """
+    data: User_Data!
+  ): User_KeyOutput! @fdc_generated(from: "User", purpose: INSERT_SINGLE)
+  """
+  ✨ Insert a single `UserSubscription` into the table and return its key. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  userSubscription_insert(
+    """
+    Data object to insert into the table.
+    """
+    data: UserSubscription_Data!
+  ): UserSubscription_KeyOutput! @fdc_generated(from: "UserSubscription", purpose: INSERT_SINGLE)
+  """
+  ✨ Insert `Collection` objects into the table and return their keys. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  collection_insertMany(
+    """
+    List of data objects to insert into the table.
+    """
+    data: [Collection_Data!]!
+  ): [Collection_KeyOutput!]! @fdc_generated(from: "Collection", purpose: INSERT_MULTIPLE)
+  """
+  ✨ Insert `Project` objects into the table and return their keys. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  project_insertMany(
+    """
+    List of data objects to insert into the table.
+    """
+    data: [Project_Data!]!
+  ): [Project_KeyOutput!]! @fdc_generated(from: "Project", purpose: INSERT_MULTIPLE)
+  """
+  ✨ Insert `ProjectCollection` objects into the table and return their keys. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  projectCollection_insertMany(
+    """
+    List of data objects to insert into the table.
+    """
+    data: [ProjectCollection_Data!]!
+  ): [ProjectCollection_KeyOutput!]! @fdc_generated(from: "ProjectCollection", purpose: INSERT_MULTIPLE)
+  """
+  ✨ Insert `SubscriptionPlan` objects into the table and return their keys. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  subscriptionPlan_insertMany(
+    """
+    List of data objects to insert into the table.
+    """
+    data: [SubscriptionPlan_Data!]!
+  ): [SubscriptionPlan_KeyOutput!]! @fdc_generated(from: "SubscriptionPlan", purpose: INSERT_MULTIPLE)
+  """
+  ✨ Insert `User` objects into the table and return their keys. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  user_insertMany(
+    """
+    List of data objects to insert into the table.
+    """
+    data: [User_Data!]!
+  ): [User_KeyOutput!]! @fdc_generated(from: "User", purpose: INSERT_MULTIPLE)
+  """
+  ✨ Insert `UserSubscription` objects into the table and return their keys. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  userSubscription_insertMany(
+    """
+    List of data objects to insert into the table.
+    """
+    data: [UserSubscription_Data!]!
+  ): [UserSubscription_KeyOutput!]! @fdc_generated(from: "UserSubscription", purpose: INSERT_MULTIPLE)
+  """
+  ✨ Insert or update a single `Collection` into the table, based on the primary key. Returns the key of the newly inserted or existing updated `Collection`.
+  """
+  collection_upsert(
+    """
+    Data object to insert or update if it already exists.
+    """
+    data: Collection_Data!
+  ): Collection_KeyOutput! @fdc_generated(from: "Collection", purpose: UPSERT_SINGLE)
+  """
+  ✨ Insert or update a single `Project` into the table, based on the primary key. Returns the key of the newly inserted or existing updated `Project`.
+  """
+  project_upsert(
+    """
+    Data object to insert or update if it already exists.
+    """
+    data: Project_Data!
+  ): Project_KeyOutput! @fdc_generated(from: "Project", purpose: UPSERT_SINGLE)
+  """
+  ✨ Insert or update a single `ProjectCollection` into the table, based on the primary key. Returns the key of the newly inserted or existing updated `ProjectCollection`.
+  """
+  projectCollection_upsert(
+    """
+    Data object to insert or update if it already exists.
+    """
+    data: ProjectCollection_Data!
+  ): ProjectCollection_KeyOutput! @fdc_generated(from: "ProjectCollection", purpose: UPSERT_SINGLE)
+  """
+  ✨ Insert or update a single `SubscriptionPlan` into the table, based on the primary key. Returns the key of the newly inserted or existing updated `SubscriptionPlan`.
+  """
+  subscriptionPlan_upsert(
+    """
+    Data object to insert or update if it already exists.
+    """
+    data: SubscriptionPlan_Data!
+  ): SubscriptionPlan_KeyOutput! @fdc_generated(from: "SubscriptionPlan", purpose: UPSERT_SINGLE)
+  """
+  ✨ Insert or update a single `User` into the table, based on the primary key. Returns the key of the newly inserted or existing updated `User`.
+  """
+  user_upsert(
+    """
+    Data object to insert or update if it already exists.
+    """
+    data: User_Data!
+  ): User_KeyOutput! @fdc_generated(from: "User", purpose: UPSERT_SINGLE)
+  """
+  ✨ Insert or update a single `UserSubscription` into the table, based on the primary key. Returns the key of the newly inserted or existing updated `UserSubscription`.
+  """
+  userSubscription_upsert(
+    """
+    Data object to insert or update if it already exists.
+    """
+    data: UserSubscription_Data!
+  ): UserSubscription_KeyOutput! @fdc_generated(from: "UserSubscription", purpose: UPSERT_SINGLE)
+  """
+  ✨ Insert or update `Collection` objects into the table, based on the primary key. Returns the key of the newly inserted or existing updated `Collection`.
+  """
+  collection_upsertMany(
+    """
+    List of data objects to insert or update if it already exists.
+    """
+    data: [Collection_Data!]!
+  ): [Collection_KeyOutput!]! @fdc_generated(from: "Collection", purpose: UPSERT_MULTIPLE)
+  """
+  ✨ Insert or update `Project` objects into the table, based on the primary key. Returns the key of the newly inserted or existing updated `Project`.
+  """
+  project_upsertMany(
+    """
+    List of data objects to insert or update if it already exists.
+    """
+    data: [Project_Data!]!
+  ): [Project_KeyOutput!]! @fdc_generated(from: "Project", purpose: UPSERT_MULTIPLE)
+  """
+  ✨ Insert or update `ProjectCollection` objects into the table, based on the primary key. Returns the key of the newly inserted or existing updated `ProjectCollection`.
+  """
+  projectCollection_upsertMany(
+    """
+    List of data objects to insert or update if it already exists.
+    """
+    data: [ProjectCollection_Data!]!
+  ): [ProjectCollection_KeyOutput!]! @fdc_generated(from: "ProjectCollection", purpose: UPSERT_MULTIPLE)
+  """
+  ✨ Insert or update `SubscriptionPlan` objects into the table, based on the primary key. Returns the key of the newly inserted or existing updated `SubscriptionPlan`.
+  """
+  subscriptionPlan_upsertMany(
+    """
+    List of data objects to insert or update if it already exists.
+    """
+    data: [SubscriptionPlan_Data!]!
+  ): [SubscriptionPlan_KeyOutput!]! @fdc_generated(from: "SubscriptionPlan", purpose: UPSERT_MULTIPLE)
+  """
+  ✨ Insert or update `User` objects into the table, based on the primary key. Returns the key of the newly inserted or existing updated `User`.
+  """
+  user_upsertMany(
+    """
+    List of data objects to insert or update if it already exists.
+    """
+    data: [User_Data!]!
+  ): [User_KeyOutput!]! @fdc_generated(from: "User", purpose: UPSERT_MULTIPLE)
+  """
+  ✨ Insert or update `UserSubscription` objects into the table, based on the primary key. Returns the key of the newly inserted or existing updated `UserSubscription`.
+  """
+  userSubscription_upsertMany(
+    """
+    List of data objects to insert or update if it already exists.
+    """
+    data: [UserSubscription_Data!]!
+  ): [UserSubscription_KeyOutput!]! @fdc_generated(from: "UserSubscription", purpose: UPSERT_MULTIPLE)
+  """
+  ✨ Update a single `Collection` based on `id`, `key` or `first`, setting columns specified in `data`. Returns the key of the updated `Collection` or `null` if not found.
+  """
+  collection_update(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: Collection_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: Collection_FirstRow
+
+    """
+    Data object containing fields to be updated.
+    """
+    data: Collection_Data!
+  ): Collection_KeyOutput @fdc_generated(from: "Collection", purpose: UPDATE_SINGLE)
+  """
+  ✨ Update a single `Project` based on `id`, `key` or `first`, setting columns specified in `data`. Returns the key of the updated `Project` or `null` if not found.
+  """
+  project_update(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: Project_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: Project_FirstRow
+
+    """
+    Data object containing fields to be updated.
+    """
+    data: Project_Data!
+  ): Project_KeyOutput @fdc_generated(from: "Project", purpose: UPDATE_SINGLE)
+  """
+  ✨ Update a single `ProjectCollection` based on `id`, `key` or `first`, setting columns specified in `data`. Returns the key of the updated `ProjectCollection` or `null` if not found.
+  """
+  projectCollection_update(
+    """
+    The key used to identify the object.
+    """
+    key: ProjectCollection_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: ProjectCollection_FirstRow
+
+    """
+    Data object containing fields to be updated.
+    """
+    data: ProjectCollection_Data!
+  ): ProjectCollection_KeyOutput @fdc_generated(from: "ProjectCollection", purpose: UPDATE_SINGLE)
+  """
+  ✨ Update a single `SubscriptionPlan` based on `id`, `key` or `first`, setting columns specified in `data`. Returns the key of the updated `SubscriptionPlan` or `null` if not found.
+  """
+  subscriptionPlan_update(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: SubscriptionPlan_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: SubscriptionPlan_FirstRow
+
+    """
+    Data object containing fields to be updated.
+    """
+    data: SubscriptionPlan_Data!
+  ): SubscriptionPlan_KeyOutput @fdc_generated(from: "SubscriptionPlan", purpose: UPDATE_SINGLE)
+  """
+  ✨ Update a single `User` based on `id`, `key` or `first`, setting columns specified in `data`. Returns the key of the updated `User` or `null` if not found.
+  """
+  user_update(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: User_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: User_FirstRow
+
+    """
+    Data object containing fields to be updated.
+    """
+    data: User_Data!
+  ): User_KeyOutput @fdc_generated(from: "User", purpose: UPDATE_SINGLE)
+  """
+  ✨ Update a single `UserSubscription` based on `id`, `key` or `first`, setting columns specified in `data`. Returns the key of the updated `UserSubscription` or `null` if not found.
+  """
+  userSubscription_update(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: UserSubscription_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: UserSubscription_FirstRow
+
+    """
+    Data object containing fields to be updated.
+    """
+    data: UserSubscription_Data!
+  ): UserSubscription_KeyOutput @fdc_generated(from: "UserSubscription", purpose: UPDATE_SINGLE)
+  """
+  ✨ Update `Collection` objects matching `where` conditions (or `all`, if true) according to `data`. Returns the number of rows updated.
+  """
+  collection_updateMany(
+    """
+    Filter condition to specify which rows to update.
+    """
+    where: Collection_Filter
+
+    """
+    Set to true to update all rows.
+    """
+    all: Boolean = false
+
+    """
+    Data object containing fields to update.
+    """
+    data: Collection_Data!
+  ): Int! @fdc_generated(from: "Collection", purpose: UPDATE_MULTIPLE)
+  """
+  ✨ Update `Project` objects matching `where` conditions (or `all`, if true) according to `data`. Returns the number of rows updated.
+  """
+  project_updateMany(
+    """
+    Filter condition to specify which rows to update.
+    """
+    where: Project_Filter
+
+    """
+    Set to true to update all rows.
+    """
+    all: Boolean = false
+
+    """
+    Data object containing fields to update.
+    """
+    data: Project_Data!
+  ): Int! @fdc_generated(from: "Project", purpose: UPDATE_MULTIPLE)
+  """
+  ✨ Update `ProjectCollection` objects matching `where` conditions (or `all`, if true) according to `data`. Returns the number of rows updated.
+  """
+  projectCollection_updateMany(
+    """
+    Filter condition to specify which rows to update.
+    """
+    where: ProjectCollection_Filter
+
+    """
+    Set to true to update all rows.
+    """
+    all: Boolean = false
+
+    """
+    Data object containing fields to update.
+    """
+    data: ProjectCollection_Data!
+  ): Int! @fdc_generated(from: "ProjectCollection", purpose: UPDATE_MULTIPLE)
+  """
+  ✨ Update `SubscriptionPlan` objects matching `where` conditions (or `all`, if true) according to `data`. Returns the number of rows updated.
+  """
+  subscriptionPlan_updateMany(
+    """
+    Filter condition to specify which rows to update.
+    """
+    where: SubscriptionPlan_Filter
+
+    """
+    Set to true to update all rows.
+    """
+    all: Boolean = false
+
+    """
+    Data object containing fields to update.
+    """
+    data: SubscriptionPlan_Data!
+  ): Int! @fdc_generated(from: "SubscriptionPlan", purpose: UPDATE_MULTIPLE)
+  """
+  ✨ Update `User` objects matching `where` conditions (or `all`, if true) according to `data`. Returns the number of rows updated.
+  """
+  user_updateMany(
+    """
+    Filter condition to specify which rows to update.
+    """
+    where: User_Filter
+
+    """
+    Set to true to update all rows.
+    """
+    all: Boolean = false
+
+    """
+    Data object containing fields to update.
+    """
+    data: User_Data!
+  ): Int! @fdc_generated(from: "User", purpose: UPDATE_MULTIPLE)
+  """
+  ✨ Update `UserSubscription` objects matching `where` conditions (or `all`, if true) according to `data`. Returns the number of rows updated.
+  """
+  userSubscription_updateMany(
+    """
+    Filter condition to specify which rows to update.
+    """
+    where: UserSubscription_Filter
+
+    """
+    Set to true to update all rows.
+    """
+    all: Boolean = false
+
+    """
+    Data object containing fields to update.
+    """
+    data: UserSubscription_Data!
+  ): Int! @fdc_generated(from: "UserSubscription", purpose: UPDATE_MULTIPLE)
+  """
+  ✨ Delete a single `Collection` based on `id`, `key` or `first` and return its key (or `null` if not found).
+  """
+  collection_delete(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: Collection_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: Collection_FirstRow
+  ): Collection_KeyOutput @fdc_generated(from: "Collection", purpose: DELETE_SINGLE)
+  """
+  ✨ Delete a single `Project` based on `id`, `key` or `first` and return its key (or `null` if not found).
+  """
+  project_delete(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: Project_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: Project_FirstRow
+  ): Project_KeyOutput @fdc_generated(from: "Project", purpose: DELETE_SINGLE)
+  """
+  ✨ Delete a single `ProjectCollection` based on `id`, `key` or `first` and return its key (or `null` if not found).
+  """
+  projectCollection_delete(
+    """
+    The key used to identify the object.
+    """
+    key: ProjectCollection_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: ProjectCollection_FirstRow
+  ): ProjectCollection_KeyOutput @fdc_generated(from: "ProjectCollection", purpose: DELETE_SINGLE)
+  """
+  ✨ Delete a single `SubscriptionPlan` based on `id`, `key` or `first` and return its key (or `null` if not found).
+  """
+  subscriptionPlan_delete(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: SubscriptionPlan_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: SubscriptionPlan_FirstRow
+  ): SubscriptionPlan_KeyOutput @fdc_generated(from: "SubscriptionPlan", purpose: DELETE_SINGLE)
+  """
+  ✨ Delete a single `User` based on `id`, `key` or `first` and return its key (or `null` if not found).
+  """
+  user_delete(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: User_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: User_FirstRow
+  ): User_KeyOutput @fdc_generated(from: "User", purpose: DELETE_SINGLE)
+  """
+  ✨ Delete a single `UserSubscription` based on `id`, `key` or `first` and return its key (or `null` if not found).
+  """
+  userSubscription_delete(
+    """
+    The unique ID of the object.
+    """
+    id: UUID
+
+    """
+    The key used to identify the object.
+    """
+    key: UserSubscription_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: UserSubscription_FirstRow
+  ): UserSubscription_KeyOutput @fdc_generated(from: "UserSubscription", purpose: DELETE_SINGLE)
+  """
+  ✨ Delete `Collection` objects matching `where` conditions (or `all`, if true). Returns the number of rows deleted.
+  """
+  collection_deleteMany(
+    """
+    Filter condition to specify which rows to delete.
+    """
+    where: Collection_Filter
+
+    """
+    Set to true to delete all rows.
+    """
+    all: Boolean = false
+  ): Int! @fdc_generated(from: "Collection", purpose: DELETE_MULTIPLE)
+  """
+  ✨ Delete `Project` objects matching `where` conditions (or `all`, if true). Returns the number of rows deleted.
+  """
+  project_deleteMany(
+    """
+    Filter condition to specify which rows to delete.
+    """
+    where: Project_Filter
+
+    """
+    Set to true to delete all rows.
+    """
+    all: Boolean = false
+  ): Int! @fdc_generated(from: "Project", purpose: DELETE_MULTIPLE)
+  """
+  ✨ Delete `ProjectCollection` objects matching `where` conditions (or `all`, if true). Returns the number of rows deleted.
+  """
+  projectCollection_deleteMany(
+    """
+    Filter condition to specify which rows to delete.
+    """
+    where: ProjectCollection_Filter
+
+    """
+    Set to true to delete all rows.
+    """
+    all: Boolean = false
+  ): Int! @fdc_generated(from: "ProjectCollection", purpose: DELETE_MULTIPLE)
+  """
+  ✨ Delete `SubscriptionPlan` objects matching `where` conditions (or `all`, if true). Returns the number of rows deleted.
+  """
+  subscriptionPlan_deleteMany(
+    """
+    Filter condition to specify which rows to delete.
+    """
+    where: SubscriptionPlan_Filter
+
+    """
+    Set to true to delete all rows.
+    """
+    all: Boolean = false
+  ): Int! @fdc_generated(from: "SubscriptionPlan", purpose: DELETE_MULTIPLE)
+  """
+  ✨ Delete `User` objects matching `where` conditions (or `all`, if true). Returns the number of rows deleted.
+  """
+  user_deleteMany(
+    """
+    Filter condition to specify which rows to delete.
+    """
+    where: User_Filter
+
+    """
+    Set to true to delete all rows.
+    """
+    all: Boolean = false
+  ): Int! @fdc_generated(from: "User", purpose: DELETE_MULTIPLE)
+  """
+  ✨ Delete `UserSubscription` objects matching `where` conditions (or `all`, if true). Returns the number of rows deleted.
+  """
+  userSubscription_deleteMany(
+    """
+    Filter condition to specify which rows to delete.
+    """
+    where: UserSubscription_Filter
+
+    """
+    Set to true to delete all rows.
+    """
+    all: Boolean = false
+  ): Int! @fdc_generated(from: "UserSubscription", purpose: DELETE_MULTIPLE)
+}

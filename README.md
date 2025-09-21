@@ -1,30 +1,34 @@
-# Sparky Studio
+# Sparky Studio: The AI Creative Suite
 
-**Blueprint V40:** Un "Creative IDE" (Mediu de Dezvoltare Creativ) pentru non-programatori, axat pe crearea de "Ateliere de Creație" (Workshop Kits) complete. Ecosistemul este construit pe o arhitectură pe trei niveluri: **Sparkles** (Public), **Sparky Studio** (Creatori), și **Sparky Tuner** (Dezvoltare).
+**Vision:** An AI-powered Creative IDE for non-programmers, focused on building complete "Workshop Kits." This ecosystem is designed for `AI App Developers` and `AI Freelancers` to build and scale creative, AI-powered tools.
 
-## Pilonul 1: Arhitectura Ecosistemului pe Trei Niveluri
+## Pillar 1: The 3-Tier Ecosystem Architecture
 
-*   **Nivelul 1: Sparkles (Platforma Publică / "Lite"):** Aplicația PWA (`create.montessori-workshops.org`) și aplicația mobilă nativă. Acționează ca produs Freemium pentru a atrage un public larg cu unelte simple și o pâlnie de conversie către Sparky Studio.
-*   **Nivelul 2: Sparky Studio (Platforma pentru Creatori):** Platforma web premium (`studio.montessori-workshops.org`) pentru creatorii de conținut serioși. Include unelte avansate precum "Gemini Canvas", module de creație multimedia și un Marketplace integrat.
-*   **Nivelul 3: Sparky Tuner (Platforma pentru Dezvoltatori):** Panoul intern (`dev.montessori-workshops.org`) pentru echipa de dezvoltare. Acesta este laboratorul de inovație pentru integrarea și managementul agenților AI, fine-tuning de modele și gestionarea resurselor pentru creatori.
+*   **Tier 1 (Public-Facing):** Freemium products for mass user acquisition. This is the entry point for `AI Android` and `AI Web` users.
+    *   **MonteStory:** The native Android app for on-the-go creation.
+    *   **Sparkles (PWA):** The Progressive Web App for instant access.
+*   **Tier 2 (Creator Platform): Montessori Studio (aka Studio):** The premium `AI Web App` (`studio.montessori-workshops.org`) for serious content creators. Features advanced `Generative AI` tools, multimedia creation modules, and an integrated Marketplace.
+*   **Tier 3 (AI Development): Sparky Tuner (aka Sparky):** The internal `AI Development` panel. This is the innovation lab for integrating and managing AI agents, fine-tuning models, and pioneering new `AI Marketing` tools.
 
-## Pilonul 2: Arhitectura de Fișiere a Ecosistemului Unificat
+## Pillar 2: The Unified Monorepo File Architecture
 
-Structura monorepo a workspace-ului reflectă arhitectura pe trei niveluri.
+The monorepo structure reflects the 3-tier architecture, enabling efficient `Full-Stack AI` development.
 
 ```
-/Sparky-Studio-WsDev
+/Ai-apps-studio-montestory
 |
-|-- 📁 functions/                # Backend-ul Comun (Firebase Cloud Functions)
+|-- 📁 functions/                # The Common AI Backend (Firebase Cloud Functions)
 |
-|-- 📁 packages/                 # Proiectele Frontend (Monorepo-style)
+|-- 📁 packages/                 # All Frontend AI Apps (Monorepo-style)
 |   |
-|   |-- 📦 studio/               # NIVELUL 2: Platforma Web Premium "Sparky Studio"
-|   |-- 📦 sparkles-pwa/          # NIVELUL 1: Aplicația "Sparkles Web" (PWA)
-|   |-- 📦 sparkles-mobile/       # NIVELUL 1: Aplicația Mobilă Nativă
-|   |-- 📦 shared/                # Componente și Logică Partajate
+|   |-- 📦 studio/               # TIER 2: The Premium "Montessori Studio" AI Web App
+|   |-- 📦 sparkles-pwa/          # TIER 1: The "Sparkles" AI Web App (PWA)
+|   |-- 📦 sparkles-mobile/       # TIER 1: The "MonteStory" AI Android App
+|   |-- 📦 shared/                # Shared Components, Hooks, and AI Services
 |
-|-- 📁 sparky-tuner/              # NIVELUL 3: Modulul Separat pentru Tuning
+|-- 📁 sparky-tuner/              # TIER 3: The Separate Module for AI Model Tuning
+|
+|-- 📁 docs/                      # All strategic and technical documentation
 |
 |-- firestore.rules
 |-- firebase.json
@@ -33,24 +37,19 @@ Structura monorepo a workspace-ului reflectă arhitectura pe trei niveluri.
 
 ---
 
-## Pilonul 3: Roadmap-ul de Implementare (Actualizat V40)
+## Pillar 3: The V40 Implementation Roadmap
 
-### Faza 1: Reorganizarea Arhitecturii (Operațiunea "Monorepo V40") - **Prioritate Curentă**
-**Obiectiv:** Alinierea structurii de fișiere a proiectului la arhitectura finală V40.
-*   **✅ Acțiune 1.1:** Crearea noii structuri de directoare: `/packages` (pentru `studio`, `sparkles-pwa`, `sparkles-mobile`, `shared`) și `/sparky-tuner`.
-*   **✅ Acțiune 1.2:** Migrarea codului existent al aplicației "Sparkles" în pachetul dedicat `packages/sparkles-pwa`.
-*   **✅ Acțiune 1.5:** Centralizarea logicii comune (hooks, servicii, tipuri) din `src/core` în pachetul `packages/shared`.
-*   **✅ Acțiune 1.3:** Migrarea și refactorizarea completă a platformei "Studio" în `packages/studio`, finalizând izolarea pachetului și actualizarea logicii interne.
-*   **✅ Acțiune 1.4:** Crearea proiectului placeholder pentru `packages/sparkles-mobile`.
+### Phase 1: Architectural Refactoring (Operation "Monorepo V40") - **COMPLETED**
+**Objective:** Align the project's file structure with the final V40 architecture.
 
-### Faza 2: Construirea Fundației "Sparky Studio"
-**Obiectiv:** Implementarea scheletului funcțional pentru platforma de creatori.
-*   **➡️ Următorul Pas (Acțiune 2.1):** Implementarea rutării bazate pe roluri (`/login`, `/app/*`, `/admin/*`) și a componentei `AdminRouteGuard`.
-*   **Acțiune 2.2:** Construirea interfeței pentru "Hub-ul Creatorului" (`/app/hub`) cu sistemul de tab-uri.
-*   **Acțiune 2.3:** Dezvoltarea layout-ului adaptiv "Gemini Canvas" pentru editorul de ateliere (`/app/editor/:workshopId`).
+### Phase 2: Building the "Sparky Studio" Foundation
+**Objective:** Implement the functional skeleton of the premium creator platform.
+*   **➡️ Current Task (Action 2.1):** Implement Role-Based Access Control (RBAC) for routes (`/login`, `/app/*`, `/admin/*`) and create the `AdminRouteGuard` component.
+*   **Action 2.2:** Build the "Creator Hub" UI (`/app/hub`) with its tab-based navigation system.
+*   **Action 2.3:** Develop the "Gemini Canvas" adaptive layout for the workshop editor (`/app/editor/:workshopId`).
 
-### Faze Ulterioare
-*   **Expansiune Multimedia:** Integrarea generatoarelor de Voce, Video și Muzică.
-*   **Lansare Marketplace:** Implementarea Stripe Connect și a fluxului de publicare.
-*   **Dezvoltare Sparkles:** Construirea PWA-ului și a aplicației mobile native.
-*   **Inteligență Avansată:** Implementarea modulelor din Sparky Tuner și a agenților proactivi.
+### Future Phases
+*   **Multimedia Expansion:** Integrate `Generative AI` for Voice, Video, and Music.
+*   **Marketplace Launch:** Implement Stripe Connect and the publishing workflow.
+*   **Sparkles Development:** Build out the PWA and the native `AI Android App`.
+*   **Advanced Intelligence:** Implement modules from Sparky Tuner and proactive `AI Marketing` agents.

@@ -116,9 +116,14 @@ interface Project {
   previewImageUrl?: string;
   visualStyleId?: string;
   components?: WorkshopComponent[];
-  marketingContent?: EtsyMarketingContent;
-  videoScriptPrompt?: string;
-  animatedVideoUrl?: string; // NOU: URL către videoclipul animat final
+  marketingContent?: EtsyMarketingContent; // For Etsy/TPT
+  videoScriptPrompt?: string; // For Veo/video generation
+  animatedVideoUrl?: string; // NEW: URL to the final animated video
+  youtubeSeoContent?: {
+    title: string;
+    description: string;
+    tags: string[];
+  };
   userId: string;
   workspaceId: string;
   // Marketplace fields
