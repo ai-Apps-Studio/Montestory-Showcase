@@ -74,7 +74,7 @@ extend type Collection {
   """
   ✨ Count the number of rows in the `Collection` table.
   """
-  _count: Int! @fdc_generated(from: "Collection", purpose: QUERY_COUNT)
+  _count: Int! @fdc_generated(from: "Collection.", purpose: QUERY_COUNT)
   """
   ✨ Count the number of rows in the `Collection` table where the `createdAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
@@ -222,7 +222,7 @@ extend type Project {
   """
   ✨ Count the number of rows in the `Project` table.
   """
-  _count: Int! @fdc_generated(from: "Project", purpose: QUERY_COUNT)
+  _count: Int! @fdc_generated(from: "Project.", purpose: QUERY_COUNT)
   """
   ✨ Count the number of rows in the `Project` table where the `content` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
@@ -329,7 +329,7 @@ extend type ProjectCollection {
   """
   ✨ Count the number of rows in the `ProjectCollection` table.
   """
-  _count: Int! @fdc_generated(from: "ProjectCollection", purpose: QUERY_COUNT)
+  _count: Int! @fdc_generated(from: "ProjectCollection.", purpose: QUERY_COUNT)
   """
   ✨ Count the number of rows in the `ProjectCollection` table where the `collectionId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
@@ -391,7 +391,7 @@ extend type SubscriptionPlan {
   """
   ✨ Count the number of rows in the `SubscriptionPlan` table.
   """
-  _count: Int! @fdc_generated(from: "SubscriptionPlan", purpose: QUERY_COUNT)
+  _count: Int! @fdc_generated(from: "SubscriptionPlan.", purpose: QUERY_COUNT)
   """
   ✨ Count the number of rows in the `SubscriptionPlan` table where the `description` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
@@ -574,7 +574,7 @@ extend type User {
   """
   ✨ Count the number of rows in the `User` table.
   """
-  _count: Int! @fdc_generated(from: "User", purpose: QUERY_COUNT)
+  _count: Int! @fdc_generated(from: "User.", purpose: QUERY_COUNT)
   """
   ✨ Count the number of rows in the `User` table where the `createdAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
@@ -654,7 +654,7 @@ extend type UserSubscription {
   """
   ✨ Count the number of rows in the `UserSubscription` table.
   """
-  _count: Int! @fdc_generated(from: "UserSubscription", purpose: QUERY_COUNT)
+  _count: Int! @fdc_generated(from: "UserSubscription.", purpose: QUERY_COUNT)
   """
   ✨ Count the number of rows in the `UserSubscription` table where the `endDate` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
